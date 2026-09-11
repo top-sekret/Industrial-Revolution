@@ -4,43 +4,43 @@ import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.config.IRConfig
 import me.steven.indrev.gui.screenhandlers.machines.PumpScreenHandler
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.block.ShapeContext
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.util.shape.VoxelShapes
-import net.minecraft.world.BlockView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.phys.shapes.Shapes
+import net.minecraft.world.level.BlockGetter
 
-class PumpBlock(registry: MachineRegistry, settings: Settings) : HorizontalFacingMachineBlock(
+class PumpBlock(registry: MachineRegistry, settings: Properties) : HorizontalFacingMachineBlock(
     registry,
     settings,
     Tier.MK1,
     IRConfig.machines.pump,
     ::PumpScreenHandler) {
 
-    override fun getOutlineShape(
+    override fun getShape(
         state: BlockState?,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
-    ): VoxelShape = when (state?.get(HORIZONTAL_FACING)) {
+        context: CollisionContext?
+    ): VoxelShape = when (state?.getValue(HORIZONTAL_FACING)) {
         Direction.NORTH -> SHAPE_NORTH
         Direction.SOUTH -> SHAPE_SOUTH
         Direction.WEST -> SHAPE_WEST
         Direction.EAST -> SHAPE_EAST
-        else -> VoxelShapes.fullCube()
+        else -> Shapes.block()
     }
 
-    override fun getPlacementState(ctx: ItemPlacementContext?): BlockState? {
-        return this.defaultState.with(HORIZONTAL_FACING, ctx?.horizontalPlayerFacing)
+    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
+        return this.defaultBlockState().setValue(HORIZONTAL_FACING, ctx?.horizontalDirection)
     }
 
     companion object {
-        private val SHAPE_NORTH = createCuboidShape(2.5, 0.0, 0.0, 14.5, 16.0, 14.5)
-        private val SHAPE_SOUTH = createCuboidShape(2.5, 0.0, 2.5, 14.5, 16.0, 16.0)
-        private val SHAPE_WEST = createCuboidShape(0.0, 0.0, 2.5, 14.5, 16.0, 14.5)
-        private val SHAPE_EAST = createCuboidShape(2.5, 0.0, 2.5, 16.0, 16.0, 14.5)
+        private val SHAPE_NORTH = box(2.5, 0.0, 0.0, 14.5, 16.0, 14.5)
+        private val SHAPE_SOUTH = box(2.5, 0.0, 2.5, 14.5, 16.0, 16.0)
+        private val SHAPE_WEST = box(0.0, 0.0, 2.5, 14.5, 16.0, 14.5)
+        private val SHAPE_EAST = box(2.5, 0.0, 2.5, 16.0, 16.0, 14.5)
     }
 }

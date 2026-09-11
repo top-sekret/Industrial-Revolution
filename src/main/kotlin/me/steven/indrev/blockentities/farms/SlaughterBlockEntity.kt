@@ -9,15 +9,15 @@ import me.steven.indrev.items.upgrade.Enhancer
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.redirectDrops
 import net.fabricmc.fabric.api.entity.FakePlayer
-import net.minecraft.block.BlockState
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.boss.WitherEntity
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.decoration.ArmorStandEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.SwordItem
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.boss.wither.WitherBoss
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.SwordItem
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
 
 class SlaughterBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.SLAUGHTER_REGISTRY, pos, state) {
 
@@ -40,35 +40,35 @@ class SlaughterBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMa
     override var range = 5
 
     override fun machineTick() {
-        if (world?.isClient == true) return
+        if (level?.isClientSide == true) return
         val inventory = inventoryComponent?.inventory ?: return
         val enhancers = enhancerComponent!!.enhancers
         cooldown += getProcessingSpeed()
         if (cooldown < config.processSpeed) return
-        val fakePlayer = FakePlayer.get(world as ServerWorld)
-        val source = world?.damageSources?.playerAttack(fakePlayer)
-        val mobs = world?.getEntitiesByClass(LivingEntity::class.java, getWorkingArea()) { e -> e !is PlayerEntity && e !is ArmorStandEntity && !e.isDead && !e.isInvulnerableTo(source) && (e !is WitherEntity || e.invulnerableTimer <= 0) } ?: emptyList()
+        val fakePlayer = FakePlayer.get(level as ServerLevel)
+        val source = level?.damageSources()?.playerAttack(fakePlayer)
+        val mobs = level?.getEntitiesOfClass(LivingEntity::class.java, getWorkingArea()) { e -> e !is Player && e !is ArmorStand && !e.isDeadOrDying && !e.isInvulnerableTo(source) && (e !is WitherBoss || e.invulnerableTicks <= 0) } ?: emptyList()
         if (mobs.isEmpty() || !canUse(getEnergyCost())) {
             workingState = false
             return
         } else workingState = true
-        val swordStack = inventory.inputSlots.map { inventory.getStack(it) }.firstOrNull { it.item is SwordItem }
-        fakePlayer.inventory.selectedSlot = 0
-        if (swordStack != null && !swordStack.isEmpty && swordStack.damage < swordStack.maxDamage) {
+        val swordStack = inventory.inputSlots.map { inventory.getItem(it) }.firstOrNull { it.item is SwordItem }
+        fakePlayer.inventory.selected = 0
+        if (swordStack != null && !swordStack.isEmpty && swordStack.damageValue < swordStack.maxDamage) {
             val swordItem = swordStack.item as SwordItem
             use(getEnergyCost())
             mobs.forEach { mob ->
-                swordStack.damage(1, world?.random, null)
-                if (swordStack.damage >= swordStack.maxDamage) swordStack.decrement(1)
+                swordStack.hurt(1, level?.random, null)
+                if (swordStack.damageValue >= swordStack.maxDamage) swordStack.shrink(1)
 
                 if (mob.isAlive) {
                     mob.redirectDrops(inventory) {
-                        mob.damage(source, (swordItem.attackDamage * Enhancer.getDamageMultiplier(enhancers)).toFloat())
+                        mob.hurt(source, (swordItem.damage * Enhancer.getDamageMultiplier(enhancers)).toFloat())
                     }
                 }
             }
         }
-        fakePlayer.inventory.clear()
+        fakePlayer.inventory.clearContent()
         cooldown = 0.0
     }
 

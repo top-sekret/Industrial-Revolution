@@ -12,16 +12,16 @@ import me.steven.indrev.blockentities.storage.LazuliFluxContainerBlockEntity
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.screenhandlers.SCREWDRIVER_HANDLER
 import me.steven.indrev.gui.widgets.misc.WText
-import me.steven.indrev.utils.add
+import me.steven.indrev.gui.add
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.server.network.ServerPlayerEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.server.level.ServerPlayer
 import me.steven.indrev.utils.translatable
 import java.util.*
 
-class ScrewdriverScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext, val configs: EnumMap<ConfigurationType, SideConfiguration>) :
+class ScrewdriverScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess, val configs: EnumMap<ConfigurationType, SideConfiguration>) :
     IRGuiScreenHandler(
         SCREWDRIVER_HANDLER,
         syncId,
@@ -39,12 +39,12 @@ class ScrewdriverScreenHandler(syncId: Int, playerInventory: PlayerInventory, ct
 
         val titleText = WText(translatable("item.indrev.wrench.title"), HorizontalAlignment.LEFT, 0x404040)
         root.add(titleText, 0.3, 0.4)
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? MachineBlockEntity<*> ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? MachineBlockEntity<*> ?: return@execute
 
             val availableTypes = ConfigurationType.getTypes(blockEntity)
             currentType = availableTypes.first()
-            var widget = configs[currentType]?.getConfigurationPanel(world, pos, blockEntity, playerInventory, currentType) ?: return@run
+            var widget = configs[currentType]?.getConfigurationPanel(world, pos, blockEntity, playerInventory, currentType) ?: return@execute
             val configY = if (availableTypes.size > 1) 2 else 1
             root.add(widget, 0, configY)
             val configTypeButton = WButton(currentType.title)
@@ -64,13 +64,13 @@ class ScrewdriverScreenHandler(syncId: Int, playerInventory: PlayerInventory, ct
         root.validate(this)
     }
 
-    override fun onClosed(player: PlayerEntity?) {
-        super.onClosed(player)
-        if (player is ServerPlayerEntity) {
-            ctx.run { world, pos ->
-                val blockEntity = world.getBlockEntity(pos) as? LazuliFluxContainerBlockEntity ?: return@run
+    override fun removed(player: Player?) {
+        super.removed(player)
+        if (player is ServerPlayer) {
+            ctx.execute { world, pos ->
+                val blockEntity = world.getBlockEntity(pos) as? LazuliFluxContainerBlockEntity ?: return@execute
                 blockEntity.sync()
-                world.updateNeighbors(pos, blockEntity.cachedState.block)
+                world.blockUpdated(pos, blockEntity.blockState.block)
             }
         }
     }

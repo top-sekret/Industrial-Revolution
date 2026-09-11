@@ -4,25 +4,25 @@ import me.steven.indrev.blockentities.MachineBlockEntity
 import me.steven.indrev.blockentities.storage.LazuliFluxContainerBlockEntity
 import me.steven.indrev.config.BasicMachineConfig
 import me.steven.indrev.utils.energyOf
-import net.minecraft.item.Item
-import net.minecraft.item.ItemUsageContext
-import net.minecraft.server.world.ServerWorld
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.context.UseOnContext
+import net.minecraft.server.level.ServerLevel
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Formatting
+import net.minecraft.world.InteractionResult
+import net.minecraft.ChatFormatting
 
-class IREnergyReaderItem(settings: Settings) : Item(settings) {
-    override fun useOnBlock(context: ItemUsageContext?): ActionResult {
-        if (context?.world?.isClient == true) return ActionResult.SUCCESS
-        val blockPos = context?.blockPos
-        val blockEntity = context?.world?.getBlockEntity(blockPos)
-        val machineIo = energyOf(context!!.world as ServerWorld, blockPos!!, context.side)
+class IREnergyReaderItem(settings: Properties) : Item(settings) {
+    override fun useOn(context: UseOnContext?): InteractionResult {
+        if (context?.level?.isClientSide == true) return InteractionResult.SUCCESS
+        val blockPos = context?.clickedPos
+        val blockEntity = context?.level?.getBlockEntity(blockPos)
+        val machineIo = energyOf(context!!.level as ServerLevel, blockPos!!, context.clickedFace)
         if (machineIo != null) {
             val energy = machineIo.amount
             val text = translatable("item.indrev.energy_reader.use")
-                .formatted(Formatting.BLUE)
-                .append(literal(" $energy LF").formatted(Formatting.WHITE))
+                .withStyle(ChatFormatting.BLUE)
+                .append(literal(" $energy LF").withStyle(ChatFormatting.WHITE))
             if (blockEntity is MachineBlockEntity<*>) {
                 val energyCost =
                     when {
@@ -33,15 +33,15 @@ class IREnergyReaderItem(settings: Settings) : Item(settings) {
                 if (energyCost > 0) {
                     val energyCostText = translatable(
                         "item.indrev.energy_reader.use1",
-                        literal(energyCost.toString()).formatted(Formatting.WHITE)
-                    ).formatted(Formatting.BLUE)
+                        literal(energyCost.toString()).withStyle(ChatFormatting.WHITE)
+                    ).withStyle(ChatFormatting.BLUE)
                     text
-                        .append(literal(" | ").formatted(Formatting.BLACK, Formatting.BOLD))
+                        .append(literal(" | ").withStyle(ChatFormatting.BLACK, ChatFormatting.BOLD))
                         .append(energyCostText)
                 }
             }
-            context.player?.sendMessage(text, true)
+            context.player?.displayClientMessage(text, true)
         }
-        return ActionResult.FAIL
+        return InteractionResult.FAIL
     }
 }

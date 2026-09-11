@@ -7,13 +7,13 @@ import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.screenhandlers.SAWMILL_HANDLER
 import me.steven.indrev.gui.widgets.machines.WCustomBar
 import me.steven.indrev.gui.widgets.machines.processBar
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
-class SawmillScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class SawmillScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         SAWMILL_HANDLER,
         syncId,

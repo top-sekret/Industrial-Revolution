@@ -8,7 +8,7 @@ import me.steven.indrev.items.upgrade.Enhancer
 import me.steven.indrev.items.upgrade.IREnhancerItem
 import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
-import net.minecraft.inventory.Inventory
+import net.minecraft.world.Container
 
 open class EnhancerComponent(
     val slots: IntArray,
@@ -18,11 +18,11 @@ open class EnhancerComponent(
 
     val enhancers: Object2IntMap<Enhancer> = Object2IntOpenHashMap()
 
-    fun updateEnhancers(inventory: Inventory) {
+    fun updateEnhancers(inventory: Container) {
         enhancers.clear()
         slots
             .forEach { slot ->
-                val (stack, item) = inventory.getStack(slot)
+                val (stack, item) = inventory.getItem(slot)
                 if (item is IREnhancerItem && compatible.contains(item.enhancer))
                     enhancers.mergeInt(item.enhancer, stack.count, IntBinaryOperator { i, j -> i + j })
             }

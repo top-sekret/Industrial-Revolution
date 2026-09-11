@@ -4,33 +4,33 @@ import me.steven.indrev.items.armor.ReinforcedElytraItem
 import me.steven.indrev.utils.identifier
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.client.network.AbstractClientPlayerEntity
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.entity.PlayerModelPart
-import net.minecraft.client.render.entity.feature.FeatureRenderer
-import net.minecraft.client.render.entity.feature.FeatureRendererContext
-import net.minecraft.client.render.entity.model.ElytraEntityModel
-import net.minecraft.client.render.entity.model.EntityModel
-import net.minecraft.client.render.entity.model.EntityModelLayers
-import net.minecraft.client.render.entity.model.EntityModelLoader
-import net.minecraft.client.render.item.ItemRenderer
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.entity.LivingEntity
+import net.minecraft.client.player.AbstractClientPlayer
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.world.entity.player.PlayerModelPart
+import net.minecraft.client.renderer.entity.layers.RenderLayer
+import net.minecraft.client.renderer.entity.RenderLayerParent
+import net.minecraft.client.model.ElytraModel
+import net.minecraft.client.model.EntityModel
+import net.minecraft.client.model.geom.ModelLayers
+import net.minecraft.client.model.geom.EntityModelSet
+import net.minecraft.client.renderer.entity.ItemRenderer
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
 
 @Environment(EnvType.CLIENT)
 class ReinforcedElytraFeatureRenderer<T : LivingEntity, M : EntityModel<T>>(
-    context: FeatureRendererContext<T, M>,
-    loader: EntityModelLoader
-) : FeatureRenderer<T, M>(context) {
+    context: RenderLayerParent<T, M>,
+    loader: EntityModelSet
+) : RenderLayer<T, M>(context) {
 
-    private val elytraModel: ElytraEntityModel<T> = ElytraEntityModel(loader.getModelPart(EntityModelLayers.ELYTRA))
+    private val elytraModel: ElytraModel<T> = ElytraModel(loader.bakeLayer(ModelLayers.ELYTRA))
 
     override fun render(
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
         entity: T,
         limbAngle: Float,
@@ -40,26 +40,26 @@ class ReinforcedElytraFeatureRenderer<T : LivingEntity, M : EntityModel<T>>(
         headYaw: Float,
         headPitch: Float
     ) {
-        val itemStack = entity.getEquippedStack(EquipmentSlot.CHEST)
+        val itemStack = entity.getItemBySlot(EquipmentSlot.CHEST)
         if (ReinforcedElytraItem.hasValidElytra(itemStack)) {
             val textureId = when {
-                entity !is AbstractClientPlayerEntity -> REINFORCED_ELYTRA_SKIN
-                entity.canRenderElytraTexture() && entity.elytraTexture != null -> entity.elytraTexture!!
-                entity.canRenderCapeTexture() && entity.capeTexture != null && entity.isPartVisible(PlayerModelPart.CAPE) -> entity.capeTexture!!
+                entity !is AbstractClientPlayer -> REINFORCED_ELYTRA_SKIN
+                entity.isElytraLoaded() && entity.elytraTextureLocation != null -> entity.elytraTextureLocation!!
+                entity.isCapeLoaded() && entity.cloakTextureLocation != null && entity.isModelPartShown(PlayerModelPart.CAPE) -> entity.cloakTextureLocation!!
                 else -> REINFORCED_ELYTRA_SKIN
             }
-            matrices.push()
+            matrices.pushPose()
             matrices.translate(0.0, 0.0, 0.125)
-            this.contextModel.copyStateTo(elytraModel)
-            elytraModel.setAngles(entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch)
-            val vertexConsumer = ItemRenderer.getArmorGlintConsumer(
+            this.parentModel.copyPropertiesTo(elytraModel)
+            elytraModel.setupAnim(entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch)
+            val vertexConsumer = ItemRenderer.getArmorFoilBuffer(
                 vertexConsumers,
-                RenderLayer.getArmorCutoutNoCull(textureId),
+                RenderType.armorCutoutNoCull(textureId),
                 false,
-                itemStack.hasGlint()
+                itemStack.hasFoil()
             )
-            elytraModel.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV, 1.0f, 1.0f, 1.0f, 1.0f)
-            matrices.pop()
+            elytraModel.renderToBuffer(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY, 1.0f, 1.0f, 1.0f, 1.0f)
+            matrices.popPose()
         }
     }
 

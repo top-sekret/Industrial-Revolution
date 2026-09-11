@@ -1,6 +1,6 @@
 package me.steven.indrev.utils
 
-import net.minecraft.util.Identifier
+import net.minecraft.resources.ResourceLocation
 
 val hiddenIds = arrayOf(
     "heliostat",
@@ -53,4 +53,4 @@ val hiddenIds = arrayOf(
     "module_reinforced_elytra"
 )
 
-fun hide(id: Identifier) = id.namespace == "indrev" && hiddenIds.contains(id.path)
+fun hide(id: ResourceLocation) = id.namespace == "indrev" && hiddenIds.contains(id.path)

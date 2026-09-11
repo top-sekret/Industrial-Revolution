@@ -10,16 +10,16 @@ import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
 import me.steven.indrev.utils.toVec3d
-import net.minecraft.block.BlockState
-import net.minecraft.item.FishingRodItem
-import net.minecraft.loot.context.LootContext
-import net.minecraft.loot.context.LootContextParameterSet
-import net.minecraft.loot.context.LootContextParameters
-import net.minecraft.loot.context.LootContextTypes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.FishingRodItem
+import net.minecraft.world.level.storage.loot.LootContext
+import net.minecraft.world.level.storage.loot.LootParams
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 class FisherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     : MachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.FISHER_REGISTRY, pos, state) {
@@ -42,27 +42,27 @@ class FisherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     override fun machineTick() {
         if (!canUse(getEnergyCost())) return
-        val rodStack = inventoryComponent!!.inventory.getStack(1)
+        val rodStack = inventoryComponent!!.inventory.getItem(1)
         if (rodStack.isEmpty || rodStack.item !is FishingRodItem || !use(getEnergyCost())) return
         cooldown += getProcessingSpeed()
         if (cooldown < config.processSpeed) return
         cooldown = 0.0
         Direction.values().forEach { direction ->
-            val pos = pos.offset(direction)
-            if (world?.isWater(pos) == true) {
+            val pos = worldPosition.relative(direction)
+            if (level?.isWaterAt(pos) == true) {
                 val identifiers = getIdentifiers(tier)
-                val id = identifiers[world!!.random!!.nextInt(identifiers.size)]
-                val lootTable = (world as ServerWorld).server.lootManager.getLootTable(id)
-                val ctx = LootContext.Builder(LootContextParameterSet.Builder(world as ServerWorld)
-                    .add(LootContextParameters.ORIGIN, pos.toVec3d())
-                    .add(LootContextParameters.TOOL, rodStack)
-                    .build(LootContextTypes.FISHING))
-                    .build(null)
-                lootTable.generateLoot(ctx) { stack -> inventoryComponent?.inventory?.output(stack) }
+                val id = identifiers[level!!.random!!.nextInt(identifiers.size)]
+                val lootTable = (level as ServerLevel).server.lootData.getLootTable(id)
+                val ctx = LootContext.Builder(LootParams.Builder(level as ServerLevel)
+                    .withParameter(LootContextParams.ORIGIN, pos.toVec3d())
+                    .withParameter(LootContextParams.TOOL, rodStack)
+                    .create(LootContextParamSets.FISHING))
+                    .create(null)
+                lootTable.getRandomItems(ctx) { stack -> inventoryComponent?.inventory?.output(stack) }
                 rodStack?.apply {
                     if (maxDamage > 0) {
-                        damage++
-                        if (damage >= maxDamage) decrement(1)
+                        damageValue++
+                        if (damageValue >= maxDamage) shrink(1)
                     }
                 }
             }
@@ -88,8 +88,8 @@ class FisherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     companion object {
-        private val FISH_IDENTIFIER = Identifier("gameplay/fishing/fish")
-        private val JUNK_IDENTIFIER = Identifier("gameplay/fishing/junk")
-        private val TREASURE_IDENTIFIER = Identifier("gameplay/fishing/treasure")
+        private val FISH_IDENTIFIER = ResourceLocation("gameplay/fishing/fish")
+        private val JUNK_IDENTIFIER = ResourceLocation("gameplay/fishing/junk")
+        private val TREASURE_IDENTIFIER = ResourceLocation("gameplay/fishing/treasure")
     }
 }

@@ -28,25 +28,25 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes
 import net.fabricmc.fabric.impl.datagen.FabricDataGenHelper
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.item.Item
-import net.minecraft.item.ItemGroup
-import net.minecraft.item.ItemStack
-import net.minecraft.registry.Registries
-import net.minecraft.registry.Registry
-import net.minecraft.registry.RegistryKey
-import net.minecraft.registry.RegistryKeys
-import net.minecraft.registry.tag.TagKey
-import net.minecraft.sound.SoundCategory
-import net.minecraft.sound.SoundEvent
-import net.minecraft.text.Text
-import net.minecraft.util.Identifier
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.CreativeModeTab
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
+import net.minecraft.resources.ResourceKey
+import net.minecraft.core.registries.Registries
+import net.minecraft.tags.TagKey
+import net.minecraft.sounds.SoundSource
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceLocation
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 
 object IndustrialRevolution : ModInitializer {
     override fun onInitialize() {
 
-        Registry.register(Registries.ITEM_GROUP, identifier("mod_group"), MOD_GROUP)
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, identifier("mod_group"), MOD_GROUP)
 
         //load the screenhandlers.kt class
         COAL_GENERATOR_HANDLER
@@ -56,8 +56,8 @@ object IndustrialRevolution : ModInitializer {
         IRBlockRegistry.registerAll()
         IRFluidRegistry.registerAll()
 
-        Registry.register(Registries.SOUND_EVENT, LASER_SOUND_ID, LASER_SOUND_EVENT)
-        Registry.register(Registries.PARTICLE_TYPE, identifier("laser_particle"), LASER_PARTICLE)
+        Registry.register(BuiltInRegistries.SOUND_EVENT, LASER_SOUND_ID, LASER_SOUND_EVENT)
+        Registry.register(BuiltInRegistries.PARTICLE_TYPE, identifier("laser_particle"), LASER_PARTICLE)
 
         WorldGeneration.init()
         WorldGeneration.addFeatures()
@@ -66,32 +66,32 @@ object IndustrialRevolution : ModInitializer {
 
         MachineRegistry
 
-        Registry.register(Registries.RECIPE_SERIALIZER, PulverizerRecipe.IDENTIFIER, PulverizerRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, PulverizerRecipe.IDENTIFIER, PulverizerRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, CompressorRecipe.IDENTIFIER, CompressorRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, CompressorRecipe.IDENTIFIER, CompressorRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, InfuserRecipe.IDENTIFIER, InfuserRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, InfuserRecipe.IDENTIFIER, InfuserRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, FluidInfuserRecipe.IDENTIFIER, FluidInfuserRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, FluidInfuserRecipe.IDENTIFIER, FluidInfuserRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, RecyclerRecipe.IDENTIFIER, RecyclerRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, RecyclerRecipe.IDENTIFIER, RecyclerRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, SmelterRecipe.IDENTIFIER, SmelterRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, SmelterRecipe.IDENTIFIER, SmelterRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, CondenserRecipe.IDENTIFIER, CondenserRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, CondenserRecipe.IDENTIFIER, CondenserRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, DistillerRecipe.IDENTIFIER, DistillerRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, DistillerRecipe.IDENTIFIER, DistillerRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, SawmillRecipe.IDENTIFIER, SawmillRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, SawmillRecipe.IDENTIFIER, SawmillRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, ModuleRecipe.IDENTIFIER, ModuleRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, ModuleRecipe.IDENTIFIER, ModuleRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, LaserRecipe.IDENTIFIER, LaserRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, LaserRecipe.IDENTIFIER, LaserRecipe.TYPE)
-        Registry.register(Registries.RECIPE_SERIALIZER, ElectrolysisRecipe.IDENTIFIER, ElectrolysisRecipe.SERIALIZER)
-        Registry.register(Registries.RECIPE_TYPE, ElectrolysisRecipe.IDENTIFIER, ElectrolysisRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, PulverizerRecipe.IDENTIFIER, PulverizerRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, PulverizerRecipe.IDENTIFIER, PulverizerRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, CompressorRecipe.IDENTIFIER, CompressorRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, CompressorRecipe.IDENTIFIER, CompressorRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, InfuserRecipe.IDENTIFIER, InfuserRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, InfuserRecipe.IDENTIFIER, InfuserRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, FluidInfuserRecipe.IDENTIFIER, FluidInfuserRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, FluidInfuserRecipe.IDENTIFIER, FluidInfuserRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, RecyclerRecipe.IDENTIFIER, RecyclerRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, RecyclerRecipe.IDENTIFIER, RecyclerRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, SmelterRecipe.IDENTIFIER, SmelterRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, SmelterRecipe.IDENTIFIER, SmelterRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, CondenserRecipe.IDENTIFIER, CondenserRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, CondenserRecipe.IDENTIFIER, CondenserRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, DistillerRecipe.IDENTIFIER, DistillerRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, DistillerRecipe.IDENTIFIER, DistillerRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, SawmillRecipe.IDENTIFIER, SawmillRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, SawmillRecipe.IDENTIFIER, SawmillRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, ModuleRecipe.IDENTIFIER, ModuleRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, ModuleRecipe.IDENTIFIER, ModuleRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, LaserRecipe.IDENTIFIER, LaserRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, LaserRecipe.IDENTIFIER, LaserRecipe.TYPE)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, ElectrolysisRecipe.IDENTIFIER, ElectrolysisRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_TYPE, ElectrolysisRecipe.IDENTIFIER, ElectrolysisRecipe.TYPE)
 
-        Registry.register(Registries.RECIPE_SERIALIZER, SelfRemainderRecipe.IDENTIFIER, SelfRemainderRecipe.SERIALIZER)
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, SelfRemainderRecipe.IDENTIFIER, SelfRemainderRecipe.SERIALIZER)
 
         PacketRegistry.registerServer()
 
@@ -108,7 +108,7 @@ object IndustrialRevolution : ModInitializer {
         }
 
         ServerTickEvents.START_SERVER_TICK.register { server ->
-            server.playerManager.playerList.forEach { player ->
+            server.playerList.players.forEach { player ->
                 if (player is IRServerPlayerEntityExtension && player.indrev_shouldSync()) {
                     player.indrev_sync()
                 }
@@ -116,8 +116,8 @@ object IndustrialRevolution : ModInitializer {
         }
 
         ServerTickEvents.END_SERVER_TICK.register { server ->
-            server.playerManager.playerList.forEach { player ->
-                val currentScreenHandler = player.currentScreenHandler as? IRGuiScreenHandler ?: return@forEach
+            server.playerList.players.forEach { player ->
+                val currentScreenHandler = player.containerMenu as? IRGuiScreenHandler ?: return@forEach
                 currentScreenHandler.syncProperties()
             }
         }
@@ -133,22 +133,22 @@ object IndustrialRevolution : ModInitializer {
 
     const val MOD_ID = "indrev"
 
-    val MOD_GROUP_KEY = RegistryKey.of(RegistryKeys.ITEM_GROUP, identifier("mod_group"))
+    val MOD_GROUP_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, identifier("mod_group"))
 
-    val MOD_GROUP: ItemGroup =
-        FabricItemGroup.builder().icon { ItemStack { MachineRegistry.PULVERIZER_REGISTRY.block(Tier.MK4).asItem() } }.displayName(Text.literal("indrev.indrev_group")).build()
+    val MOD_GROUP: CreativeModeTab =
+        FabricItemGroup.builder().icon { ItemStack { MachineRegistry.PULVERIZER_REGISTRY.block(Tier.MK4).asItem() } }.title(Component.literal("indrev.indrev_group")).build()
 
-    val COOLERS_TAG: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, identifier("coolers"))
-    val WRENCH_TAG: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:wrenches"))
-    val SCREWDRIVER_TAG: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:screwdrivers"))
-    val NIKOLITE_ORES: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:nikolite_ores"))
-    val TIN_ORES: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:tin_ores"))
-    val LEAD_ORES: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:lead_ores"))
-    val SILVER_ORES: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:silver_ores"))
-    val TUNGSTEN_ORES: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:tungsten_ores"))
-    val ANCIENT_DEBRIS_ORES: TagKey<Item> = TagKey.of(RegistryKeys.ITEM, Identifier("c:ancient_debris_ores"))
+    val COOLERS_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, identifier("coolers"))
+    val WRENCH_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:wrenches"))
+    val SCREWDRIVER_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:screwdrivers"))
+    val NIKOLITE_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:nikolite_ores"))
+    val TIN_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:tin_ores"))
+    val LEAD_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:lead_ores"))
+    val SILVER_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:silver_ores"))
+    val TUNGSTEN_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:tungsten_ores"))
+    val ANCIENT_DEBRIS_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:ancient_debris_ores"))
 
     val LASER_SOUND_ID = identifier("laser")
-    val LASER_SOUND_EVENT = SoundEvent.of(LASER_SOUND_ID)
+    val LASER_SOUND_EVENT = SoundEvent.createVariableRangeEvent(LASER_SOUND_ID)
     val LASER_PARTICLE = FabricParticleTypes.simple()
 }

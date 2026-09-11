@@ -6,13 +6,13 @@ import me.steven.indrev.blockentities.storage.LazuliFluxContainerBlockEntity
 import me.steven.indrev.config.IRConfig
 import me.steven.indrev.gui.screenhandlers.machines.LazuliFluxContainerScreenHandler
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.entity.LivingEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
-class LazuliFluxContainerBlock(registry: MachineRegistry, settings: Settings, tier: Tier) : FacingMachineBlock(
+class LazuliFluxContainerBlock(registry: MachineRegistry, settings: Properties, tier: Tier) : FacingMachineBlock(
     registry, settings, tier, when (tier) {
         Tier.MK1 -> IRConfig.machines.lazuliFluxContainerMk1
         Tier.MK2 -> IRConfig.machines.lazuliFluxContainerMk2
@@ -21,15 +21,15 @@ class LazuliFluxContainerBlock(registry: MachineRegistry, settings: Settings, ti
     }, ::LazuliFluxContainerScreenHandler
 ) {
 
-    override fun onPlaced(
-        world: World?,
+    override fun setPlacedBy(
+        world: Level?,
         pos: BlockPos,
         state: BlockState,
         placer: LivingEntity?,
         itemStack: ItemStack?
     ) {
-        super.onPlaced(world, pos, state, placer, itemStack)
-        if (world?.isClient == true) {
+        super.setPlacedBy(world, pos, state, placer, itemStack)
+        if (world?.isClientSide == true) {
             val blockEntity = world.getBlockEntity(pos) as? LazuliFluxContainerBlockEntity ?: return
             ConfigurationType.values().forEach { type ->
                 if (blockEntity.isConfigurable(type))

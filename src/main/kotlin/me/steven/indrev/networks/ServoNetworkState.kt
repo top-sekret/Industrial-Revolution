@@ -7,16 +7,16 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import me.steven.indrev.packets.client.SyncNetworkServosPacket
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtList
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.entity.player.Player
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.ListTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import java.util.*
 import java.util.function.LongFunction
 
-abstract class ServoNetworkState<T : Network>(type: Network.Type<T>, world: ServerWorld) : NetworkState<T>(type, world) {
+abstract class ServoNetworkState<T : Network>(type: Network.Type<T>, world: ServerLevel) : NetworkState<T>(type, world) {
     val endpointData = Long2ObjectOpenHashMap<Object2ObjectOpenHashMap<Direction, EndpointData>>()
     private val recentlyRemoved = Long2ObjectOpenHashMap<Object2ObjectOpenHashMap<Direction, EndpointData>>()
 
@@ -28,19 +28,19 @@ abstract class ServoNetworkState<T : Network>(type: Network.Type<T>, world: Serv
 
     var version = 1
 
-    override fun tick(world: ServerWorld) {
+    override fun tick(world: ServerLevel) {
         super.tick(world)
 
         sync(world)
         clearCachedData(false)
     }
 
-    fun sync(world: ServerWorld) {
-        world.players.forEach { player ->
+    fun sync(world: ServerLevel) {
+        world.players().forEach { player ->
             val v = syncedMaps.getInt(player.uuid)
             if (version > v) {
                 val buf = PacketByteBufs.create()
-                buf.writeString(type.key)
+                buf.writeUtf(type.key)
                 type.createClientNetworkInfo(world)?.write(buf)
                 ServerPlayNetworking.send(player, SyncNetworkServosPacket.SYNC_NETWORK_SERVOS, buf)
                 syncedMaps[player.uuid] =version
@@ -48,7 +48,7 @@ abstract class ServoNetworkState<T : Network>(type: Network.Type<T>, world: Serv
         }
     }
 
-    fun onDimChange(playerEntity: PlayerEntity) {
+    fun onDimChange(playerEntity: Player) {
         syncedMaps.removeInt(playerEntity.uuid)
     }
 
@@ -97,37 +97,37 @@ abstract class ServoNetworkState<T : Network>(type: Network.Type<T>, world: Serv
         this.recentlyRemoved.clear()
     }
 
-    override fun writeNbt(tag: NbtCompound): NbtCompound {
-        val modesTag = NbtList()
+    override fun save(tag: CompoundTag): CompoundTag {
+        val modesTag = ListTag()
         endpointData.forEach { (pos, modes) ->
-            val sidesTag = NbtList()
+            val sidesTag = ListTag()
             modes.forEach { (dir, mode) ->
-                val t = NbtCompound()
-                t.put(dir.ordinal.toString(), mode.writeNbt(NbtCompound()))
+                val t = CompoundTag()
+                t.put(dir.ordinal.toString(), mode.writeNbt(CompoundTag()))
                 sidesTag.add(t)
             }
-            val posTag = NbtCompound()
+            val posTag = CompoundTag()
             posTag.putLong("pos", pos)
             posTag.put("sides", sidesTag)
             modesTag.add(posTag)
 
         }
         tag.put("modes", modesTag)
-        return super.writeNbt(tag)
+        return super.save(tag)
     }
 
     companion object {
-        fun <T : Network, P : ServoNetworkState<T>> readNbt(tag: NbtCompound, supplier: () -> P): P {
+        fun <T : Network, P : ServoNetworkState<T>> readNbt(tag: CompoundTag, supplier: () -> P): P {
             val state = supplier()
             val modesTag = tag.getList("modes", 10)
             modesTag.forEach { posTag ->
-                posTag as NbtCompound
+                posTag as CompoundTag
                 val pos = posTag.getLong("pos")
                 val map = Object2ObjectOpenHashMap<Direction, EndpointData>()
                 val sidesTag = posTag.getList("sides", 10)
                 sidesTag.forEach { t ->
-                    t as NbtCompound
-                    t.keys.forEach { id ->
+                    t as CompoundTag
+                    t.allKeys.forEach { id ->
                         val data = EndpointData(EndpointData.Type.INPUT, EndpointData.Mode.NEAREST_FIRST).readNbt(t.getCompound(id))
                         val dir = Direction.values()[id.toInt()]
                         map[dir] = data

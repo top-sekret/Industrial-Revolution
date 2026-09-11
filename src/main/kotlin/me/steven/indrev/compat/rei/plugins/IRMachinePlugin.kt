@@ -7,8 +7,8 @@ import me.shedaniel.rei.api.common.util.EntryIngredients
 import me.shedaniel.rei.api.common.util.EntryStacks
 import me.steven.indrev.recipes.machines.IRFluidRecipe
 import me.steven.indrev.recipes.machines.IRRecipe
-import net.minecraft.item.ItemStack
-import net.minecraft.util.Identifier
+import net.minecraft.world.item.ItemStack
+import net.minecraft.resources.ResourceLocation
 import java.util.*
 
 open class IRMachinePlugin(val recipe: IRRecipe) : Display {
@@ -21,7 +21,7 @@ open class IRMachinePlugin(val recipe: IRRecipe) : Display {
         return CategoryIdentifier.of<IRMachinePlugin>(recipe.type.id)
     }
 
-    override fun getDisplayLocation(): Optional<Identifier> {
+    override fun getDisplayLocation(): Optional<ResourceLocation> {
         return Optional.of(recipe.id)
     }
 
@@ -36,7 +36,7 @@ open class IRMachinePlugin(val recipe: IRRecipe) : Display {
             }
             list.addAll(recipe.input.map { (ingredient, count) ->
                 val builder = EntryIngredient.builder()
-                ingredient.matchingStacks.map { stack -> builder.add(EntryStacks.of(ItemStack(stack.item, count))) }
+                ingredient.items.map { stack -> builder.add(EntryStacks.of(ItemStack(stack.item, count))) }
                 builder.build()
             })
             return list

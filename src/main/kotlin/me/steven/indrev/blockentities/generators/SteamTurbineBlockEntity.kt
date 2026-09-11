@@ -12,10 +12,10 @@ import me.steven.indrev.utils.bucket
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.block.BlockState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
 class SteamTurbineBlockEntity(pos: BlockPos, state: BlockState) : GeneratorBlockEntity(Tier.MK4, MachineRegistry.STEAM_TURBINE_REGISTRY, pos, state) {
 
@@ -65,7 +65,7 @@ class SteamTurbineBlockEntity(pos: BlockPos, state: BlockState) : GeneratorBlock
 
     private fun getRadius(): Int {
         //return 7
-        val matcher = multiblockComponent!!.getSelectedMatcher(world ?: return 0, pos, cachedState)
+        val matcher = multiblockComponent!!.getSelectedMatcher(level ?: return 0, worldPosition, blockState)
         return SteamTurbineStructureDefinition.getRadius(matcher.builtId ?: return 0)
     }
 
@@ -81,7 +81,7 @@ class SteamTurbineBlockEntity(pos: BlockPos, state: BlockState) : GeneratorBlock
     }
 
     private inner class SteamTurbineMultiblockComponent : MultiBlockComponent({ _, _, _ -> SteamTurbineStructureDefinition }) {
-        override fun tick(world: World, pos: BlockPos, blockState: BlockState) {
+        override fun tick(world: Level, pos: BlockPos, blockState: BlockState) {
             super.tick(world, pos, blockState)
             SteamTurbineStructureDefinition
                 .getInputValvePositions(pos, blockState, getSelectedMatcher(world, pos, blockState))
@@ -97,22 +97,22 @@ class SteamTurbineBlockEntity(pos: BlockPos, state: BlockState) : GeneratorBlock
         }
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         tag.putDouble("Efficiency", efficiency)
         super.toTag(tag)
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         efficiency = tag.getDouble("Efficiency")
         super.fromTag(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
        // tag.put("Consuming", getConsumptionRatio().toNbt())
         multiblockComponent?.writeNbt(tag)
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
       //  consuming = FluidAmount.fromNbt(tag.getCompound("Consuming")) ?: consuming
         multiblockComponent?.readNbt(tag)
     }

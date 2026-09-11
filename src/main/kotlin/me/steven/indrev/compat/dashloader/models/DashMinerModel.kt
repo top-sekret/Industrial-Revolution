@@ -4,7 +4,7 @@ import io.activej.serializer.annotations.Deserialize
 import io.activej.serializer.annotations.Serialize
 import me.steven.indrev.blocks.models.MinerBakedModel
 import me.steven.indrev.utils.blockSpriteId
-import net.minecraft.client.render.model.BakedModel
+import net.minecraft.client.resources.model.BakedModel
 import net.oskarstrom.dashloader.DashRegistry
 import net.oskarstrom.dashloader.api.annotation.DashObject
 import net.oskarstrom.dashloader.model.DashModel

@@ -5,7 +5,7 @@ import me.steven.indrev.networks.energy.EnergyNetworkState
 import me.steven.indrev.networks.fluid.FluidNetworkState
 import me.steven.indrev.networks.item.ItemNetworkState
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache
-import net.minecraft.util.math.Direction
+import net.minecraft.core.Direction
 import team.reborn.energy.api.EnergyStorage
 
 interface ServerWorldExtension {

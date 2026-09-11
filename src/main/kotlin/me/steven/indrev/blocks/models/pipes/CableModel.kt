@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.renderer.v1.material.BlendMode
 import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh
 import net.fabricmc.fabric.api.renderer.v1.mesh.MeshBuilder
 import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView
-import net.minecraft.client.render.model.BakedModel
+import net.minecraft.client.resources.model.BakedModel
 
 class CableModel(tier: Tier) : BasePipeModel(tier, "cable") {
     override val spriteIdCollection = mutableListOf(
@@ -30,10 +30,10 @@ class CableModel(tier: Tier) : BasePipeModel(tier, "cable") {
                 emitter.emit()
                 emitter.fromVanilla(q, null, null)
                 emitter.spriteBake(0, sprite, MutableQuadView.BAKE_LOCK_UV)
-                emitter.sprite(0, 0, sprite.getFrameU(3.0), sprite.getFrameV(3.0))
-                emitter.sprite(1, 0, sprite.getFrameU(3.0), sprite.getFrameV(13.0))
-                emitter.sprite(2, 0, sprite.getFrameU(13.0), sprite.getFrameV(13.0))
-                emitter.sprite(3, 0, sprite.getFrameU(13.0), sprite.getFrameV(3.0))
+                emitter.sprite(0, 0, sprite.getU(3.0), sprite.getV(3.0))
+                emitter.sprite(1, 0, sprite.getU(3.0), sprite.getV(13.0))
+                emitter.sprite(2, 0, sprite.getU(13.0), sprite.getV(13.0))
+                emitter.sprite(3, 0, sprite.getU(13.0), sprite.getV(3.0))
                 emitter.material(CENTER_MATERIAL)
                 emitter.emit()
             }

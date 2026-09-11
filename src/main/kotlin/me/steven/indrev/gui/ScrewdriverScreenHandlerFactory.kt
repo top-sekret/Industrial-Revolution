@@ -2,19 +2,19 @@ package me.steven.indrev.gui
 
 import me.steven.indrev.api.sideconfigs.ConfigurationType
 import me.steven.indrev.blockentities.MachineBlockEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.screen.ScreenHandler
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.inventory.AbstractContainerMenu
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.core.BlockPos
 
 class ScrewdriverScreenHandlerFactory(
-    handlerFactory: (Int, PlayerInventory, ScreenHandlerContext) -> ScreenHandler,
+    handlerFactory: (Int, Inventory, ContainerLevelAccess) -> AbstractContainerMenu,
     pos: BlockPos,
     val blockEntity: MachineBlockEntity<*>
 ) : IRScreenHandlerFactory(handlerFactory, pos) {
-    override fun writeScreenOpeningData(player: ServerPlayerEntity, buf: PacketByteBuf) {
+    override fun writeScreenOpeningData(player: ServerPlayer, buf: FriendlyByteBuf) {
         super.writeScreenOpeningData(player, buf)
 
         buf.writeBoolean(blockEntity.isConfigurable(ConfigurationType.ITEM))

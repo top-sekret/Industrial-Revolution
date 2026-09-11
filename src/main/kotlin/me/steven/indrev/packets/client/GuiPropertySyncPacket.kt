@@ -16,8 +16,8 @@ object GuiPropertySyncPacket {
             val syncId = buf.readInt()
             val property = buf.readInt()
 
-            val handler = client.player!!.currentScreenHandler
-            if (handler.syncId == syncId && handler is IRGuiScreenHandler) {
+            val handler = client.player!!.containerMenu
+            if (handler.containerId == syncId && handler is IRGuiScreenHandler) {
                 val prop = handler.component?.properties?.get(property) ?: return@registerGlobalReceiver
                 prop.fromPacket(buf)
                 handler.onSyncedProperty(property, prop)
@@ -31,8 +31,8 @@ object GuiPropertySyncPacket {
         ServerPlayNetworking.registerGlobalReceiver(C2S_REQUEST_PROPERTIES) { server, player, _, buf, _ ->
             val syncId = buf.readInt()
 
-            val handler = player!!.currentScreenHandler
-            if (handler.syncId == syncId && handler is IRGuiScreenHandler) {
+            val handler = player!!.containerMenu
+            if (handler.containerId == syncId && handler is IRGuiScreenHandler) {
                 handler.component?.properties?.forEach { it.markDirty() }
             }
         }

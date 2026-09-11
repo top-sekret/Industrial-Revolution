@@ -10,30 +10,30 @@ import me.steven.indrev.packets.client.GuiPropertySyncPacket
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.screen.ScreenHandlerType
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.util.Identifier
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.world.inventory.MenuType
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.resources.ResourceLocation
 import java.util.function.BiFunction
 
 open class IRGuiScreenHandler(
-    type: ScreenHandlerType<*>?,
+    type: MenuType<*>?,
     syncId: Int,
-    playerInventory: PlayerInventory,
-    val ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    val ctx: ContainerLevelAccess
 ) : SyncedGuiDescription(type, syncId, playerInventory, getBlockInventory(ctx), getBlockPropertyDelegate(ctx)) {
 
     var component: GuiSyncableComponent? = null
 
     init {
-        properties.clear()
-        trackedPropertyValues.clear()
+        dataSlots.clear()
+        remoteDataSlots.clear()
 
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? BaseBlockEntity ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? BaseBlockEntity ?: return@execute
             component = blockEntity.guiSyncableComponent
         }
 
@@ -45,9 +45,9 @@ open class IRGuiScreenHandler(
         val offset = 170 - rootPanel.width
         rootPanel.backgroundPainter =
             BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(Identifier("libgui", "textures/widget/panel_light.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_light.png")).setPadding(8)
                     .setRightPadding(offset),
-                BackgroundPainter.createNinePatch(Identifier("libgui", "textures/widget/panel_dark.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_dark.png")).setPadding(8)
                     .setRightPadding(offset)
             )
     }
@@ -55,7 +55,7 @@ open class IRGuiScreenHandler(
 
     @Suppress("UNCHECKED_CAST")
     inline fun <T : BlockEntity> withBlockEntity(block: (T) -> Unit) {
-        val be = ctx.get(BiFunction { world, pos ->
+        val be = ctx.evaluate(BiFunction { world, pos ->
             world.getBlockEntity(pos) as? T ?: return@BiFunction null
         }).orElse(null)
         block(be ?: return)
@@ -63,7 +63,7 @@ open class IRGuiScreenHandler(
 
     @Suppress("UNCHECKED_CAST")
     inline fun <T : BlockEntity, U> query(block: (T) -> U): U {
-        val be = ctx.get(BiFunction { world, pos ->
+        val be = ctx.evaluate(BiFunction { world, pos ->
             world.getBlockEntity(pos) as? T ?: return@BiFunction null
         }).orElse(null)
         return block(be ?: error("burh"))
@@ -72,11 +72,11 @@ open class IRGuiScreenHandler(
     fun syncProperties() {
         val props = component?.properties ?: return
         val player = playerInventory.player
-        if (player is ServerPlayerEntity) {
+        if (player is ServerPlayer) {
             for (i in props.indices) {
                 if (props[i].isDirty) {
-                    val buf = PacketByteBuf(Unpooled.buffer())
-                    buf.writeInt(syncId)
+                    val buf = FriendlyByteBuf(Unpooled.buffer())
+                    buf.writeInt(containerId)
                     buf.writeInt(i)
                     props[i].toPacket(buf)
                     ServerPlayNetworking.send(player, GuiPropertySyncPacket.SYNC_PROPERTY, buf)

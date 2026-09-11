@@ -1,8 +1,8 @@
 package me.steven.indrev.utils
 
 import net.fabricmc.fabric.api.item.v1.CustomDamageHandler
-import net.minecraft.entity.LivingEntity
-import net.minecraft.item.ItemStack
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.ItemStack
 import java.util.function.Consumer
 
 object EnergyDamageHandler : CustomDamageHandler {

@@ -3,12 +3,12 @@ package me.steven.indrev.networks
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.PersistentState
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.saveddata.SavedData
 
-open class NetworkState<T : Network>(val type: Network.Type<T>, val world: ServerWorld) : PersistentState() {
+open class NetworkState<T : Network>(val type: Network.Type<T>, val world: ServerLevel) : SavedData() {
 
     val networksByPos = Long2ObjectOpenHashMap<T>()
     val networks = ObjectOpenHashSet<Network>()
@@ -40,7 +40,7 @@ open class NetworkState<T : Network>(val type: Network.Type<T>, val world: Serve
         this.networks.add(network)
     }
 
-    open fun tick(world: ServerWorld) {
+    open fun tick(world: ServerLevel) {
         // this is to avoid a weird CME I cannot reproduce
         // something is queueing an update while going through the other ones (nothing is ever removed from it until the .clear())
         // so I copy and clear the original before iterating so if anything is added while iterating, it will be processed in the next tick.
@@ -49,7 +49,7 @@ open class NetworkState<T : Network>(val type: Network.Type<T>, val world: Serve
         queuedUpdates.clear()
         copy.forEach { pos ->
             if (!updatedPositions.contains(pos)) {
-                val network = type.factory.deepScan(type, world, BlockPos.fromLong(pos))
+                val network = type.factory.deepScan(type, world, BlockPos.of(pos))
                 if (network.pipes.isNotEmpty())
                     add(network)
                 else
@@ -69,7 +69,7 @@ open class NetworkState<T : Network>(val type: Network.Type<T>, val world: Serve
     }
 
 
-    override fun writeNbt(tag: NbtCompound): NbtCompound {
+    override fun save(tag: CompoundTag): CompoundTag {
 
         return tag
     }

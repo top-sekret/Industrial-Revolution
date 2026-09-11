@@ -1,12 +1,12 @@
 package me.steven.indrev.blocks.machine.solarpowerplant
 
 import me.steven.indrev.blockentities.solarpowerplant.SolarReceiverBlockEntity
-import net.minecraft.block.Block
-import net.minecraft.block.BlockEntityProvider
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.core.BlockPos
 
-class SolarReceiverBlock(settings: Settings) : Block(settings), BlockEntityProvider {
-    override fun createBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = SolarReceiverBlockEntity(pos, state)
+class SolarReceiverBlock(settings: Properties) : Block(settings), EntityBlock {
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = SolarReceiverBlockEntity(pos, state)
 }

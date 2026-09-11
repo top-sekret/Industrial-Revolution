@@ -13,7 +13,7 @@ object SyncNetworkServosPacket {
 
      fun register() {
         ClientPlayNetworking.registerGlobalReceiver(SYNC_NETWORK_SERVOS) { client, _, buf, _ ->
-            val type = Network.Type.valueOf(buf.readString())
+            val type = Network.Type.valueOf(buf.readUtf())
             val state = IndustrialRevolutionClient.CLIENT_NETWORK_STATE.computeIfAbsent(type, Object2ObjectFunction { ClientNetworkState(type) })
             state.processPacket(buf, client)
         }

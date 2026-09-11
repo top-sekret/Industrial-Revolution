@@ -4,35 +4,35 @@ import me.steven.indrev.api.OreDataCards
 import me.steven.indrev.blockentities.miningrig.DataCardWriterBlockEntity
 import me.steven.indrev.gui.screenhandlers.machines.DataCardWriterScreenHandler
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.item.ItemStack
+import net.minecraft.client.Minecraft
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.ItemStack
 import me.steven.indrev.utils.literal
-import net.minecraft.text.Text
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.Formatting
+import net.minecraft.ChatFormatting
 
 object MiningRigInfoTooltipCallback : ItemTooltipCallback {
-    override fun getTooltip(stack: ItemStack, ctx: TooltipContext, lines: MutableList<Text>) {
-        val handler = MinecraftClient.getInstance().player?.currentScreenHandler
+    override fun getTooltip(stack: ItemStack, ctx: TooltipFlag, lines: MutableList<Component>) {
+        val handler = Minecraft.getInstance().player?.containerMenu
         if (handler is DataCardWriterScreenHandler) {
 
             val index = lines.size - if (ctx.isAdvanced) 1 else 0
 
-            handler.ctx.run { world, pos ->
-                val blockEntity = world.getBlockEntity(pos) as? DataCardWriterBlockEntity ?: return@run
+            handler.ctx.execute { world, pos ->
+                val blockEntity = world.getBlockEntity(pos) as? DataCardWriterBlockEntity ?: return@execute
                 DataCardWriterBlockEntity.ORES_SLOTS.forEach { slot ->
-                    val oreStack = blockEntity.inventoryComponent!!.inventory.getStack(slot)
+                    val oreStack = blockEntity.inventoryComponent!!.inventory.getItem(slot)
                     if (oreStack.equals(stack) && stack.count < 64) {
-                        lines.add(index, literal("Missing ${64-stack.count} blocks.").formatted(Formatting.RED))
-                        lines.add(index, literal("Not enough blocks to collect data.").formatted(Formatting.RED))
+                        lines.add(index, literal("Missing ${64-stack.count} blocks.").withStyle(ChatFormatting.RED))
+                        lines.add(index, literal("Not enough blocks to collect data.").withStyle(ChatFormatting.RED))
                     }
                 }
             }
 
-            val data: OreDataCards.Data = handler.ctx.get { world, pos ->
-                val blockEntity = world.getBlockEntity(pos) as? DataCardWriterBlockEntity ?: return@get OreDataCards.INVALID_DATA
-                val cardStack = blockEntity.inventoryComponent!!.inventory.getStack(0)
+            val data: OreDataCards.Data = handler.ctx.evaluate { world, pos ->
+                val blockEntity = world.getBlockEntity(pos) as? DataCardWriterBlockEntity ?: return@evaluate OreDataCards.INVALID_DATA
+                val cardStack = blockEntity.inventoryComponent!!.inventory.getItem(0)
                 OreDataCards.readNbt(cardStack) ?: OreDataCards.INVALID_DATA
             }.orElse(OreDataCards.INVALID_DATA)
 
@@ -55,12 +55,12 @@ object MiningRigInfoTooltipCallback : ItemTooltipCallback {
 
             val modifierName = translatable(modifier.translationKey)
             if (remainingLevels <= 0)
-                lines.add(index, literal("Cannot increase ").append(modifierName).append(" level anymore").formatted(
-                    Formatting.RED))
+                lines.add(index, literal("Cannot increase ").append(modifierName).append(" level anymore").withStyle(
+                    ChatFormatting.RED))
             else if (level > 0)
-                lines.add(index, literal("+$level ").append(modifierName).append(" modifiers").formatted(Formatting.GREEN))
+                lines.add(index, literal("+$level ").append(modifierName).append(" modifiers").withStyle(ChatFormatting.GREEN))
             else
-                lines.add(index, literal("Not enough to increase ").append(modifierName).formatted(Formatting.RED))
+                lines.add(index, literal("Not enough to increase ").append(modifierName).withStyle(ChatFormatting.RED))
         }
     }
 }

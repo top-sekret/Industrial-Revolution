@@ -3,95 +3,95 @@ package me.steven.indrev.blocks.machine
 import me.steven.indrev.blockentities.laser.CapsuleBlockEntity
 import me.steven.indrev.recipes.machines.LaserRecipe
 import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
-import net.minecraft.block.Block
-import net.minecraft.block.BlockEntityProvider
-import net.minecraft.block.BlockState
-import net.minecraft.block.Blocks
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityTicker
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Hand
-import net.minecraft.util.ItemScatterer
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.Containers
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
 
-class CapsuleBlock : Block(FabricBlockSettings.copyOf(Blocks.GLASS).requiresTool().nonOpaque().strength(1f, 1f)), BlockEntityProvider {
-    override fun onUse(
+class CapsuleBlock : Block(FabricBlockSettings.copyOf(Blocks.GLASS).requiresCorrectToolForDrops().noOcclusion().strength(1f, 1f)), EntityBlock {
+    override fun use(
         state: BlockState?,
-        world: World,
+        world: Level,
         pos: BlockPos?,
-        player: PlayerEntity,
-        hand: Hand?,
+        player: Player,
+        hand: InteractionHand?,
         hit: BlockHitResult?
-    ): ActionResult {
-        if (!world.isClient && hand == Hand.MAIN_HAND) {
-            val stack = player.getStackInHand(hand)
-            val recipe = LaserRecipe.TYPE.getMatchingRecipe(world as ServerWorld, stack)
+    ): InteractionResult {
+        if (!world.isClientSide && hand == InteractionHand.MAIN_HAND) {
+            val stack = player.getItemInHand(hand)
+            val recipe = LaserRecipe.TYPE.getMatchingRecipe(world as ServerLevel, stack)
                 .firstOrNull { it.matches(stack, emptyList()) }
-            val blockEntity = world.getBlockEntity(pos) as? CapsuleBlockEntity ?: return ActionResult.PASS
+            val blockEntity = world.getBlockEntity(pos) as? CapsuleBlockEntity ?: return InteractionResult.PASS
             if (recipe != null && blockEntity.inventory[0].isEmpty) {
-                player.setStackInHand(hand, ItemStack.EMPTY)
+                player.setItemInHand(hand, ItemStack.EMPTY)
                 blockEntity.inventory[0] = stack
             } else if (!blockEntity.inventory[0].isEmpty) {
                 val itemStack = blockEntity.inventory[0]
-                itemStack.nbt = null
-                player.inventory?.insertStack(itemStack)
+                itemStack.tag = null
+                player.inventory?.add(itemStack)
                 blockEntity.inventory[0] = ItemStack.EMPTY
             } else
-                return ActionResult.PASS
-            world.updateNeighbors(pos, this)
-            blockEntity.markDirty()
+                return InteractionResult.PASS
+            world.blockUpdated(pos, this)
+            blockEntity.setChanged()
             blockEntity.sync()
-            return ActionResult.SUCCESS
+            return InteractionResult.SUCCESS
         }
-        return ActionResult.PASS
+        return InteractionResult.PASS
     }
 
-    override fun onStateReplaced(
+    override fun onRemove(
         state: BlockState?,
-        world: World,
+        world: Level,
         pos: BlockPos,
         newState: BlockState?,
         moved: Boolean
     ) {
         val blockEntity = world.getBlockEntity(pos) as? CapsuleBlockEntity
         if (blockEntity != null)
-            ItemScatterer.spawn(world, pos, blockEntity.inventory)
-        super.onStateReplaced(state, world, pos, newState, moved)
+            Containers.dropContents(world, pos, blockEntity.inventory)
+        super.onRemove(state, world, pos, newState, moved)
     }
 
-    override fun emitsRedstonePower(state: BlockState?): Boolean = true
+    override fun isSignalSource(state: BlockState?): Boolean = true
 
-    override fun getWeakRedstonePower(
+    override fun getSignal(
         state: BlockState?,
-        world: BlockView,
+        world: BlockGetter,
         pos: BlockPos,
         direction: Direction?
     ): Int {
         val blockEntity = world.getBlockEntity(pos) as? CapsuleBlockEntity ?: return 0
-        if (blockEntity.world!!.isClient) return 0
+        if (blockEntity.level!!.isClientSide) return 0
         val stack = blockEntity.inventory[0]
-        val recipe = LaserRecipe.TYPE.getMatchingRecipe(world as ServerWorld, stack)
+        val recipe = LaserRecipe.TYPE.getMatchingRecipe(world as ServerLevel, stack)
             .firstOrNull { it.matches(stack, emptyList()) }
         return if (recipe == null) 15
         else 0
     }
 
-    override fun createBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = CapsuleBlockEntity(pos, state)
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = CapsuleBlockEntity(pos, state)
 
     override fun <T : BlockEntity?> getTicker(
-        world: World,
+        world: Level,
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return if (world.isClient) null
+        return if (world.isClientSide) null
         else BlockEntityTicker { world, pos, state, blockEntity ->
             CapsuleBlockEntity.tick(world, pos, state, blockEntity as CapsuleBlockEntity)
         }

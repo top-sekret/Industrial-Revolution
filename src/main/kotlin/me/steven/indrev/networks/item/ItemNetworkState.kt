@@ -5,14 +5,14 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectFunction
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import me.steven.indrev.networks.Network
 import me.steven.indrev.networks.ServoNetworkState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtList
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.ListTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import java.util.function.LongFunction
 
-class ItemNetworkState(world: ServerWorld) : ServoNetworkState<ItemNetwork>(Network.Type.ITEM, world) {
+class ItemNetworkState(world: ServerLevel) : ServoNetworkState<ItemNetwork>(Network.Type.ITEM, world) {
 
     val filters = Long2ObjectOpenHashMap<Object2ObjectOpenHashMap<Direction, ItemFilterData>>()
     private val recentlyRemovedFilters = Long2ObjectOpenHashMap<Object2ObjectOpenHashMap<Direction, ItemFilterData>>()
@@ -45,39 +45,39 @@ class ItemNetworkState(world: ServerWorld) : ServoNetworkState<ItemNetwork>(Netw
             filters.get(pos.asLong())?.get(direction) ?: ItemFilterData.ACCEPTING_FILTER_DATA
     }
 
-    override fun writeNbt(tag: NbtCompound): NbtCompound {
-        val filtersTag = NbtList()
+    override fun save(tag: CompoundTag): CompoundTag {
+        val filtersTag = ListTag()
         filters.forEach { (pos, modes) ->
-            val sidesTag = NbtList()
+            val sidesTag = ListTag()
             modes.forEach { (dir, filterData) ->
                 if (filterData != ItemFilterData.ACCEPTING_FILTER_DATA) {
-                    val t = NbtCompound()
-                    t.put(dir.ordinal.toString(), filterData.writeNbt(NbtCompound()))
+                    val t = CompoundTag()
+                    t.put(dir.ordinal.toString(), filterData.writeNbt(CompoundTag()))
                     sidesTag.add(t)
                 }
             }
-            val posTag = NbtCompound()
+            val posTag = CompoundTag()
             posTag.putLong("pos", pos)
             posTag.put("sides", sidesTag)
             filtersTag.add(posTag)
 
         }
         tag.put("filters", filtersTag)
-        return super.writeNbt(tag)
+        return super.save(tag)
     }
 
     companion object {
-        fun readNbt(tag: NbtCompound, supplier: () -> ItemNetworkState): ItemNetworkState {
+        fun readNbt(tag: CompoundTag, supplier: () -> ItemNetworkState): ItemNetworkState {
             val state = supplier()
             val modesTag = tag.getList("filters", 10)
             modesTag.forEach { posTag ->
-                posTag as NbtCompound
+                posTag as CompoundTag
                 val pos = posTag.getLong("pos")
                 val map = Object2ObjectOpenHashMap<Direction, ItemFilterData>()
                 val sidesTag = posTag.getList("sides", 10)
                 sidesTag.forEach { t ->
-                    t as NbtCompound
-                    t.keys.forEach { id ->
+                    t as CompoundTag
+                    t.allKeys.forEach { id ->
                         val data = ItemFilterData().readNbt(t.getCompound(id))
                         val dir = Direction.values()[id.toInt()]
                         map[dir] = data

@@ -30,22 +30,22 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.block.Blocks
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactories
-import net.minecraft.client.render.model.UnbakedModel
-import net.minecraft.client.util.SpriteIdentifier
-import net.minecraft.item.BlockItem
-import net.minecraft.screen.PlayerScreenHandler
-import net.minecraft.sound.BlockSoundGroup
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
+import net.minecraft.client.resources.model.UnbakedModel
+import net.minecraft.client.resources.model.Material
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.world.level.block.SoundType
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import team.reborn.energy.api.EnergyStorage
 import java.util.*
 
@@ -61,7 +61,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         tiers.forEach { tier ->
             val block = blockProvider(this, tier)
             if (FabricLoader.getInstance().environmentType == EnvType.CLIENT)
-                BlockRenderLayerMap.INSTANCE.putBlock(block, RenderLayer.getCutout())
+                BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout())
             val blockItem =
                 if (block is MachineBlock) MachineBlockItem(block, itemSettings())
                 else BlockItem(block, itemSettings())
@@ -120,8 +120,8 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
                         it.tierOverlay(tier)
                         if (hasWorkingState)
                             it.workingOverlayIds.add(
-                                SpriteIdentifier(
-                                    PlayerScreenHandler.BLOCK_ATLAS_TEXTURE,
+                                Material(
+                                    InventoryMenu.BLOCK_ATLAS,
                                     identifier("block/${id.replace(Regex("_mk[0-4]"), "")}_on")
                                 )
                             )
@@ -164,23 +164,23 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
     @Environment(EnvType.CLIENT)
     fun <T : BlockEntity> registerBlockEntityRenderer(renderer: () -> BlockEntityRenderer<T>) {
         blockEntities.forEach { (_, type) ->
-            BlockEntityRendererFactories.register(type as BlockEntityType<T>) { _ -> renderer() }
+            BlockEntityRenderers.register(type as BlockEntityType<T>) { _ -> renderer() }
         }
     }
 
     @Environment(EnvType.CLIENT)
-    fun setRenderLayer(layer: RenderLayer) {
+    fun setRenderLayer(layer: RenderType) {
         blocks.forEach { (_, block) -> BlockRenderLayerMap.INSTANCE.putBlock(block, layer) }
     }
 
     companion object {
 
-        val MAP = hashMapOf<Identifier, MachineRegistry>()
+        val MAP = hashMapOf<ResourceLocation, MachineRegistry>()
 
         private val SETTINGS = {
             FabricBlockSettings.copyOf(Blocks.IRON_BLOCK)
-                .sounds(BlockSoundGroup.METAL)
-                .requiresTool()
+                .sound(SoundType.METAL)
+                .requiresCorrectToolForDrops()
                 .strength(5.0f, 6.0f)
         }
 
@@ -223,7 +223,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val HEAT_GENERATOR_REGISTRY = MachineRegistry("heat_generator", false, Tier.MK4)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS().nonOpaque(), tier, IRConfig.generators.heatGenerator, ::HeatGeneratorScreenHandler
+                    this, SETTINGS().noOcclusion(), tier, IRConfig.generators.heatGenerator, ::HeatGeneratorScreenHandler
                 )
             }
             .blockEntityProvider { tier -> { pos, state -> HeatGeneratorBlockEntity(tier, pos, state) } }
@@ -234,7 +234,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val GAS_BURNING_GENERATOR_REGISTRY = MachineRegistry("gas_generator", false, Tier.MK4)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS().nonOpaque(), tier, IRConfig.generators.gasGenerator, ::GasBurningGeneratorScreenHandler
+                    this, SETTINGS().noOcclusion(), tier, IRConfig.generators.gasGenerator, ::GasBurningGeneratorScreenHandler
                 )
             }
             .blockEntityProvider { { pos, state -> GasBurningGeneratorBlockEntity(pos, state) } }
@@ -478,10 +478,10 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultModelProvider(hasWorkingState = false)
 
         val PUMP_REGISTRY = MachineRegistry("pump", false, Tier.MK1)
-            .blockProvider { PumpBlock(this, SETTINGS().nonOpaque()) }
+            .blockProvider { PumpBlock(this, SETTINGS().noOcclusion()) }
             .blockEntityProvider { tier -> { pos, state -> PumpBlockEntity(tier, pos, state) } }
             .energyProvider { { be, dir -> if (dir == Direction.UP) (be as? MachineBlockEntity<*>)?.storage?.getSideStorage(dir) else null } }
-            .fluidStorageProvider { { be, dir -> if (be.cachedState[HorizontalFacingMachineBlock.HORIZONTAL_FACING] == dir) (be as PumpBlockEntity).fluidComponent else null } }
+            .fluidStorageProvider { { be, dir -> if (be.blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING) == dir) (be as PumpBlockEntity).fluidComponent else null } }
             .noModelProvider()
 
         val FLUID_INFUSER_REGISTRY = MachineRegistry("fluid_infuser", true)
@@ -633,7 +633,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS().nonOpaque(),
+                    SETTINGS().noOcclusion(),
                     tier,
                     IRConfig.machines.modularWorkbench,
                     ::ModularWorkbenchScreenHandler
@@ -650,13 +650,13 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .noModelProvider()
 
         val LASER_EMITTER_REGISTRY = MachineRegistry("laser_emitter", false, Tier.MK4)
-            .blockProvider { LaserBlock(this, SETTINGS().nonOpaque()) }
+            .blockProvider { LaserBlock(this, SETTINGS().noOcclusion()) }
             .blockEntityProvider { { pos, state -> LaserBlockEntity(pos, state) } }
-            .energyProvider { { be, dir -> if (dir?.opposite == be.cachedState[FacingMachineBlock.FACING]) (be as LaserBlockEntity).storage.getSideStorage(dir) else null } }
+            .energyProvider { { be, dir -> if (dir?.opposite == be.blockState.getValue(FacingMachineBlock.FACING)) (be as LaserBlockEntity).storage.getSideStorage(dir) else null } }
             .noModelProvider()
 
         val STEAM_TURBINE_REGISTRY = MachineRegistry("steam_turbine", false, Tier.MK4)
-            .blockProvider { SteamTurbineBlock(this, SETTINGS().nonOpaque()) }
+            .blockProvider { SteamTurbineBlock(this, SETTINGS().noOcclusion()) }
             .blockEntityProvider { { pos, state -> SteamTurbineBlockEntity(pos, state) } }
             .defaultFluidStorageProvider()
             .defaultModelProvider(true)

@@ -15,19 +15,19 @@ object SelectModuleOnWorkbenchPacket  {
      fun register() {
         ServerPlayNetworking.registerGlobalReceiver(MODULE_SELECT_PACKET) { server, player, _, buf, _ ->
             val syncId = buf.readInt()
-            val recipeId = buf.readIdentifier()
+            val recipeId = buf.readResourceLocation()
             val pos = buf.readBlockPos()
             val screenHandler =
-                player.currentScreenHandler as? ModularWorkbenchScreenHandler ?: return@registerGlobalReceiver
-            if (syncId != screenHandler.syncId) return@registerGlobalReceiver
+                player.containerMenu as? ModularWorkbenchScreenHandler ?: return@registerGlobalReceiver
+            if (syncId != screenHandler.containerId) return@registerGlobalReceiver
             server.execute {
-                val world = player.world
+                val world = player.level()
                 if (world.isLoaded(pos)) {
                     val recipe = server.recipeManager.getRecipes(ModuleRecipe.TYPE)[recipeId]!!
                     screenHandler.layoutSlots(recipe)
                     val blockEntity = world.getBlockEntity(pos) as? ModularWorkbenchBlockEntity ?: return@execute
                     blockEntity.selectedRecipe = recipeId
-                    blockEntity.markDirty()
+                    blockEntity.setChanged()
                     blockEntity.sync()
                 }
             }

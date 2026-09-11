@@ -5,26 +5,26 @@ import com.google.common.collect.Multimap
 import me.steven.indrev.recipes.IRecipeGetter
 import me.steven.indrev.utils.getRecipes
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.recipe.AbstractCookingRecipe
-import net.minecraft.recipe.RecipeType
-import net.minecraft.server.world.ServerWorld
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.AbstractCookingRecipe
+import net.minecraft.world.item.crafting.RecipeType
+import net.minecraft.server.level.ServerLevel
 
 class VanillaCookingRecipeCachedGetter<T : AbstractCookingRecipe>(private val type: RecipeType<T>) : IRecipeGetter<T> {
 
     private val recipeCache: Multimap<Item, T> = HashMultimap.create()
 
-    override fun getMatchingRecipe(world: ServerWorld, itemStack: ItemStack): Collection<T> {
+    override fun getMatchingRecipe(world: ServerLevel, itemStack: ItemStack): Collection<T> {
         if (itemStack.isEmpty) return emptyList()
         else if (recipeCache.containsKey(itemStack.item)) return recipeCache[itemStack.item]
         val matches = world.recipeManager.getRecipes(type).values
-            .filter { recipe -> recipe.input.test(itemStack) }
+            .filter { recipe -> recipe.ingredient.test(itemStack) }
         recipeCache.putAll(itemStack.item, matches)
         return matches
     }
 
-    override fun getMatchingRecipe(world: ServerWorld, fluidInput: FluidVariant): Collection<T> = emptyList()
+    override fun getMatchingRecipe(world: ServerLevel, fluidInput: FluidVariant): Collection<T> = emptyList()
 
     companion object {
         val SMELTING = VanillaCookingRecipeCachedGetter(RecipeType.SMELTING)

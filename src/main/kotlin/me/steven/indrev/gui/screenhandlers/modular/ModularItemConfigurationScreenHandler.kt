@@ -16,22 +16,22 @@ import me.steven.indrev.items.energy.IRGamerAxeItem
 import me.steven.indrev.packets.common.UpdateModularToolLevelPacket
 import me.steven.indrev.tools.modular.IRModularItem
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.item.Item
-import net.minecraft.network.PacketByteBuf
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.item.Item
+import net.minecraft.network.FriendlyByteBuf
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.registry.Registries
-import net.minecraft.util.Identifier
-import net.minecraft.registry.Registry
+import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.Registry
 
-class ModularItemConfigurationScreenHandler(playerInventory: PlayerInventory) : LightweightGuiDescription() {
+class ModularItemConfigurationScreenHandler(playerInventory: Inventory) : LightweightGuiDescription() {
 
     val iconProvider: (Item) -> Icon? = { item ->
-        val id = Registries.ITEM.getId(item)
-        val textureId = Identifier(id.namespace, "textures/item/${id.path}.png")
+        val id = BuiltInRegistries.ITEM.getKey(item)
+        val textureId = ResourceLocation(id.namespace, "textures/item/${id.path}.png")
         Icon { ctx, x, y, size ->
             if (item is IRGamerAxeItem)
                 ScreenDrawing.texturedRect(ctx, x, y, size, size, textureId, 0f, 0f, 1f, 0.14285714f, -1)
@@ -44,8 +44,8 @@ class ModularItemConfigurationScreenHandler(playerInventory: PlayerInventory) : 
         val root = WCustomTabPanel()
         this.rootPanel = root
 
-        (playerInventory.size() - 1 downTo 0)
-            .associateWith { slot -> playerInventory.getStack(slot) }
+        (playerInventory.getContainerSize() - 1 downTo 0)
+            .associateWith { slot -> playerInventory.getItem(slot) }
             .filter { (_, stack) -> stack.item is IRModularItem<*> }
             .forEach { (slot, stack) ->
                 val tabPanel = WBox(Axis.HORIZONTAL)
@@ -56,12 +56,12 @@ class ModularItemConfigurationScreenHandler(playerInventory: PlayerInventory) : 
                     val icon = iconProvider(moduleItem!!)
                     val moduleBox = WBox(Axis.VERTICAL)
                     moduleBox.add(object : WWidget() {
-                        override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+                        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                             icon?.paint(ctx, x, y, width)
                         }
 
                         override fun addTooltip(tooltip: TooltipBuilder?) {
-                            tooltip?.add(translatable(moduleItem.translationKey))
+                            tooltip?.add(translatable(moduleItem.descriptionId))
                         }
                     })
                     val maxLevel = module.getMaxInstalledLevel(stack)
@@ -72,8 +72,8 @@ class ModularItemConfigurationScreenHandler(playerInventory: PlayerInventory) : 
                     }
                     slider.value = module.getLevel(stack)
                     slider.setDraggingFinishedListener { value ->
-                        val buf = PacketByteBuf(Unpooled.buffer())
-                        buf.writeString(module.key)
+                        val buf = FriendlyByteBuf(Unpooled.buffer())
+                        buf.writeUtf(module.key)
                         buf.writeInt(value)
                         buf.writeInt(slot)
                         ClientPlayNetworking.send(UpdateModularToolLevelPacket.UPDATE_MODULAR_TOOL_LEVEL, buf)
@@ -89,7 +89,7 @@ class ModularItemConfigurationScreenHandler(playerInventory: PlayerInventory) : 
                         null,
                         iconProvider(stack.item),
                         tabPanel,
-                        { it.add(translatable(stack.item.translationKey)) })
+                        { it.add(translatable(stack.item.descriptionId)) })
                 )
             }
 

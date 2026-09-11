@@ -17,12 +17,12 @@ import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.item.ItemStack
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphics
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.item.ItemStack
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
 import kotlin.random.Random
 
 class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
@@ -31,7 +31,7 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
         this.rootPanel = panel
         panel.insets = Insets(7,7,7,56)
 
-        val stack = { MinecraftClient.getInstance().player!!.mainHandStack }
+        val stack = { Minecraft.getInstance().player!!.mainHandItem }
         val range = DrillModule.RANGE.getLevel(stack())
         if (range <= 0) {
             panel.add(WLabel(literal("Install at least one Range Module to unlock functionality.")), 0, 0)
@@ -104,8 +104,8 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
 
     override fun addPainters() {
         rootPanel.backgroundPainter = BackgroundPainter.createLightDarkVariants(
-            BackgroundPainter.createNinePatch(Identifier(LibGuiCommon.MOD_ID, "textures/widget/panel_light.png")).setRightPadding(-35),
-            BackgroundPainter.createNinePatch(Identifier(LibGuiCommon.MOD_ID, "textures/widget/panel_dark.png")).setRightPadding(-35)
+            BackgroundPainter.createNinePatch(ResourceLocation(LibGuiCommon.MOD_ID, "textures/widget/panel_light.png")).setRightPadding(-35),
+            BackgroundPainter.createNinePatch(ResourceLocation(LibGuiCommon.MOD_ID, "textures/widget/panel_dark.png")).setRightPadding(-35)
         )
     }
 
@@ -114,21 +114,21 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
         private val isSelected: Boolean get() = !DrillModule.getBlacklistedPositions(stack()).contains(pos)
         
         private val texture = run {
-            if (pos.x == 0 && pos.y == 0) return@run Identifier("textures/block/bedrock.png")
+            if (pos.x == 0 && pos.y == 0) return@run ResourceLocation("textures/block/bedrock.png")
             val r = Random.nextFloat()
             when {
-                r < 0.0003 -> Identifier("textures/block/emerald_ore.png")
-                r < 0.0008 -> Identifier("textures/block/diamond_ore.png")
-                r < 0.025 -> Identifier("textures/block/gold_ore.png")
-                r < 0.05 -> Identifier("textures/block/iron_ore.png")
-                r < 0.1 -> Identifier("textures/block/coal_ore.png")
-                r < 0.2 -> Identifier("textures/block/cobblestone.png")
-                else -> Identifier("textures/block/stone.png")
+                r < 0.0003 -> ResourceLocation("textures/block/emerald_ore.png")
+                r < 0.0008 -> ResourceLocation("textures/block/diamond_ore.png")
+                r < 0.025 -> ResourceLocation("textures/block/gold_ore.png")
+                r < 0.05 -> ResourceLocation("textures/block/iron_ore.png")
+                r < 0.1 -> ResourceLocation("textures/block/coal_ore.png")
+                r < 0.2 -> ResourceLocation("textures/block/cobblestone.png")
+                else -> ResourceLocation("textures/block/stone.png")
             }
         }
 
 
-        override fun paint(context: DrawContext?, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(context: GuiGraphics?, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             ScreenDrawing.coloredRect(context, x - 1, y - 1, width + 2, height + 2, 0xFF000000.toInt())
             ScreenDrawing.texturedRect(context, x, y, width, height, texture, -1)
             if (!isSelected) {

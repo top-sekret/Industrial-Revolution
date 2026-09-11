@@ -1,8 +1,8 @@
 package me.steven.indrev.api.sideconfigs
 
 import me.steven.indrev.api.machines.TransferMode
-import net.minecraft.block.BlockState
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.core.Direction
 
 interface Configurable {
     fun isConfigurable(type: ConfigurationType): Boolean

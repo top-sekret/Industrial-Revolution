@@ -7,18 +7,18 @@ import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.screenhandlers.SOLAR_GENERATOR_HANDLER
 import me.steven.indrev.gui.widgets.misc.WDynamicSprite
 import me.steven.indrev.gui.widgets.misc.WText
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
 
 class SolarGeneratorScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         SOLAR_GENERATOR_HANDLER,
@@ -31,8 +31,8 @@ class SolarGeneratorScreenHandler(
         setRootPanel(root)
         configure("block.indrev.solar_generator", ctx, playerInventory, blockInventory)
 
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? SolarGeneratorBlockEntity ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? SolarGeneratorBlockEntity ?: return@execute
             val sprite = WDynamicSprite { if (blockEntity.shouldGenerate()) GENERATING_ICON else NOT_GENERATING_ICON }
             root.add(sprite, 4.5, 2.0)
             sprite.setSize(19, 10)
@@ -47,7 +47,7 @@ class SolarGeneratorScreenHandler(
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("solar_generator")

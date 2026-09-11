@@ -1,36 +1,36 @@
 package me.steven.indrev.tools.modular
 
-import net.minecraft.item.ItemStack
-import net.minecraft.text.Text
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.Formatting
+import net.minecraft.ChatFormatting
 
 interface IRModularItem<T : Module> {
     fun getCompatibleModules(itemStack: ItemStack): Array<T>
 
     fun getInstalled(stack: ItemStack): List<T> {
-        val tag = stack.nbt ?: return emptyList()
+        val tag = stack.tag ?: return emptyList()
         return getCompatibleModules(stack).mapNotNull { module ->
             if (tag.contains(module.key)) module
             else null
         }
     }
 
-    fun getInstalledTooltip(upgrades: List<Module>, stack: ItemStack, tooltip: MutableList<Text>?) {
+    fun getInstalledTooltip(upgrades: List<Module>, stack: ItemStack, tooltip: MutableList<Component>?) {
         if (upgrades.isNotEmpty()) {
-            tooltip?.add(translatable("item.indrev.modular.upgrade").formatted(Formatting.GOLD))
+            tooltip?.add(translatable("item.indrev.modular.upgrade").withStyle(ChatFormatting.GOLD))
             upgrades.forEach { upgrade ->
                 val level = upgrade.getLevel(stack)
                 val text = translatable("item.indrev.modular.upgrade.${upgrade.key}", level)
                 if (upgrade.getMaxInstalledLevel(stack) != level)
-                    text.formatted(Formatting.ITALIC)
-                tooltip?.add(text.formatted(Formatting.BLUE))
+                    text.withStyle(ChatFormatting.ITALIC)
+                tooltip?.add(text.withStyle(ChatFormatting.BLUE))
             }
         }
     }
     fun getCount(stack: ItemStack): Int {
         return getCompatibleModules(stack).map { module ->
-            val tag = stack.nbt ?: return@map 0
+            val tag = stack.tag ?: return@map 0
             if (tag.contains(module.key)) tag.getInt(module.key)
             else 0
         }.sum()

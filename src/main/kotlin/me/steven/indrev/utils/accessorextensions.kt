@@ -6,18 +6,18 @@ import me.steven.indrev.networks.energy.EnergyNetworkState
 import me.steven.indrev.networks.fluid.FluidNetworkState
 import me.steven.indrev.networks.item.ItemNetworkState
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.Direction
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.Direction
 import team.reborn.energy.api.EnergyStorage
 
-val ServerWorld.energyIoCache: Long2ObjectOpenHashMap<BlockApiCache<EnergyStorage, Direction?>>
+val ServerLevel.energyIoCache: Long2ObjectOpenHashMap<BlockApiCache<EnergyStorage, Direction?>>
     get() = (this as ServerWorldExtension).indrev_getEnergyCache()
 
-val ServerWorld.energyNetworkState: EnergyNetworkState
+val ServerLevel.energyNetworkState: EnergyNetworkState
     get() = (this as ServerWorldExtension).indrev_getEnergyNetworkState()
 
-val ServerWorld.fluidNetworkState: FluidNetworkState
+val ServerLevel.fluidNetworkState: FluidNetworkState
     get() = (this as ServerWorldExtension).indrev_getFluidNetworkState()
 
-val ServerWorld.itemNetworkState: ItemNetworkState
+val ServerLevel.itemNetworkState: ItemNetworkState
     get() = (this as ServerWorldExtension).indrev_getItemNetworkState()

@@ -9,63 +9,63 @@ import me.steven.indrev.blocks.machine.MachineBlock
 import me.steven.indrev.gui.ScrewdriverScreenHandlerFactory
 import me.steven.indrev.gui.screenhandlers.wrench.ScrewdriverScreenHandler
 import me.steven.indrev.registry.IRBlockRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtLong
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.LongTag
 import me.steven.indrev.utils.literal
-import net.minecraft.util.ActionResult
-import net.minecraft.util.BlockRotation
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.level.block.Rotation
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 import java.util.*
 
 fun wrench(
-    world: World,
+    world: Level,
     pos: BlockPos,
     blockState: BlockState,
     blockEntity: BlockEntity?,
-    player: PlayerEntity?,
+    player: Player?,
     stack: ItemStack
-): ActionResult {
+): InteractionResult {
     val block = blockState.block
-    if (player?.isSneaking == true && block is MachineBlock) {
+    if (player?.isShiftKeyDown == true && block is MachineBlock) {
         block.writeNbtComponents(world, player, pos, blockState, blockEntity, stack)
-        world.breakBlock(pos, false, player)
+        world.destroyBlock(pos, false, player)
     } else {
-        val rotated = blockState.rotate(BlockRotation.CLOCKWISE_90)
-        if (rotated == blockState) return ActionResult.PASS
-        world.setBlockState(pos, rotated)
+        val rotated = blockState.rotate(Rotation.CLOCKWISE_90)
+        if (rotated == blockState) return InteractionResult.PASS
+        world.setBlockAndUpdate(pos, rotated)
     }
-    return ActionResult.success(world.isClient)
+    return InteractionResult.sidedSuccess(world.isClientSide)
 }
 
 fun screwdriver(
-    world: World,
+    world: Level,
     pos: BlockPos,
     blockState: BlockState,
     blockEntity: BlockEntity?,
-    player: PlayerEntity?,
+    player: Player?,
     stack: ItemStack
-): ActionResult {
-    if (blockState.isOf(IRBlockRegistry.HELIOSTAT_BLOCK)) {
+): InteractionResult {
+    if (blockState.`is`(IRBlockRegistry.HELIOSTAT_BLOCK)) {
         val positions = LongOpenHashSet()
         positions.add(pos.asLong())
         HeliostatBlock.findConnectingHeliostats(pos, world, LongOpenHashSet(), positions)
-        val tagList = stack.orCreateNbt.getList("SelectedHeliostats", 4)
-        positions.forEach { long -> tagList.add(NbtLong.of(long)) }
-        stack.orCreateNbt.put("SelectedHeliostats", tagList)
-        player?.sendMessage(literal("Click on Solar Power Plant Tower to link the Heliostats."), true)
+        val tagList = stack.orCreateTag.getList("SelectedHeliostats", 4)
+        positions.forEach { long -> tagList.add(LongTag.valueOf(long)) }
+        stack.orCreateTag.put("SelectedHeliostats", tagList)
+        player?.displayClientMessage(literal("Click on Solar Power Plant Tower to link the Heliostats."), true)
     } else if (blockEntity is MachineBlockEntity<*>) {
         if (ConfigurationType.getTypes(blockEntity).isNotEmpty()) {
             val map = EnumMap<ConfigurationType, SideConfiguration>(ConfigurationType::class.java)
             map[ConfigurationType.ITEM] = if (blockEntity.isConfigurable(ConfigurationType.ITEM)) blockEntity.getCurrentConfiguration(ConfigurationType.ITEM) else SideConfiguration.EMPTY_ITEM
             map[ConfigurationType.FLUID] = if (blockEntity.isConfigurable(ConfigurationType.FLUID)) blockEntity.getCurrentConfiguration(ConfigurationType.FLUID) else SideConfiguration.EMPTY_FLUID
             map[ConfigurationType.ENERGY] = if (blockEntity.isConfigurable(ConfigurationType.ENERGY)) blockEntity.getCurrentConfiguration(ConfigurationType.ENERGY) else SideConfiguration.EMPTY_ENERGY
-            player?.openHandledScreen(ScrewdriverScreenHandlerFactory({ syncId, inv, ctx -> ScrewdriverScreenHandler(syncId, inv, ctx, map) }, pos, blockEntity))
-            return ActionResult.success(world.isClient)
+            player?.openMenu(ScrewdriverScreenHandlerFactory({ syncId, inv, ctx -> ScrewdriverScreenHandler(syncId, inv, ctx, map) }, pos, blockEntity))
+            return InteractionResult.sidedSuccess(world.isClientSide)
         }
     }
-    return ActionResult.PASS
+    return InteractionResult.PASS
 }

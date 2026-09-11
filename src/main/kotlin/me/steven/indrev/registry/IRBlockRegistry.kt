@@ -26,16 +26,16 @@ import net.fabricmc.fabric.api.`object`.builder.v1.block.entity.FabricBlockEntit
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage
-import net.minecraft.block.Block
-import net.minecraft.block.Blocks
-import net.minecraft.block.MapColor
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.item.BlockItem
-import net.minecraft.registry.Registries
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.BlockSoundGroup
-import net.minecraft.util.math.Direction
-import net.minecraft.registry.Registry
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.material.MapColor
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.item.BlockItem
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.block.SoundType
+import net.minecraft.core.Direction
+import net.minecraft.core.Registry
 import team.reborn.energy.api.EnergyStorage
 
 @Suppress("MemberVisibilityCanBePrivate")
@@ -83,7 +83,7 @@ object IRBlockRegistry {
 
         FluidStorage.SIDED.registerForBlockEntity({ be, _ ->
             val combinedStorage = TankBlockEntity.CombinedTankStorage()
-            TankBlock.findAllTanks(be.world!!.getChunk(be.pos), be.world!!.getBlockState(be.pos), be.pos, mutableSetOf(), combinedStorage)
+            TankBlock.findAllTanks(be.level!!.getChunk(be.blockPos), be.level!!.getBlockState(be.blockPos), be.blockPos, mutableSetOf(), combinedStorage)
             combinedStorage
         }, TANK_BLOCK_ENTITY)
 
@@ -105,7 +105,7 @@ object IRBlockRegistry {
         identifier("cable_mk4").block(CABLE_MK4).blockEntityType(COVERABLE_BLOCK_ENTITY_TYPE_MK4)
 
         EnergyStorage.SIDED.registerForBlocks({ world, pos, _, be, dir ->
-            if (world is ServerWorld && be is BasePipeBlockEntity) {
+            if (world is ServerLevel && be is BasePipeBlockEntity) {
                 val energyNetwork = world.energyNetworkState.networksByPos[pos.asLong()]
                 if (energyNetwork != null && be.connections[dir]?.isConnected() == true) {
                     return@registerForBlocks CableEnergyIo(energyNetwork, pos, dir)
@@ -131,7 +131,7 @@ object IRBlockRegistry {
         identifier("fluid_valve").block(FLUID_VALVE).item(FLUID_VALVE_ITEM)
 
         FluidStorage.SIDED.registerForBlocks({ world, pos, _, _, dir ->
-            val aboveBlockEntity = world.getBlockEntity(pos.up()) as? SolarPowerPlantTowerBlockEntity
+            val aboveBlockEntity = world.getBlockEntity(pos.above()) as? SolarPowerPlantTowerBlockEntity
             return@registerForBlocks aboveBlockEntity?.fluidComponent?.getCachedSide(dir)
         }, FLUID_VALVE)
 
@@ -145,8 +145,8 @@ object IRBlockRegistry {
         identifier("steam_turbine_energy_output").block(STEAM_TURBINE_ENERGY_OUTPUT).item(STEAM_TURBINE_ENERGY_OUTPUT_ITEM)
 
         EnergyStorage.SIDED.registerForBlocks({ world, pos, _, _, s ->
-            val turbineBlockEntity = world.getBlockEntity(pos.up()) as? SteamTurbineBlockEntity
-            if (turbineBlockEntity?.multiblockComponent?.isBuilt(world, pos.up(), turbineBlockEntity.cachedState) == true)
+            val turbineBlockEntity = world.getBlockEntity(pos.above()) as? SteamTurbineBlockEntity
+            if (turbineBlockEntity?.multiblockComponent?.isBuilt(world, pos.above(), turbineBlockEntity.blockState) == true)
                 turbineBlockEntity.storage.getSideStorage(s)
             else
                 null
@@ -162,28 +162,28 @@ object IRBlockRegistry {
             .blockEntityType(SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY)
     }
 
-    val SULFUR_CRYSTAL_CLUSTER = SulfurCrystalBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).sounds(BlockSoundGroup.GLASS).requiresTool().strength(3f, 3f))
+    val SULFUR_CRYSTAL_CLUSTER = SulfurCrystalBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).sounds(SoundType.GLASS).requiresTool().strength(3f, 3f))
 
-    val NIKOLITE_ORE = { Registries.BLOCK.get(identifier("nikolite_ore")) }
-    val TIN_ORE = { Registries.BLOCK.get(identifier("tin_ore")) }
-    val LEAD_ORE = { Registries.BLOCK.get(identifier("lead_ore")) }
-    val SILVER_ORE = { Registries.BLOCK.get(identifier("silver_ore")) }
-    val TUNGSTEN_ORE = { Registries.BLOCK.get(identifier("tungsten_ore")) }
+    val NIKOLITE_ORE = { BuiltInRegistries.BLOCK.get(identifier("nikolite_ore")) }
+    val TIN_ORE = { BuiltInRegistries.BLOCK.get(identifier("tin_ore")) }
+    val LEAD_ORE = { BuiltInRegistries.BLOCK.get(identifier("lead_ore")) }
+    val SILVER_ORE = { BuiltInRegistries.BLOCK.get(identifier("silver_ore")) }
+    val TUNGSTEN_ORE = { BuiltInRegistries.BLOCK.get(identifier("tungsten_ore")) }
 
-    val DEEPSLATE_NIKOLITE_ORE = { Registries.BLOCK.get(identifier("deepslate_nikolite_ore")) }
-    val DEEPSLATE_TIN_ORE = { Registries.BLOCK.get(identifier("deepslate_tin_ore")) }
-    val DEEPSLATE_LEAD_ORE = { Registries.BLOCK.get(identifier("deepslate_lead_ore")) }
-    val DEEPSLATE_SILVER_ORE = { Registries.BLOCK.get(identifier("deepslate_silver_ore")) }
-    val DEEPSLATE_TUNGSTEN_ORE = { Registries.BLOCK.get(identifier("deepslate_tungsten_ore")) }
+    val DEEPSLATE_NIKOLITE_ORE = { BuiltInRegistries.BLOCK.get(identifier("deepslate_nikolite_ore")) }
+    val DEEPSLATE_TIN_ORE = { BuiltInRegistries.BLOCK.get(identifier("deepslate_tin_ore")) }
+    val DEEPSLATE_LEAD_ORE = { BuiltInRegistries.BLOCK.get(identifier("deepslate_lead_ore")) }
+    val DEEPSLATE_SILVER_ORE = { BuiltInRegistries.BLOCK.get(identifier("deepslate_silver_ore")) }
+    val DEEPSLATE_TUNGSTEN_ORE = { BuiltInRegistries.BLOCK.get(identifier("deepslate_tungsten_ore")) }
 
     val MACHINE_BLOCK = Block(
         FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
     )
     val PLANKS = PlankBlock(
-        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).strength(2.0f).sounds(BlockSoundGroup.WOOD)
+        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).strength(2.0f).sound(SoundType.WOOD)
     )
     val PLANK_BLOCK = Block(
-        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).strength(3F, 6F).sounds(BlockSoundGroup.WOOD)
+        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).strength(3F, 6F).sound(SoundType.WOOD)
     )
 
     val BIOMASS_COMPOSTER_BLOCK = BiomassComposterBlock()
@@ -191,7 +191,7 @@ object IRBlockRegistry {
     val BIOMASS_COMPOSTER_BLOCK_ENTITY = FabricBlockEntityTypeBuilder.create(::BiomassComposterBlockEntity, BIOMASS_COMPOSTER_BLOCK).build()
 
     val WITHER_PROOF_OBSIDIAN = Block(
-        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).requiresTool().strength(50.0F, 1200.0F).sounds(BlockSoundGroup.STONE)
+        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).requiresTool().strength(50.0F, 1200.0F).sound(SoundType.STONE)
     )
 
     val CONTROLLER = HorizontalFacingBlock(
@@ -226,15 +226,15 @@ object IRBlockRegistry {
     val DRILL_BOTTOM = DrillBlock.BottomDrillBlock(
         FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
     )
-    val DRILL_BLOCK_ENTITY_TYPE: BlockEntityType<DrillBlockEntity> = BlockEntityType.Builder.create(::DrillBlockEntity, DRILL_BOTTOM).build(null)
+    val DRILL_BLOCK_ENTITY_TYPE: BlockEntityType<DrillBlockEntity> = BlockEntityType.Builder.of(::DrillBlockEntity, DRILL_BOTTOM).build(null)
 
     val TANK_BLOCK = TankBlock(FabricBlockSettings.copyOf(Blocks.GLASS).nonOpaque().requiresTool().strength(1f, 1f))
 
-    val TANK_BLOCK_ENTITY: BlockEntityType<TankBlockEntity> = BlockEntityType.Builder.create(::TankBlockEntity, TANK_BLOCK).build(null)
+    val TANK_BLOCK_ENTITY: BlockEntityType<TankBlockEntity> = BlockEntityType.Builder.of(::TankBlockEntity, TANK_BLOCK).build(null)
 
     val CAPSULE_BLOCK = CapsuleBlock()
 
-    val CAPSULE_BLOCK_ENTITY: BlockEntityType<CapsuleBlockEntity> = BlockEntityType.Builder.create(::CapsuleBlockEntity, CAPSULE_BLOCK).build(null)
+    val CAPSULE_BLOCK_ENTITY: BlockEntityType<CapsuleBlockEntity> = BlockEntityType.Builder.of(::CapsuleBlockEntity, CAPSULE_BLOCK).build(null)
 
     val FLUID_PIPE_MK1 = FluidPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK1)
     val FLUID_PIPE_MK2 = FluidPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK2)
@@ -263,17 +263,17 @@ object IRBlockRegistry {
         FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
     )
     val HELIOSTAT_BLOCK_ITEM = BlockItem(HELIOSTAT_BLOCK, itemSettings())
-    val HELIOSTAT_BLOCK_ENTITY = BlockEntityType.Builder.create(::HeliostatBlockEntity, HELIOSTAT_BLOCK).build(null)
+    val HELIOSTAT_BLOCK_ENTITY = BlockEntityType.Builder.of(::HeliostatBlockEntity, HELIOSTAT_BLOCK).build(null)
 
     val SOLAR_RECEIVER_BLOCK = SolarReceiverBlock(
         FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
     )
     val SOLAR_RECEIVER_BLOCK_ITEM = BlockItem(SOLAR_RECEIVER_BLOCK, itemSettings())
-    val SOLAR_RECEIVER_BLOCK_ENTITY = BlockEntityType.Builder.create(::SolarReceiverBlockEntity, SOLAR_RECEIVER_BLOCK).build(null)
+    val SOLAR_RECEIVER_BLOCK_ENTITY = BlockEntityType.Builder.of(::SolarReceiverBlockEntity, SOLAR_RECEIVER_BLOCK).build(null)
 
     val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK = SteamTurbineSteamInputValveBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
     val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK_ITEM = BlockItem(STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK, itemSettings())
-    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK_ENTITY = BlockEntityType.Builder.create(::SteamTurbineSteamInputValveBlockEntity, STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK).build(null)
+    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK_ENTITY = BlockEntityType.Builder.of(::SteamTurbineSteamInputValveBlockEntity, STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK).build(null)
 
     val RESISTANT_GLASS_BLOCK = Block(
         FabricBlockSettings.copyOf(Blocks.GLASS).requiresTool().nonOpaque().strength(3F, 6F)
@@ -297,5 +297,5 @@ object IRBlockRegistry {
 
     val SOLAR_POWER_PLANT_TOWER_BLOCK = SolarPowerPlantTowerBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
     val SOLAR_POWER_PLANT_TOWER_BLOCK_ITEM = BlockItem(SOLAR_POWER_PLANT_TOWER_BLOCK, itemSettings())
-    val SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY = BlockEntityType.Builder.create(::SolarPowerPlantTowerBlockEntity, SOLAR_POWER_PLANT_TOWER_BLOCK).build(null)
+    val SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY = BlockEntityType.Builder.of(::SolarPowerPlantTowerBlockEntity, SOLAR_POWER_PLANT_TOWER_BLOCK).build(null)
 }

@@ -14,17 +14,20 @@ import me.steven.indrev.utils.component3
 import me.steven.indrev.utils.toVec3d
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.block.BlockState
-import net.minecraft.entity.Entity
-import net.minecraft.item.ItemStack
-import net.minecraft.particle.ParticleTypes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.sound.SoundEvents
-import net.minecraft.util.math.*
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.World
-import net.minecraft.world.explosion.Explosion
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.Explosion
 import org.joml.Vector3f
 
 class LaserBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<MachineConfig>(Tier.MK4, MachineRegistry.LASER_EMITTER_REGISTRY, pos, state) {
@@ -37,14 +40,14 @@ class LaserBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<Ma
     private var recipe: LaserRecipe? = null
 
     override fun machineTick() {
-        if (!cachedState[LaserBlock.POWERED]) {
+        if (!blockState.getValue(LaserBlock.POWERED)) {
             ticksUntilExplode = 100
             return
         }
-        val facing = cachedState[FacingMachineBlock.FACING]
-        val containerPos = pos.offset(facing, 4)
+        val facing = blockState.getValue(FacingMachineBlock.FACING)
+        val containerPos = worldPosition.relative(facing, 4)
 
-        val container = world?.getBlockEntity(containerPos) as? CapsuleBlockEntity
+        val container = level?.getBlockEntity(containerPos) as? CapsuleBlockEntity
 
         if (container == null) {
             ticksUntilExplode--
@@ -52,69 +55,69 @@ class LaserBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<Ma
             return
         } else {
             ticksUntilExplode = 100
-            BlockPos.iterate(pos.offset(facing), pos.offset(facing, 3)).forEach {
-                world?.breakBlock(it, true)
+            BlockPos.betweenClosed(worldPosition.relative(facing), worldPosition.relative(facing, 3)).forEach {
+                level?.destroyBlock(it, true)
             }
         }
 
         val stack = container.inventory[0]
         if (recipe == null) {
-            recipe = LaserRecipe.TYPE.getMatchingRecipe(world as ServerWorld, stack)
+            recipe = LaserRecipe.TYPE.getMatchingRecipe(level as ServerLevel, stack)
                 .firstOrNull { it.matches(stack, emptyList()) }
-        } else if (ItemStack.areItemsEqual(recipe!!.outputs.first().stack, stack)) {
+        } else if (ItemStack.isSameItem(recipe!!.outputs.first().stack, stack)) {
             return
         }
 
         if (recipe?.matches(stack, emptyList()) != true) {
-            world?.breakBlock(containerPos, false)
+            level?.destroyBlock(containerPos, false)
             recipe = null
             return
         }
 
         if (!use(config.energyCost)) {
-            world?.setBlockState(pos, cachedState.with(LaserBlock.POWERED, false))
+            level?.setBlockAndUpdate(worldPosition, blockState.setValue(LaserBlock.POWERED, false))
             return
         }
 
         val (x, y, z) = scale(facing.vec3f(), 3.0f)
-        val damageArea = Box(pos).stretch(x.toDouble(), y.toDouble(), z.toDouble()).let {
+        val damageArea = AABB(worldPosition).expandTowards(x.toDouble(), y.toDouble(), z.toDouble()).let {
             when {
                 facing.axis.isVertical ->
-                    it.shrink(0.3, 0.0, 0.3)
+                    it.contract(0.3, 0.0, 0.3)
                 facing.axis == Direction.Axis.X ->
-                    it.shrink(0.0, 0.3, 0.3)
+                    it.contract(0.0, 0.3, 0.3)
                 else ->
-                    it.shrink(0.3, 0.3, 0.0)
+                    it.contract(0.3, 0.3, 0.0)
             }
         }
-        world?.getEntitiesByClass(Entity::class.java, damageArea) { true }?.forEach {
-            it.setOnFireFor(1000)
+        level?.getEntitiesOfClass(Entity::class.java, damageArea) { true }?.forEach {
+            it.setSecondsOnFire(1000)
          //   it.damage(LaserBlock.LASER_DAMAGE_SOURCE, 2f)
         }
 
-        val tag = stack.orCreateNbt
+        val tag = stack.orCreateTag
         val progress = tag.getDouble("Progress")
         if (progress >= recipe!!.ticks) {
-            container.inventory[0] = recipe!!.craft(null as Random?).first()
-            container.markDirty()
+            container.inventory[0] = recipe!!.craft(null as RandomSource?).first()
+            container.setChanged()
             container.sync()
-            world?.updateNeighbors(containerPos, container.cachedState.block)
+            level?.blockUpdated(containerPos, container.blockState.block)
         } else
             tag.putDouble("Progress", progress + config.energyCost)
     }
 
     @Environment(EnvType.CLIENT)
     override fun machineClientTick() {
-        if (cachedState[LaserBlock.POWERED]) {
+        if (blockState.getValue(LaserBlock.POWERED)) {
             if (!isEmittingLaser()) {
-                if (world!!.random.nextDouble() > 0.7) {
-                    spawnParticles(world!!, pos, isFire = true)
-                    world!!.playSound(
-                        pos.x.toDouble() + 0.5,
-                        pos.y.toDouble() + 0.5,
-                        pos.z.toDouble() + 0.5,
-                        SoundEvents.BLOCK_FIRE_EXTINGUISH,
-                        SoundCategory.BLOCKS,
+                if (level!!.random.nextDouble() > 0.7) {
+                    spawnParticles(level!!, worldPosition, isFire = true)
+                    level!!.playLocalSound(
+                        worldPosition.x.toDouble() + 0.5,
+                        worldPosition.y.toDouble() + 0.5,
+                        worldPosition.z.toDouble() + 0.5,
+                        SoundEvents.FIRE_EXTINGUISH,
+                        SoundSource.BLOCKS,
                         0.6f,
                         0.8f,
                         false
@@ -122,25 +125,25 @@ class LaserBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<Ma
                 }
                 return
             }
-            spawnParticles(world!!, pos, 0.4)
+            spawnParticles(level!!, worldPosition, 0.4)
         }
     }
 
-    private fun spawnParticles(world: World, pos: BlockPos, width: Double = 0.5625, isFire: Boolean = false) {
+    private fun spawnParticles(world: Level, pos: BlockPos, width: Double = 0.5625, isFire: Boolean = false) {
         val random = world.random
-        val facing = cachedState[FacingMachineBlock.FACING]
+        val facing = blockState.getValue(FacingMachineBlock.FACING)
         repeat(6) {
             val axis = facing.axis
             val x = if (axis != Direction.Axis.X) 0.7 - random.nextDouble() * width else 0.0
             val y = if (axis != Direction.Axis.Y) 0.7 - random.nextDouble() * width else 0.0
             val z = if (axis != Direction.Axis.Z) 0.7 - random.nextDouble() * width else 0.0
-            val source = Vec3d(pos.x + x, pos.y + y, pos.z + z).let {
-                val (x, y, z) = facing.unitVector
+            val source = Vec3(pos.x + x, pos.y + y, pos.z + z).let {
+                val (x, y, z) = facing.step()
                 if (x > 0 || y > 0 || z > 0)
-                    it.add(Vec3d(facing.unitVector))
+                    it.add(Vec3(facing.step()))
                 else it
             }
-            val velocity = pos.offset(facing, 4).toVec3d().add(x, y, z).subtract(source).normalize().multiply(0.18)
+            val velocity = pos.relative(facing, 4).toVec3d().add(x, y, z).subtract(source).normalize().scale(0.18)
             world.addParticle(
                 if (isFire) ParticleTypes.SMOKE else IndustrialRevolution.LASER_PARTICLE,
                 true,
@@ -155,23 +158,23 @@ class LaserBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<Ma
     }
 
     fun isEmittingLaser(): Boolean {
-        val facing = cachedState[FacingMachineBlock.FACING]
-        val containerPos = pos.offset(facing, 4)
-        return cachedState[LaserBlock.POWERED] && world?.getBlockEntity(containerPos) as? CapsuleBlockEntity != null
+        val facing = blockState.getValue(FacingMachineBlock.FACING)
+        val containerPos = worldPosition.relative(facing, 4)
+        return blockState.getValue(LaserBlock.POWERED) && level?.getBlockEntity(containerPos) as? CapsuleBlockEntity != null
     }
 
     private fun explode() {
-        world?.createExplosion(
+        level?.explode(
             null,
-            pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble(),
+            worldPosition.x.toDouble(), worldPosition.y.toDouble(), worldPosition.z.toDouble(),
             3f,
             true,
-            World.ExplosionSourceType.BLOCK
+            Level.ExplosionInteraction.BLOCK
         )
     }
 
     companion object {
-        private fun Direction.vec3f() = Vector3f(offsetX.toFloat(), offsetY.toFloat(), offsetZ.toFloat())
+        private fun Direction.vec3f() = Vector3f(stepX.toFloat(), stepY.toFloat(), stepZ.toFloat())
 
         private fun scale(v: Vector3f, scale: Float): Vector3f {
             return Vector3f(v.x * scale, v.y * scale, v.z * scale)

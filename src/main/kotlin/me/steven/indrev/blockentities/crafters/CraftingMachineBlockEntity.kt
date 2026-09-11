@@ -12,19 +12,19 @@ import me.steven.indrev.items.upgrade.Enhancer
 import me.steven.indrev.recipes.IRecipeGetter
 import me.steven.indrev.recipes.machines.IRRecipe
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.entity.ExperienceOrbEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtList
-import net.minecraft.recipe.SmeltingRecipe
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.ExperienceOrb
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.ListTag
+import net.minecraft.world.item.crafting.SmeltingRecipe
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import java.util.function.IntBinaryOperator
 import kotlin.math.floor
 
@@ -34,7 +34,7 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
     override val maxOutput: Long = 0
 
     private var currentRecipe: T? = null
-    val usedRecipes = Object2IntOpenHashMap<Identifier>()
+    val usedRecipes = Object2IntOpenHashMap<ResourceLocation>()
     abstract val type: IRecipeGetter<T>
     var craftingComponents = Array(1) { CraftingComponent(0, this) }
     var isSplitOn = false
@@ -78,7 +78,7 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
     fun splitStacks(inputSlots: IntArray) {
         if (craftingComponents.size <= 1) return
         val inventory = inventoryComponent!!.inventory
-        val (item, sum) = inputSlots.associateStacks { inventory.getStack(it) }.maxByOrNull { it.value } ?: return
+        val (item, sum) = inputSlots.associateStacks { inventory.getItem(it) }.maxByOrNull { it.value } ?: return
         if (sum <= 0) return
 
         val freeSlots = inputSlots.filter { inventory.fits(item, it) }
@@ -89,7 +89,7 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
         val baseAmount = Math.floorDiv(sum, slotsUsed)
         freeSlots.forEachIndexed { index, slot ->
             if (isBelowLimit && index + 1 > slotsUsed) {
-                inventory.setStack(slot, ItemStack.EMPTY)
+                inventory.setItem(slot, ItemStack.EMPTY)
                 return@forEachIndexed
             }
             var set = baseAmount
@@ -99,7 +99,7 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
                 set += remaining
             remaining -= set
             if (remaining < 0) set += remaining
-            inventory.setStack(slot, ItemStack(item, set))
+            inventory.setItem(slot, ItemStack(item, set))
         }
     }
 
@@ -110,26 +110,26 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
     private inline fun <M : Object2IntArrayMap<Item>> IntArray.associateToStacks(destination: M, transform: (Int) -> ItemStack): M {
         for (element in this) {
             val stack = transform(element)
-            if (!stack.isEmpty && stack.nbt?.isEmpty != false)
+            if (!stack.isEmpty && stack.tag?.isEmpty != false)
                 destination.mergeInt(stack.item, stack.count, IntBinaryOperator { old, new -> old + new })
         }
         return destination
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         val craftTags = tag.getList("craftingComponents", 10)
         craftTags?.forEach { craftTag ->
-            val index = (craftTag as NbtCompound).getInt("index")
+            val index = (craftTag as CompoundTag).getInt("index")
             craftingComponents[index].readNbt(craftTag)
         }
         isSplitOn = tag.getBoolean("split")
         super.fromTag(tag)
     }
 
-    override fun toTag(tag: NbtCompound) {
-        val craftTags = NbtList()
+    override fun toTag(tag: CompoundTag) {
+        val craftTags = ListTag()
         craftingComponents.forEachIndexed { index, crafting ->
-            val craftTag = NbtCompound()
+            val craftTag = CompoundTag()
             craftTags.add(crafting.writeNbt(craftTag))
             craftTag.putInt("index", index)
         }
@@ -139,30 +139,30 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun dropExperience(player: PlayerEntity) {
+    fun dropExperience(player: Player) {
         val list = mutableListOf<T>()
 
         usedRecipes.forEach { (id, amount) ->
-            for (recipes in world!!.recipeManager.recipes.values) {
+            for (recipes in level!!.recipeManager.recipes.values) {
                 val recipe = recipes[id] ?: continue
                 list.add(recipe as? T ?: continue)
                 if (recipe is SmeltingRecipe)
-                    spawnOrbs(world!!, player.pos, amount, recipe.experience)
+                    spawnOrbs(level!!, player.position(), amount, recipe.experience)
                 break
             }
         }
 
-        player.unlockRecipes(list.toList())
+        player.awardRecipes(list.toList())
         usedRecipes.clear()
     }
 
-    private fun spawnOrbs(world: World, pos: Vec3d, amount: Int, experience: Float) {
+    private fun spawnOrbs(world: Level, pos: Vec3, amount: Int, experience: Float) {
         val xp = amount.toFloat() * experience
         var n = floor(xp).toInt()
         val decimal = xp % 1
         if (decimal != 0.0f && Math.random() < decimal.toDouble()) {
             ++n
         }
-        ExperienceOrbEntity.spawn(world as ServerWorld, pos, n)
+        ExperienceOrb.award(world as ServerLevel, pos, n)
     }
 }

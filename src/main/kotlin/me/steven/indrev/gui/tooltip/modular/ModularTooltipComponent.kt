@@ -1,19 +1,19 @@
 package me.steven.indrev.gui.tooltip.modular
 
 import me.steven.indrev.gui.tooltip.energy.EnergyTooltipComponent
-import net.minecraft.client.font.TextRenderer
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.render.item.ItemRenderer
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.item.ItemStack
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.renderer.entity.ItemRenderer
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.item.ItemStack
 import kotlin.math.ceil
 
 class ModularTooltipComponent(private val data: ModularTooltipData) : EnergyTooltipComponent(data) {
 
     override fun getHeight(): Int = if (Screen.hasShiftDown()) 18 else 18 + 18 * (ceil(data.modules.size / 5.0).toInt())
 
-    override fun getWidth(textRenderer: TextRenderer): Int {
+    override fun getWidth(textRenderer: Font): Int {
         val energyWidth = super.getWidth(textRenderer)
         var cX = 0
         data.modules.forEachIndexed { index, module ->
@@ -25,8 +25,8 @@ class ModularTooltipComponent(private val data: ModularTooltipData) : EnergyTool
         return cX.coerceAtLeast(energyWidth)
     }
 
-    override fun drawItems(textRenderer: TextRenderer, x: Int, y: Int, ctx: DrawContext) {
-        super.drawItems(textRenderer, x, y, ctx)
+    override fun renderImage(textRenderer: Font, x: Int, y: Int, ctx: GuiGraphics) {
+        super.renderImage(textRenderer, x, y, ctx)
         if (Screen.hasShiftDown()) return
 
         var cX = x
@@ -36,7 +36,7 @@ class ModularTooltipComponent(private val data: ModularTooltipData) : EnergyTool
             cX += level * 5
             repeat(level) {
                 cX -= 5
-                ctx.drawItem(ItemStack(module.item.asItem()), cX, cY)
+                ctx.renderItem(ItemStack(module.item.asItem()), cX, cY)
             }
             cX += (level * 5) + 18
             if (index + 1 % 5 == 0) {

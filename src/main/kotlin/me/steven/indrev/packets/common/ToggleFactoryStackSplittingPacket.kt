@@ -13,7 +13,7 @@ object ToggleFactoryStackSplittingPacket  {
         ServerPlayNetworking.registerGlobalReceiver(SPLIT_STACKS_PACKET) { server, player, _, buf, _ ->
             val pos = buf.readBlockPos()
             server.execute {
-                val world = player.world
+                val world = player.level()
                 if (world.isLoaded(pos)) {
                     val blockEntity = world.getBlockEntity(pos) as? CraftingMachineBlockEntity<*> ?: return@execute
                     blockEntity.isSplitOn = !blockEntity.isSplitOn

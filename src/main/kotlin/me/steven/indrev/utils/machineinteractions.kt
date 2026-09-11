@@ -5,16 +5,16 @@ import me.steven.indrev.blockentities.MachineBlockEntity
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
-import net.minecraft.block.ChestBlock
-import net.minecraft.block.InventoryProvider
-import net.minecraft.block.entity.ChestBlockEntity
-import net.minecraft.inventory.Inventory
-import net.minecraft.inventory.SidedInventory
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.World
+import net.minecraft.world.level.block.ChestBlock
+import net.minecraft.world.WorldlyContainerHolder
+import net.minecraft.world.level.block.entity.ChestBlockEntity
+import net.minecraft.world.Container
+import net.minecraft.world.WorldlyContainer
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.Level
 import team.reborn.energy.api.EnergyStorageUtil
 
 fun MachineBlockEntity<*>.transferItems() {
@@ -22,79 +22,79 @@ fun MachineBlockEntity<*>.transferItems() {
     if (itemTransferCooldown <= 0) {
         itemTransferCooldown = 0
         inventoryComponent?.itemConfig?.forEach { (direction, mode) ->
-            val pos = pos.offset(direction)
+            val pos = blockPos.relative(direction)
             val inventory = inventoryComponent?.inventory ?: return@forEach
             if (mode.output && inventoryComponent!!.itemConfig.autoPush) {
-                val neighborInv = getInvAt(world!!, pos)
+                val neighborInv = getInvAt(level!!, pos)
                 if (neighborInv != null) {
                     inventory.outputSlots.forEach { slot ->
                         transferItems(inventory, neighborInv, slot, direction)
                     }
                     return@forEach
                 }
-                val insertable = itemStorageOf(world!!, pos, direction.opposite)
-                val extractable = itemStorageOf(world!!, this.pos, direction)
+                val insertable = itemStorageOf(level!!, pos, direction.opposite)
+                val extractable = itemStorageOf(level!!, this.blockPos, direction)
                 StorageUtil.move(extractable, insertable, { true },  64, null)
             }
             if (mode.input && inventoryComponent!!.itemConfig.autoPull) {
-                val neighborInv = getInvAt(world!!, pos)
+                val neighborInv = getInvAt(level!!, pos)
                 if (neighborInv != null) {
                     getAvailableSlots(neighborInv, direction.opposite).forEach { slot ->
                         transferItems(neighborInv, inventory, slot, direction.opposite)
                     }
                     return@forEach
                 }
-                val extractable = itemStorageOf(world!!, pos, direction.opposite)
-                val insertable = itemStorageOf(world!!, this.pos, direction)
+                val extractable = itemStorageOf(level!!, pos, direction.opposite)
+                val insertable = itemStorageOf(level!!, this.blockPos, direction)
                 StorageUtil.move(extractable, insertable, { true },  64, null)
             }
         }
     }
 }
 
-fun MachineBlockEntity<*>.transferItems(from: Inventory, to: Inventory, slot: Int, direction: Direction) {
-    val toTransfer = from.getStack(slot)
+fun MachineBlockEntity<*>.transferItems(from: Container, to: Container, slot: Int, direction: Direction) {
+    val toTransfer = from.getItem(slot)
     while (!toTransfer.isEmpty) {
-        val firstSlot = (0 until to.size()).firstOrNull { firstSlot ->
-            val firstStack = to.getStack(firstSlot)
+        val firstSlot = (0 until to.getContainerSize()).firstOrNull { firstSlot ->
+            val firstStack = to.getItem(firstSlot)
             (canMergeItems(firstStack, toTransfer) || firstStack.isEmpty)
-                    && (to !is SidedInventory || to.canInsert(firstSlot, toTransfer, direction.opposite))
+                    && (to !is WorldlyContainer || to.canPlaceItemThroughFace(firstSlot, toTransfer, direction.opposite))
         } ?: break
-        val targetStack = to.getStack(firstSlot)
-        if (from is SidedInventory && !from.canExtract(slot, toTransfer, direction))
+        val targetStack = to.getItem(firstSlot)
+        if (from is WorldlyContainer && !from.canTakeItemThroughFace(slot, toTransfer, direction))
             break
-        val availableSize = (toTransfer.maxCount - targetStack.count).coerceAtMost(toTransfer.count)
+        val availableSize = (toTransfer.maxStackSize - targetStack.count).coerceAtMost(toTransfer.count)
         if (!targetStack.isEmpty) {
             toTransfer.count -= availableSize
             targetStack.count += availableSize
         } else {
-            from.setStack(slot, ItemStack.EMPTY)
-            to.setStack(firstSlot, toTransfer)
+            from.setItem(slot, ItemStack.EMPTY)
+            to.setItem(firstSlot, toTransfer)
             break
         }
         itemTransferCooldown = 12
     }
 }
 
-private fun getAvailableSlots(inventory: Inventory, side: Direction): IntArray =
-    if (inventory is SidedInventory) inventory.getAvailableSlots(side) ?: EMPTY_INT_ARRAY
-    else (0 until inventory.size()).map { it }.toIntArray()
+private fun getAvailableSlots(inventory: Container, side: Direction): IntArray =
+    if (inventory is WorldlyContainer) inventory.getSlotsForFace(side) ?: EMPTY_INT_ARRAY
+    else (0 until inventory.getContainerSize()).map { it }.toIntArray()
 
 private fun canMergeItems(first: ItemStack, second: ItemStack): Boolean =
     first.item == second.item
-            && first.damage == second.damage
-            && first.count < first.maxCount
-            && ItemStack.areEqual(first, second)
+            && first.damageValue == second.damageValue
+            && first.count < first.maxStackSize
+            && ItemStack.matches(first, second)
 
-private fun getInvAt(world: World, pos: BlockPos): Inventory? {
+private fun getInvAt(world: Level, pos: BlockPos): Container? {
     val blockState = world.getBlockState(pos)
     val block = blockState?.block
     return when {
-        block is InventoryProvider -> block.getInventory(blockState, world, pos)
+        block is WorldlyContainerHolder -> block.getContainer(blockState, world, pos)
         blockState?.hasBlockEntity() == true -> {
-            val blockEntity = world.getBlockEntity(pos) as? Inventory ?: return null
+            val blockEntity = world.getBlockEntity(pos) as? Container ?: return null
             if (blockEntity is ChestBlockEntity && block is ChestBlock)
-                ChestBlock.getInventory(block, blockState, world, pos, true)
+                ChestBlock.getContainer(block, blockState, world, pos, true)
             else blockEntity
         }
         else -> null
@@ -107,12 +107,12 @@ fun MachineBlockEntity<*>.transferFluids() {
         var extractable: Storage<FluidVariant>? = null
         var insertable: Storage<FluidVariant>? = null
         if (mode.output) {
-            insertable = fluidStorageOf(world as ServerWorld, pos.offset(direction), direction.opposite)
-            extractable = fluidStorageOf(world as ServerWorld, pos, direction)
+            insertable = fluidStorageOf(level as ServerLevel, blockPos.relative(direction), direction.opposite)
+            extractable = fluidStorageOf(level as ServerLevel, blockPos, direction)
         }
         if (mode.input) {
-            extractable = fluidStorageOf(world as ServerWorld, pos.offset(direction), direction.opposite)
-            insertable =  fluidStorageOf(world as ServerWorld, pos, direction)
+            extractable = fluidStorageOf(level as ServerLevel, blockPos.relative(direction), direction.opposite)
+            insertable =  fluidStorageOf(level as ServerLevel, blockPos, direction)
 
         }
         if (extractable != null && insertable != null)
@@ -121,12 +121,12 @@ fun MachineBlockEntity<*>.transferFluids() {
 }
 
 fun MachineBlockEntity<*>.transferEnergy() {
-    val world = world as ServerWorld
+    val world = level as ServerLevel
     Direction.values()
         .forEach { direction ->
             if (validConnections.contains(direction)) {
-                val sourceIo = energyOf(world, pos, direction)
-                val targetIo = energyOf(world, pos.offset(direction), direction.opposite)
+                val sourceIo = energyOf(world, blockPos, direction)
+                val targetIo = energyOf(world, blockPos.relative(direction), direction.opposite)
                 if (sourceIo == null || targetIo == null)
                     validConnections.remove(direction)
                 else if (sourceIo.supportsExtraction() && targetIo.supportsInsertion())

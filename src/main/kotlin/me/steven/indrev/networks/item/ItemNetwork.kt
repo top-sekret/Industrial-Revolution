@@ -12,10 +12,10 @@ import me.steven.indrev.utils.ReusableArrayDeque
 import me.steven.indrev.utils.isLoaded
 import me.steven.indrev.utils.itemStorageOf
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
-import net.minecraft.block.Block
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.Block
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import java.util.*
 import kotlin.collections.List
 import kotlin.collections.MutableMap
@@ -27,7 +27,7 @@ import kotlin.collections.isNotEmpty
 import kotlin.collections.set
 
 class ItemNetwork(
-    world: ServerWorld,
+    world: ServerLevel,
     pipes: MutableSet<BlockPos> = ObjectOpenHashSet(),
     containers: MutableMap<BlockPos, EnumSet<Direction>> = Object2ObjectOpenHashMap()
 ) : Network(Type.ITEM, world, pipes, containers) {
@@ -45,7 +45,7 @@ class ItemNetwork(
 
     private var ticks = 0
 
-    override fun tick(world: ServerWorld) {
+    override fun tick(world: ServerLevel) {
         ticks++
         if (ticks % 20 != 0) return
         val state = Type.ITEM.getNetworkState(world) as ItemNetworkState
@@ -58,8 +58,8 @@ class ItemNetwork(
                 val nodes = queue[pos] ?: return@forEach
 
                 directions.forEach inner@{ dir ->
-                    val data = state.getEndpointData(pos.offset(dir), dir.opposite) ?: return@inner
-                    val filterData = state.getFilterData(pos.offset(dir), dir.opposite)
+                    val data = state.getEndpointData(pos.relative(dir), dir.opposite) ?: return@inner
+                    val filterData = state.getFilterData(pos.relative(dir), dir.opposite)
                     if (data.type == EndpointData.Type.INPUT) return@inner
 
                     val deque = getQueue(pos, data, filterData, nodes)
@@ -102,10 +102,10 @@ class ItemNetwork(
             val node = queue.removeFirst()
             val (_, targetPos, _, targetDir) = node
             if (!world.isLoaded(targetPos)) continue
-            val targetData = state.getEndpointData(targetPos.offset(targetDir), targetDir.opposite)
+            val targetData = state.getEndpointData(targetPos.relative(targetDir), targetDir.opposite)
             val input = targetData == null || targetData.type == EndpointData.Type.INPUT
             if (!input) continue
-            val targetFilterData = state.getFilterData(targetPos.offset(targetDir), targetDir.opposite)
+            val targetFilterData = state.getFilterData(targetPos.relative(targetDir), targetDir.opposite)
 
             fun doMove() {
                 val insertable = itemStorageOf(world, targetPos, targetDir)
@@ -126,10 +126,10 @@ class ItemNetwork(
             val node = queue.removeFirst()
             val (_, targetPos, _, targetDir) = node
             if (!world.isLoaded(targetPos)) continue
-            val targetData = state.getEndpointData(targetPos.offset(targetDir), targetDir.opposite)
+            val targetData = state.getEndpointData(targetPos.relative(targetDir), targetDir.opposite)
             val isRetriever = targetData?.type == EndpointData.Type.RETRIEVER
             if (isRetriever) continue
-            val targetFilterData = state.getFilterData(targetPos.offset(targetDir), targetDir.opposite)
+            val targetFilterData = state.getFilterData(targetPos.relative(targetDir), targetDir.opposite)
 
            fun doMove() {
                val extractable = itemStorageOf(world, targetPos, targetDir)

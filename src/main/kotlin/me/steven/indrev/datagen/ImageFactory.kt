@@ -2,9 +2,9 @@ package me.steven.indrev.datagen
 
 import me.steven.indrev.datagen.utils.MetalModel
 import me.steven.indrev.datagen.utils.MetalSpriteRegistry
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.util.ModelIdentifier
-import net.minecraft.util.Identifier
+import net.minecraft.client.Minecraft
+import net.minecraft.client.resources.model.ModelResourceLocation
+import net.minecraft.resources.ResourceLocation
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -19,7 +19,7 @@ interface ImageFactory<T> : DataFactory<T, BufferedImage> {
 
     companion object {
 
-        fun <T> simpleFactory(): (ModelIdentifier) -> ImageFactory<T> = { string ->
+        fun <T> simpleFactory(): (ModelResourceLocation) -> ImageFactory<T> = { string ->
             object : ImageFactory<T> {
                 override fun generate(): BufferedImage {
                     val img = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
@@ -27,8 +27,8 @@ interface ImageFactory<T> : DataFactory<T, BufferedImage> {
                     val model = MetalSpriteRegistry.MATERIAL_PROVIDERS[string]
                     (model as MetalModel).holders.forEach { modelWithColor ->
                         val type = if (model.type == MetalModel.TransformationType.BLOCK) "block" else "item"
-                        val resourceId = Identifier(modelWithColor.id.namespace, "textures/$type/${modelWithColor.id.path}.png")
-                        val inputStream = MinecraftClient.getInstance().resourceManager.getResource(resourceId).get().inputStream
+                        val resourceId = ResourceLocation(modelWithColor.id.namespace, "textures/$type/${modelWithColor.id.path}.png")
+                        val inputStream = Minecraft.getInstance().resourceManager.getResource(resourceId).get().open()
                         val overlay = ImageIO.read(inputStream)
                         for (x in 0 until 16) {
                             for (y in 0 until 16) {
@@ -61,7 +61,7 @@ interface ImageFactory<T> : DataFactory<T, BufferedImage> {
             }
         }
 
-        fun <T> simpleFactory0(): (ModelIdentifier) -> ImageFactory<T> = { string ->
+        fun <T> simpleFactory0(): (ModelResourceLocation) -> ImageFactory<T> = { string ->
             object : ImageFactory<T> {
                 override fun generate(): BufferedImage {
                     val img = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
@@ -69,8 +69,8 @@ interface ImageFactory<T> : DataFactory<T, BufferedImage> {
                     val model = MetalSpriteRegistry.MATERIAL_PROVIDERS[string]
                     (model as MetalModel).holders.forEach { modelWithColor ->
                         val type = if (model.type == MetalModel.TransformationType.BLOCK) "block" else "item"
-                        val resourceId = Identifier(modelWithColor.id.namespace, "textures/$type/${modelWithColor.id.path}.png")
-                        val inputStream = MinecraftClient.getInstance().resourceManager.getResource(resourceId).get().inputStream
+                        val resourceId = ResourceLocation(modelWithColor.id.namespace, "textures/$type/${modelWithColor.id.path}.png")
+                        val inputStream = Minecraft.getInstance().resourceManager.getResource(resourceId).get().open()
                         val overlay = ImageIO.read(inputStream)
                         for (x in 0 until 16) {
                             for (y in 0 until 16) {

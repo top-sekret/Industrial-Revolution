@@ -13,10 +13,10 @@ import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.model.ExtraModelProvider
 import net.fabricmc.fabric.api.client.model.ModelProviderContext
 import net.fabricmc.fabric.api.client.model.ModelVariantProvider
-import net.minecraft.client.render.model.UnbakedModel
-import net.minecraft.client.util.ModelIdentifier
-import net.minecraft.resource.ResourceManager
-import net.minecraft.util.Identifier
+import net.minecraft.client.resources.model.UnbakedModel
+import net.minecraft.client.resources.model.ModelResourceLocation
+import net.minecraft.server.packs.resources.ResourceManager
+import net.minecraft.resources.ResourceLocation
 import java.util.function.Consumer
 
 object IRModelManagers : ModelVariantProvider, ExtraModelProvider {
@@ -33,11 +33,11 @@ object IRModelManagers : ModelVariantProvider, ExtraModelProvider {
         FluidPipeModel(Tier.MK1), FluidPipeModel(Tier.MK2), FluidPipeModel(Tier.MK3), FluidPipeModel(Tier.MK4)
     )
 
-    override fun loadModelVariant(resourceId: ModelIdentifier, ctx: ModelProviderContext?): UnbakedModel? {
+    override fun loadModelVariant(resourceId: ModelResourceLocation, ctx: ModelProviderContext?): UnbakedModel? {
         if (resourceId.namespace != "indrev") return null
         val path = resourceId.path
         val variant = resourceId.variant
-        val id = Identifier(resourceId.namespace, resourceId.path)
+        val id = ResourceLocation(resourceId.namespace, resourceId.path)
         return when {
             hide(id) -> EmptyModel
             path == "drill_head" -> DrillHeadModel(resourceId.variant)
@@ -51,12 +51,12 @@ object IRModelManagers : ModelVariantProvider, ExtraModelProvider {
         }
     }
 
-    override fun provideExtraModels(manager: ResourceManager?, out: Consumer<Identifier>) {
-        out.accept(ModelIdentifier(identifier("drill_head"), "stone"))
-        out.accept(ModelIdentifier(identifier("drill_head"), "iron"))
-        out.accept(ModelIdentifier(identifier("drill_head"), "diamond"))
-        out.accept(ModelIdentifier(identifier("drill_head"), "netherite"))
-        out.accept(ModelIdentifier(identifier("pump_pipe"), ""))
-        out.accept(ModelIdentifier(identifier("composting"), ""))
+    override fun provideExtraModels(manager: ResourceManager?, out: Consumer<ResourceLocation>) {
+        out.accept(ModelResourceLocation(identifier("drill_head"), "stone"))
+        out.accept(ModelResourceLocation(identifier("drill_head"), "iron"))
+        out.accept(ModelResourceLocation(identifier("drill_head"), "diamond"))
+        out.accept(ModelResourceLocation(identifier("drill_head"), "netherite"))
+        out.accept(ModelResourceLocation(identifier("pump_pipe"), ""))
+        out.accept(ModelResourceLocation(identifier("composting"), ""))
     }
 }

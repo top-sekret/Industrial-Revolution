@@ -10,16 +10,16 @@ import me.steven.indrev.items.upgrade.Enhancer
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.redirectDrops
 import net.fabricmc.fabric.api.entity.FakePlayer
-import net.minecraft.block.BlockState
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.passive.AnimalEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.item.SwordItem
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Hand
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.animal.Animal
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.SwordItem
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionHand
+import net.minecraft.core.BlockPos
 
 class RancherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     : AOEMachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.RANCHER_REGISTRY, pos, state) {
@@ -44,75 +44,75 @@ class RancherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     var killAfter: Int by autosync(KILL_AFTER, 8)
 
     override fun machineTick() {
-        if (world?.isClient == true) return
+        if (level?.isClientSide == true) return
         val inventory = inventoryComponent?.inventory ?: return
         cooldown += getProcessingSpeed()
         if (cooldown < config.processSpeed) return
-        val animals = world?.getEntitiesByClass(AnimalEntity::class.java, getWorkingArea()) { true } ?: emptyList()
+        val animals = level?.getEntitiesOfClass(Animal::class.java, getWorkingArea()) { true } ?: emptyList()
         if (animals.isEmpty() || !canUse(getEnergyCost())) {
             workingState = false
             return
         } else workingState = true
-        val swordStack = inventory.inputSlots.map { inventory.getStack(it) }.firstOrNull { it.item is SwordItem }
-        val fakePlayer = FakePlayer.get(world as ServerWorld)
-        fakePlayer.inventory.selectedSlot = 0
-        if (swordStack != null && !swordStack.isEmpty && swordStack.damage < swordStack.maxDamage) {
+        val swordStack = inventory.inputSlots.map { inventory.getItem(it) }.firstOrNull { it.item is SwordItem }
+        val fakePlayer = FakePlayer.get(level as ServerLevel)
+        fakePlayer.inventory.selected = 0
+        if (swordStack != null && !swordStack.isEmpty && swordStack.damageValue < swordStack.maxDamage) {
             val swordItem = swordStack.item as SwordItem
             val kill = filterAnimalsToKill(animals)
             if (kill.isNotEmpty()) use(getEnergyCost())
             kill.forEach { animal ->
                 animal.redirectDrops(inventory) {
-                    if (!animal.isAlive || !animal.damage(world?.damageSources?.playerAttack(fakePlayer), swordItem.attackDamage)) return@forEach
-                    swordStack.damage(1, world?.random, null)
-                    if (swordStack.damage >= swordStack.maxDamage) swordStack.decrement(1)
+                    if (!animal.isAlive || !animal.hurt(level?.damageSources()?.playerAttack(fakePlayer), swordItem.damage)) return@forEach
+                    swordStack.hurt(1, level?.random, null)
+                    if (swordStack.damageValue >= swordStack.maxDamage) swordStack.shrink(1)
                 }
             }
         }
         for (animal in animals) {
             inventory.inputSlots.forEach { slot ->
-                val stack = inventory.getStack(slot).copy()
+                val stack = inventory.getItem(slot).copy()
                 animal.redirectDrops(inventory) {
-                    if (tryFeed(animals.size, animal, inventory.getStack(slot)).isAccepted) return@forEach
-                    fakePlayer.inventory.selectedSlot = 8
-                    fakePlayer.setStackInHand(Hand.MAIN_HAND, stack)
-                    if (animal.interactMob(fakePlayer, Hand.MAIN_HAND).isAccepted)
+                    if (tryFeed(animals.size, animal, inventory.getItem(slot)).consumesAction()) return@forEach
+                    fakePlayer.inventory.selected = 8
+                    fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, stack)
+                    if (animal.mobInteract(fakePlayer, InteractionHand.MAIN_HAND).consumesAction())
                         use(getEnergyCost())
-                    val inserted = inventory.output(fakePlayer.inventory.getStack(0))
-                    val handStack = fakePlayer.getStackInHand(Hand.MAIN_HAND)
+                    val inserted = inventory.output(fakePlayer.inventory.getItem(0))
+                    val handStack = fakePlayer.getItemInHand(InteractionHand.MAIN_HAND)
                     if (!handStack.isEmpty && handStack.item != stack.item) {
                         inventory.output(handStack)
-                        fakePlayer.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY)
+                        fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY)
                     }
                     if (inserted)
-                        inventory.setStack(slot, stack)
-                    fakePlayer.inventory.clear()
+                        inventory.setItem(slot, stack)
+                    fakePlayer.inventory.clearContent()
                 }
             }
         }
-        fakePlayer.inventory.clear()
+        fakePlayer.inventory.clearContent()
         cooldown = 0.0
     }
 
-    private fun tryFeed(size: Int, animalEntity: AnimalEntity, stack: ItemStack): ActionResult {
-        val fakePlayer = FakePlayer.get(world as ServerWorld)
-        if (animalEntity.isBreedingItem(stack)) {
-            val breedingAge: Int = animalEntity.breedingAge
-            if (!world!!.isClient && breedingAge == 0 && animalEntity.canEat() && size <= matingLimit && mateAdults) {
-                animalEntity.eat(fakePlayer, Hand.MAIN_HAND, stack)
-                animalEntity.lovePlayer(fakePlayer)
+    private fun tryFeed(size: Int, animalEntity: Animal, stack: ItemStack): InteractionResult {
+        val fakePlayer = FakePlayer.get(level as ServerLevel)
+        if (animalEntity.isFood(stack)) {
+            val breedingAge: Int = animalEntity.inLoveTime
+            if (!level!!.isClientSide && breedingAge == 0 && animalEntity.canFallInLove() && size <= matingLimit && mateAdults) {
+                animalEntity.usePlayerItem(fakePlayer, InteractionHand.MAIN_HAND, stack)
+                animalEntity.setInLove(fakePlayer)
             }
             if (animalEntity.isBaby && feedBabies) {
-                animalEntity.eat(fakePlayer, Hand.MAIN_HAND, stack)
-                animalEntity.growUp(((-breedingAge / 20f) * 0.1f).toInt(), true)
+                animalEntity.usePlayerItem(fakePlayer, InteractionHand.MAIN_HAND, stack)
+                animalEntity.ageUp(((-breedingAge / 20f) * 0.1f).toInt(), true)
             }
-            return ActionResult.SUCCESS
+            return InteractionResult.SUCCESS
         }
-        return ActionResult.PASS
+        return InteractionResult.PASS
     }
 
-    private fun filterAnimalsToKill(entities: List<AnimalEntity>): List<AnimalEntity> {
+    private fun filterAnimalsToKill(entities: List<Animal>): List<Animal> {
         val adults = entities.filter { !it.isBaby }
-        val types = adults.map { it.type }.associateWith { mutableListOf<AnimalEntity>() }
+        val types = adults.map { it.type }.associateWith { mutableListOf<Animal>() }
         adults.forEach { types[it.type]?.add(it) }
         return types.values.let { values ->
             values.map { animals -> animals.dropLast((animals.size - killAfter).coerceAtLeast(killAfter)) }
@@ -132,7 +132,7 @@ class RancherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         }
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         super.toTag(tag)
         tag.putBoolean("feedBabies", feedBabies)
         tag.putBoolean("mateAdults", mateAdults)
@@ -140,7 +140,7 @@ class RancherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         tag.putInt("killAfter", killAfter)
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         super.fromTag(tag)
         feedBabies = tag.getBoolean("feedBabies")
         mateAdults = tag.getBoolean("mateAdults")

@@ -7,16 +7,16 @@ import me.steven.indrev.blocks.machine.pipes.BasePipeBlock
 import me.steven.indrev.networks.Network
 import me.steven.indrev.registry.IRBlockRegistry
 import net.fabricmc.fabric.api.rendering.data.v1.RenderAttachmentBlockEntity
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.client.MinecraftClient
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtList
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.client.Minecraft
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.NbtOps
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockPos, state: BlockState) :
     BlockEntity(when (tier) {
@@ -42,7 +42,7 @@ class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockP
         )
     }
 
-    override fun readNbt(tag: NbtCompound) {
+    override fun load(tag: CompoundTag) {
         this.coverState = null
         if (tag.contains("coverState")) {
             BlockState.CODEC.decode(NbtOps.INSTANCE, tag.getCompound("coverState")).result().ifPresent { pair ->
@@ -52,29 +52,29 @@ class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockP
         val list = tag.getList("connections", 10)
         connections.clear()
         list?.forEach { t ->
-            t as NbtCompound
-            val dir = Direction.byId(t.getByte("d").toInt())
+            t as CompoundTag
+            val dir = Direction.from3DDataValue(t.getByte("d").toInt())
             val type = BasePipeBlock.ConnectionType.byId(t.getByte("c").toInt())
             connections[dir] = type
         }
-        super.readNbt(tag)
+        super.load(tag)
 
-        if (world != null && world!!.isClient) {
-            MinecraftClient.getInstance().worldRenderer.updateBlock(world!!, pos, null, null, 0)
+        if (level != null && level!!.isClientSide) {
+            Minecraft.getInstance().levelRenderer.blockChanged(level!!, worldPosition, null, null, 0)
         }
     }
 
-    override fun writeNbt(tag: NbtCompound) {
+    override fun saveAdditional(tag: CompoundTag) {
         if (this.coverState != null) {
-            BlockState.CODEC.encode(this.coverState, NbtOps.INSTANCE, NbtCompound()).result().ifPresent { t ->
+            BlockState.CODEC.encode(this.coverState, NbtOps.INSTANCE, CompoundTag()).result().ifPresent { t ->
                 tag.put("coverState", t)
             }
         }
-        val list = NbtList()
+        val list = ListTag()
         connections.forEach { (dir, conn) ->
             if (conn != BasePipeBlock.ConnectionType.NONE) {
-                val t = NbtCompound()
-                t.putByte("d", dir.id.toByte())
+                val t = CompoundTag()
+                t.putByte("d", dir.get3DDataValue().toByte())
                 t.putByte("c", conn.id.toByte())
                 list.add(t)
             }
@@ -83,18 +83,18 @@ class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockP
     }
 
     fun sync() {
-        Preconditions.checkNotNull(world) // Maintain distinct failure case from below
-        check(world is ServerWorld) { "Cannot call sync() on the logical client! Did you check world.isClient first?" }
-        (world as ServerWorld).chunkManager.markForUpdate(getPos())
+        Preconditions.checkNotNull(level) // Maintain distinct failure case from below
+        check(level is ServerLevel) { "Cannot call sync() on the logical client! Did you check world.isClient first?" }
+        (level as ServerLevel).chunkSource.blockChanged(getBlockPos())
     }
 
-    override fun toUpdatePacket(): BlockEntityUpdateS2CPacket {
-        return BlockEntityUpdateS2CPacket.create(this)
+    override fun getUpdatePacket(): ClientboundBlockEntityDataPacket {
+        return ClientboundBlockEntityDataPacket.create(this)
     }
 
-    override fun toInitialChunkDataNbt(): NbtCompound {
-        val nbt = super.toInitialChunkDataNbt()
-        writeNbt(nbt)
+    override fun getUpdateTag(): CompoundTag {
+        val nbt = super.getUpdateTag()
+        saveAdditional(nbt)
         return nbt
     }
 

@@ -7,22 +7,30 @@ import me.steven.indrev.inventories.inventory
 import me.steven.indrev.items.upgrade.Enhancer
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.*
-import net.minecraft.block.*
-import net.minecraft.item.AxeItem
-import net.minecraft.item.BlockItem
-import net.minecraft.item.BoneMealItem
-import net.minecraft.item.ItemStack
-import net.minecraft.item.SwordItem
-import net.minecraft.loot.context.LootContext
-import net.minecraft.loot.context.LootContextParameterSet
-import net.minecraft.loot.context.LootContextParameters
-import net.minecraft.registry.tag.BlockTags
-import net.minecraft.registry.tag.ItemTags
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.ItemScatterer
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.world.chunk.Chunk
+import net.minecraft.world.level.block.AirBlock
+import net.minecraft.world.level.block.BambooSaplingBlock
+import net.minecraft.world.level.block.BambooStalkBlock
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.BonemealableBlock
+import net.minecraft.world.level.block.HugeMushroomBlock
+import net.minecraft.world.level.block.LeavesBlock
+import net.minecraft.world.level.block.MushroomBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.AxeItem
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.BoneMealItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.SwordItem
+import net.minecraft.world.level.storage.loot.LootContext
+import net.minecraft.world.level.storage.loot.LootParams
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams
+import net.minecraft.tags.BlockTags
+import net.minecraft.tags.ItemTags
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.Containers
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.level.chunk.ChunkAccess
 
 class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.CHOPPER_REGISTRY, pos, state) {
     
@@ -34,8 +42,8 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
                 //todo tool tags?
                 2 filter { stack -> stack.item is AxeItem || stack.item is SwordItem }
                 3 filter { (_, item) -> item is BoneMealItem }
-                4..5 filter { (stack, item), _ -> stack.isIn(ItemTags.SAPLINGS)
-                        || (item is BlockItem && (item.block is MushroomPlantBlock || item.block is BambooBlock)) }
+                4..5 filter { (stack, item), _ -> stack.`is`(ItemTags.SAPLINGS)
+                        || (item is BlockItem && (item.block is MushroomBlock || item.block is BambooStalkBlock)) }
             }
             output { slots = intArrayOf(6, 7, 8, 9, 10, 11, 12, 13, 14) }
             coolerSlot = 1
@@ -51,7 +59,7 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
     var cooldown = 0.0
 
     override fun machineTick() {
-        if (world?.isClient == true) return
+        if (level?.isClientSide == true) return
         val inventory = inventoryComponent?.inventory ?: return
         cooldown += getProcessingSpeed()
         if (cooldown < config.processSpeed || ticks % 15 != 0 || !canUse(getEnergyCost()))
@@ -59,19 +67,19 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
         val area = getWorkingArea()
         if (!scheduledBlocks.hasNext()) {
             // includes tree branches that goes outside the actual area
-            val fullArea = area.expand(4.0).shrink(0.0, -4.0, 0.0)
+            val fullArea = area.inflate(4.0).contract(0.0, -4.0, 0.0)
             scheduledBlocks = fullArea.map(::BlockPos).iterator()
             scannedBlocks.clear()
         } else {
-            var currentChunk: Chunk? = null
+            var currentChunk: ChunkAccess? = null
             var performedActions = 0
-            val axeStack = inventory.getStack(2)
+            val axeStack = inventory.getItem(2)
             val brokenBlocks = hashMapOf<BlockPos, BlockState>()
             while (scheduledBlocks.hasNext() && cooldown >= config.processSpeed) {
                 val pos = scheduledBlocks.next()
                 if (!scannedBlocks.add(pos)) continue
                 if (pos.x shr 4 != currentChunk?.pos?.x || pos.z shr 4 != currentChunk.pos.z) {
-                    currentChunk = world?.getChunk(pos)
+                    currentChunk = level?.getChunk(pos)
                 }
                 val blockState = currentChunk?.getBlockState(pos) ?: continue
                 if (axeStack != null
@@ -83,9 +91,9 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
                     brokenBlocks[pos] = blockState
                     performedActions++
                 }
-                if (pos.y == this.pos.y && pos in area) {
+                if (pos.y == this.worldPosition.y && pos in area) {
                     for (slot in 3..5) {
-                        val stack = inventory.getStack(slot)
+                        val stack = inventory.getItem(slot)
                         if (stack.isEmpty || !tryUse(blockState, stack, pos)) continue
                         cooldown -= config.processSpeed
                         if (!use(getEnergyCost())) break
@@ -95,15 +103,15 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
                 }
             }
             brokenBlocks.forEach { (blockPos, blockState) ->
-                val droppedStacks = blockState.getDroppedStacks(
-                    LootContextParameterSet.Builder(world as ServerWorld)
-                        .add(LootContextParameters.ORIGIN, blockPos.toVec3d())
-                        .add(LootContextParameters.BLOCK_STATE, blockState)
-                        .add(LootContextParameters.TOOL, ItemStack.EMPTY))
+                val droppedStacks = blockState.getDrops(
+                    LootParams.Builder(level as ServerLevel)
+                        .withParameter(LootContextParams.ORIGIN, blockPos.toVec3d())
+                        .withParameter(LootContextParams.BLOCK_STATE, blockState)
+                        .withParameter(LootContextParams.TOOL, ItemStack.EMPTY))
 
                 droppedStacks.forEach {
                     if (!inventory.output(it))
-                        ItemScatterer.spawn(world, blockPos.x.toDouble(), blockPos.y.toDouble(), blockPos.z.toDouble(), it)
+                        Containers.dropItemStack(level, blockPos.x.toDouble(), blockPos.y.toDouble(), blockPos.z.toDouble(), it)
                 }
             }
             temperatureComponent?.tick(performedActions > 0)
@@ -116,16 +124,16 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
         toolStack: ItemStack,
         blockPos: BlockPos,
         blockState: BlockState,
-        chunk: Chunk
+        chunk: ChunkAccess
     ): Boolean {
         fun damageTool(amount: Int): Boolean {
             return when {
                 energyOf(toolStack) != null -> energyOf(toolStack)!!.use(amount.toLong())
                 toolStack.isEmpty -> false
-                toolStack.isDamageable -> {
-                    toolStack.damage(amount, world?.random, null)
-                    if (toolStack.damage >= toolStack.maxDamage)
-                        toolStack.decrement(1)
+                toolStack.isDamageableItem -> {
+                    toolStack.hurt(amount, level?.random, null)
+                    if (toolStack.damageValue >= toolStack.maxDamage)
+                        toolStack.shrink(1)
                     true
                 }
                 else -> true
@@ -134,21 +142,21 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
         val block = blockState.block
         when {
             toolStack.item is AxeItem
-                    && (blockState.isIn(BlockTags.LOGS) || block is MushroomBlock || block == Blocks.MUSHROOM_STEM) -> {
+                    && (blockState.`is`(BlockTags.LOGS) || block is HugeMushroomBlock || block == Blocks.MUSHROOM_STEM) -> {
                 if (!damageTool(1)) return false
-                world?.setBlockState(blockPos, Blocks.AIR.defaultState, 3)
+                level?.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3)
             }
             block is LeavesBlock -> {
-                world?.setBlockState(blockPos, Blocks.AIR.defaultState, 3)
+                level?.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3)
             }
-            toolStack.item is SwordItem && block is BambooBlock && blockPos.y > pos.y -> {
-                val upPos = blockPos.up()
+            toolStack.item is SwordItem && block is BambooStalkBlock && blockPos.y > worldPosition.y -> {
+                val upPos = blockPos.above()
                 val up = chunk.getBlockState(upPos)
                 scannedBlocks.add(upPos)
-                if (up.isOf(block))
+                if (up.`is`(block))
                     tryChop(toolStack, upPos, blockState, chunk)
                 if (!damageTool(2)) return false
-                world?.setBlockState(blockPos, Blocks.AIR.defaultState, 3)
+                level?.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3)
             }
             else -> return false
         }
@@ -160,24 +168,24 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
         val block = blockState.block
         when {
             item is BoneMealItem && itemStack.count > 1
-                    && (blockState.isIn(BlockTags.SAPLINGS) || block is MushroomPlantBlock || block is BambooBlock || block is BambooSaplingBlock)
-                    && block is Fertilizable
-                    && block.isFertilizable(world, pos, blockState, false)
-                    && block.canGrow(world, world?.random, pos, blockState) -> {
-                block.grow(world as ServerWorld, world?.random, pos, blockState)
-                world?.syncWorldEvent(2005, pos, 0)
-                itemStack.decrement(1)
+                    && (blockState.`is`(BlockTags.SAPLINGS) || block is MushroomBlock || block is BambooStalkBlock || block is BambooSaplingBlock)
+                    && block is BonemealableBlock
+                    && block.isValidBonemealTarget(level, pos, blockState, false)
+                    && block.isBonemealSuccess(level, level?.random, pos, blockState) -> {
+                block.performBonemeal(level as ServerLevel, level?.random, pos, blockState)
+                level?.levelEvent(2005, pos, 0)
+                itemStack.shrink(1)
             }
             block is AirBlock
                     && item is BlockItem
-                    && (itemStack.isIn(ItemTags.SAPLINGS) || item.block is MushroomPlantBlock || item.block is BambooBlock)
-                    && item.block.defaultState.canPlaceAt(world, pos)
+                    && (itemStack.`is`(ItemTags.SAPLINGS) || item.block is MushroomBlock || item.block is BambooStalkBlock)
+                    && item.block.defaultBlockState().canSurvive(level, pos)
                     && itemStack.count > 1 -> {
-                if (item.block is BambooBlock)
-                    world?.setBlockState(pos, Blocks.BAMBOO_SAPLING.defaultState, 3)
+                if (item.block is BambooStalkBlock)
+                    level?.setBlock(pos, Blocks.BAMBOO_SAPLING.defaultBlockState(), 3)
                 else
-                    world?.setBlockState(pos, item.block.defaultState, 3)
-                itemStack.decrement(1)
+                    level?.setBlock(pos, item.block.defaultBlockState(), 3)
+                itemStack.shrink(1)
             }
             else -> return false
         }
@@ -189,9 +197,9 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
         return config.energyCost * speedEnhancers
     }
 
-    override fun getWorkingArea(): Box {
-        val box = Box(pos)
-        return box.expand(range.toDouble(), 0.0, range.toDouble()).stretch(0.0, 40.0, 0.0)
+    override fun getWorkingArea(): AABB {
+        val box = AABB(worldPosition)
+        return box.inflate(range.toDouble(), 0.0, range.toDouble()).expandTowards(0.0, 40.0, 0.0)
     }
     
     fun getMaxCount(enhancer: Enhancer): Int {

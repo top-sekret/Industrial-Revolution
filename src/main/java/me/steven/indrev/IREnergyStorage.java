@@ -3,7 +3,7 @@ package me.steven.indrev;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
 import team.reborn.energy.api.EnergyStorage;
 
@@ -16,7 +16,7 @@ public abstract class IREnergyStorage extends SnapshotParticipant<Long> {
 
     public IREnergyStorage() {
         for (int i = 0; i < 7; ++i) {
-            sideStorages[i] = new SideStorage(i == 6 ? null : Direction.byId(i));
+            sideStorages[i] = new SideStorage(i == 6 ? null : Direction.from3DDataValue(i));
         }
     }
 
@@ -39,7 +39,7 @@ public abstract class IREnergyStorage extends SnapshotParticipant<Long> {
      * @return An {@link EnergyStorage} implementation for the passed side.
      */
     public EnergyStorage getSideStorage(@Nullable Direction side) {
-        return sideStorages[side == null ? 6 : side.getId()];
+        return sideStorages[side == null ? 6 : side.get3DDataValue()];
     }
 
     public long getAmount() {

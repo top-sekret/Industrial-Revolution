@@ -10,65 +10,65 @@ import me.steven.indrev.networks.Network
 import me.steven.indrev.networks.ServoNetworkState
 import me.steven.indrev.utils.itemStorageOf
 import me.steven.indrev.utils.pack
-import net.minecraft.block.BlockState
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.text.Text
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Formatting
-import net.minecraft.util.Hand
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.util.shape.VoxelShapes
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
+import net.minecraft.world.InteractionResult
+import net.minecraft.ChatFormatting
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.phys.shapes.Shapes
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
 import java.util.function.IntFunction
 
-class ItemPipeBlock(settings: Settings, tier: Tier) : BasePipeBlock(settings, tier, Network.Type.ITEM) {
-    override fun appendTooltip(
+class ItemPipeBlock(settings: Properties, tier: Tier) : BasePipeBlock(settings, tier, Network.Type.ITEM) {
+    override fun appendHoverText(
         stack: ItemStack?,
-        world: BlockView?,
-        tooltip: MutableList<Text>?,
-        options: TooltipContext?
+        world: BlockGetter?,
+        tooltip: MutableList<Component>?,
+        options: TooltipFlag?
     ) {
         tooltip?.add(
-            translatable("gui.indrev.tooltip.maxTransferRate").formatted(Formatting.AQUA)
-                .append(translatable("gui.indrev.tooltip.itemsec", getMaxTransferRate()).formatted(Formatting.GRAY))
+            translatable("gui.indrev.tooltip.maxTransferRate").withStyle(ChatFormatting.AQUA)
+                .append(translatable("gui.indrev.tooltip.itemsec", getMaxTransferRate()).withStyle(ChatFormatting.GRAY))
         )
     }
 
-    override fun onUse(
+    override fun use(
         state: BlockState,
-        world: World,
+        world: Level,
         pos: BlockPos,
-        player: PlayerEntity,
-        hand: Hand,
+        player: Player,
+        hand: InteractionHand,
         hit: BlockHitResult
-    ): ActionResult {
-        val dir = getSideFromHit(hit.pos, pos)
-        val blockEntity = world.getBlockEntity(pos) as? BasePipeBlockEntity ?: return ActionResult.PASS
-        if (hand == Hand.MAIN_HAND && !world.isClient && player.getStackInHand(hand).isEmpty && dir != null && blockEntity.connections[dir]!!.isConnected()) {
+    ): InteractionResult {
+        val dir = getSideFromHit(hit.location, pos)
+        val blockEntity = world.getBlockEntity(pos) as? BasePipeBlockEntity ?: return InteractionResult.PASS
+        if (hand == InteractionHand.MAIN_HAND && !world.isClientSide && player.getItemInHand(hand).isEmpty && dir != null && blockEntity.connections[dir]!!.isConnected()) {
             val type = Network.Type.ITEM
-            val networkState = type.getNetworkState(world as ServerWorld)
-            if (networkState.networksByPos.get(pos.asLong())?.containers?.containsKey(pos.offset(dir)) == true) {
-                player.openHandledScreen(PipeFilterScreenFactory(::PipeFilterScreenHandler, pos, dir))
-                return ActionResult.SUCCESS
+            val networkState = type.getNetworkState(world as ServerLevel)
+            if (networkState.networksByPos.get(pos.asLong())?.containers?.containsKey(pos.relative(dir)) == true) {
+                player.openMenu(PipeFilterScreenFactory(::PipeFilterScreenHandler, pos, dir))
+                return InteractionResult.SUCCESS
             }
         }
-        return super.onUse(state, world, pos, player, hand, hit)
+        return super.use(state, world, pos, player, hand, hit)
     }
 
-    override fun isConnectable(world: ServerWorld, pos: BlockPos, dir: Direction): Boolean {
+    override fun isConnectable(world: ServerLevel, pos: BlockPos, dir: Direction): Boolean {
         if (itemStorageOf(world, pos, dir.opposite) != null) return true
-        if ((type.getNetworkState(world) as ServoNetworkState<*>).hasServo(pos.offset(dir.opposite), dir))
+        if ((type.getNetworkState(world) as ServoNetworkState<*>).hasServo(pos.relative(dir.opposite), dir))
             return true
         val blockEntity = world.getBlockEntity(pos) as? BasePipeBlockEntity ?: return false
-        if (!blockEntity.cachedState.isOf(this)) return false
+        if (!blockEntity.blockState.`is`(this)) return false
         return blockEntity.connections[dir.opposite]!!.isConnectable()
     }
 
@@ -85,7 +85,7 @@ class ItemPipeBlock(settings: Settings, tier: Tier) : BasePipeBlock(settings, ti
         return SHAPE_CACHE.get().computeIfAbsent(pack(directions).toInt(), IntFunction {
             var shape = CENTER_SHAPE
             directions.forEach { direction ->
-                shape = VoxelShapes.union(shape, getShape(direction))
+                shape = Shapes.or(shape, getShape(direction))
             }
             shape
         })
@@ -97,17 +97,17 @@ class ItemPipeBlock(settings: Settings, tier: Tier) : BasePipeBlock(settings, ti
             Int2ObjectOpenHashMap<VoxelShape>(64, 0.25f)
         }
 
-        val DOWN_SHAPE: VoxelShape = createCuboidShape(6.5, 0.0, 6.5, 9.5, 6.5, 9.5)
-        val UP_SHAPE: VoxelShape = createCuboidShape(6.5, 9.5, 6.5, 9.5, 16.0, 9.5)
-        val SOUTH_SHAPE: VoxelShape = createCuboidShape(6.5, 6.5, 9.5, 9.5, 9.5, 16.0)
-        val NORTH_SHAPE: VoxelShape = createCuboidShape(6.5, 6.5, 0.0, 9.5, 9.5, 6.5)
-        val EAST_SHAPE: VoxelShape = createCuboidShape(9.5, 6.5, 6.5, 16.0, 9.5, 9.5)
-        val WEST_SHAPE: VoxelShape = createCuboidShape(0.0, 6.5, 6.5, 6.5, 9.5, 9.5)
+        val DOWN_SHAPE: VoxelShape = box(6.5, 0.0, 6.5, 9.5, 6.5, 9.5)
+        val UP_SHAPE: VoxelShape = box(6.5, 9.5, 6.5, 9.5, 16.0, 9.5)
+        val SOUTH_SHAPE: VoxelShape = box(6.5, 6.5, 9.5, 9.5, 9.5, 16.0)
+        val NORTH_SHAPE: VoxelShape = box(6.5, 6.5, 0.0, 9.5, 9.5, 6.5)
+        val EAST_SHAPE: VoxelShape = box(9.5, 6.5, 6.5, 16.0, 9.5, 9.5)
+        val WEST_SHAPE: VoxelShape = box(0.0, 6.5, 6.5, 6.5, 9.5, 9.5)
 
-        val CENTER_SHAPE: VoxelShape = createCuboidShape(6.5, 6.5, 6.5, 9.5, 9.5, 9.5)
+        val CENTER_SHAPE: VoxelShape = box(6.5, 6.5, 6.5, 9.5, 9.5, 9.5)
 
         private fun getShape(direction: Direction): VoxelShape {
-            var shape = VoxelShapes.empty()
+            var shape = Shapes.empty()
             if (direction == Direction.NORTH) shape = NORTH_SHAPE
             if (direction == Direction.SOUTH) shape = SOUTH_SHAPE
             if (direction == Direction.EAST) shape = EAST_SHAPE

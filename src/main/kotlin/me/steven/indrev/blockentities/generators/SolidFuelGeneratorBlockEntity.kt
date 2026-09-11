@@ -6,12 +6,12 @@ import me.steven.indrev.api.sideconfigs.ConfigurationType
 import me.steven.indrev.blocks.machine.MachineBlock
 import me.steven.indrev.components.autosync
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegistry, pos: BlockPos, state: BlockState)
     : GeneratorBlockEntity(tier, registry, pos, state) {
@@ -23,16 +23,16 @@ abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegist
         if (burnTime > 0) burnTime--
         else if (energyCapacity > energy) {
             val inventory = inventoryComponent?.inventory ?: return false
-            val invStack = inventory.getStack(2)
+            val invStack = inventory.getItem(2)
             val item = invStack.item
             if (!invStack.isEmpty && getFuelMap().containsKey(invStack.item)) {
                 burnTime = getFuelMap()[invStack.item] ?: return false
                 maxBurnTime = burnTime
-                invStack.decrement(1)
-                if (item.hasRecipeRemainder())
-                    inventory.setStack(2, ItemStack(item.recipeRemainder))
+                invStack.shrink(1)
+                if (item.hasCraftingRemainingItem())
+                    inventory.setItem(2, ItemStack(item.craftingRemainingItem))
             }
-            markDirty()
+            setChanged()
         }
         return burnTime > 0 && energy < energyCapacity
     }
@@ -45,7 +45,7 @@ abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegist
         val direction = (state.block as MachineBlock).getFacing(state)
         when (type) {
             ConfigurationType.ITEM -> {
-                configuration[direction.rotateYClockwise()] = TransferMode.INPUT
+                configuration[direction.getClockWise()] = TransferMode.INPUT
             }
             else -> super.applyDefault(state, type, configuration)
         }
@@ -58,13 +58,13 @@ abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegist
         }
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         super.fromTag(tag)
         burnTime = tag?.getInt("BurnTime") ?: 0
         maxBurnTime = tag?.getInt("MaxBurnTime") ?: 0
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         tag?.putInt("BurnTime", burnTime)
         tag?.putInt("MaxBurnTime", maxBurnTime)
         super.toTag(tag)

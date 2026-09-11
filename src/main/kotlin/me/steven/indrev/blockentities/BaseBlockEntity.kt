@@ -2,54 +2,54 @@ package me.steven.indrev.blockentities
 
 import com.google.common.base.Preconditions
 import me.steven.indrev.components.GuiSyncableComponent
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
 
 abstract class BaseBlockEntity(type: BlockEntityType<*>, pos: BlockPos, state: BlockState) : BlockEntity(type, pos, state) {
 
     open val guiSyncableComponent: GuiSyncableComponent? = null
 
     fun sync() {
-        Preconditions.checkNotNull(world) // Maintain distinct failure case from below
-        check(world is ServerWorld) { "Cannot call sync() on the logical client! Did you check world.isClient first?" }
-        (world as ServerWorld).chunkManager.markForUpdate(getPos())
+        Preconditions.checkNotNull(level) // Maintain distinct failure case from below
+        check(level is ServerLevel) { "Cannot call sync() on the logical client! Did you check world.isClient first?" }
+        (level as ServerLevel).chunkSource.blockChanged(getBlockPos())
     }
 
-    abstract fun toTag(tag: NbtCompound)
+    abstract fun toTag(tag: CompoundTag)
 
-    abstract fun fromTag(tag: NbtCompound)
+    abstract fun fromTag(tag: CompoundTag)
 
-    open fun toClientTag(tag: NbtCompound) {
+    open fun toClientTag(tag: CompoundTag) {
         toTag(tag)
     }
 
-    open fun fromClientTag(tag: NbtCompound) {
+    open fun fromClientTag(tag: CompoundTag) {
         fromTag(tag)
     }
 
-    override fun toUpdatePacket(): BlockEntityUpdateS2CPacket {
-        return BlockEntityUpdateS2CPacket.create(this)
+    override fun getUpdatePacket(): ClientboundBlockEntityDataPacket {
+        return ClientboundBlockEntityDataPacket.create(this)
     }
 
-    override fun toInitialChunkDataNbt(): NbtCompound {
-        val nbt = super.toInitialChunkDataNbt()
+    override fun getUpdateTag(): CompoundTag {
+        val nbt = super.getUpdateTag()
         toClientTag(nbt)
         nbt.putBoolean("#c", true)
         return nbt
     }
 
-    override fun writeNbt(nbt: NbtCompound) {
-        super.writeNbt(nbt)
+    override fun saveAdditional(nbt: CompoundTag) {
+        super.saveAdditional(nbt)
         toTag(nbt)
     }
 
-    override fun readNbt(nbt: NbtCompound) {
-        super.readNbt(nbt)
+    override fun load(nbt: CompoundTag) {
+        super.load(nbt)
         if (nbt.contains("#c")) {
             fromClientTag(nbt)
         } else {

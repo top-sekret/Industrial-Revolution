@@ -6,9 +6,9 @@ import me.steven.indrev.blockentities.crafters.CraftingMachineBlockEntity
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
 
 class TemperatureComponent(
     private val blockEntity: BaseBlockEntity,
@@ -28,12 +28,12 @@ class TemperatureComponent(
 
     private var ticks = 0
 
-    fun readNbt(tag: NbtCompound?) {
+    fun readNbt(tag: CompoundTag?) {
         temperature = tag?.getDouble("Temperature") ?: 0.0
         cooling = tag?.getBoolean("Cooling") ?: false
     }
 
-    fun writeNbt(tag: NbtCompound): NbtCompound {
+    fun writeNbt(tag: CompoundTag): CompoundTag {
         tag.putDouble("Temperature", temperature)
         tag.putBoolean("Cooling", cooling)
         return tag
@@ -50,7 +50,7 @@ class TemperatureComponent(
     fun tick(shouldHeatUp: Boolean) {
         ticks++
         val machine = blockEntity as? MachineBlockEntity<*>
-        val random = blockEntity.world!!.random
+        val random = blockEntity.level!!.random
         val inv = machine?.inventoryComponent?.inventory
         val (coolerStack, coolerItem) = inv?.coolerStack ?: ItemStack.EMPTY
         val isHeatingUp = shouldHeatUp || (machine != null && coolerItem == IRItemRegistry.HEAT_COIL && machine.use(16))
@@ -59,10 +59,10 @@ class TemperatureComponent(
             val modifier = (blockEntity as? CraftingMachineBlockEntity<*>)?.craftingComponents?.size ?: 0
             temperature -= heatingSpeed / if (isHeatingUp) 3 + modifier else 1
 
-            if (coolerStack.isDamageable && ticks % 120 == 0)
-                coolerStack.damage(1, random, null)
-            if (coolerStack.damage >= coolerStack.maxDamage) {
-                coolerStack.decrement(1)
+            if (coolerStack.isDamageableItem && ticks % 120 == 0)
+                coolerStack.hurt(1, random, null)
+            if (coolerStack.damageValue >= coolerStack.maxDamage) {
+                coolerStack.shrink(1)
             }
 
             if (temperature <= optimalRange.first + (2 * random.nextFloat() - 1) * 10) {

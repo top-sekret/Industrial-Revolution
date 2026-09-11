@@ -4,8 +4,8 @@ import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.components.TemperatureComponent
 import me.steven.indrev.inventories.inventory
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.core.BlockPos
 
 class SolarGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
     GeneratorBlockEntity(tier, MachineRegistry.SOLAR_GENERATOR_REGISTRY, pos, state) {
@@ -16,5 +16,5 @@ class SolarGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
 
     }
 
-    override fun shouldGenerate(): Boolean = this.world?.isSkyVisible(pos.up()) == true && this.world?.isDay == true && energy < energyCapacity
+    override fun shouldGenerate(): Boolean = this.level?.canSeeSky(worldPosition.above()) == true && this.level?.isDay == true && energy < energyCapacity
 }

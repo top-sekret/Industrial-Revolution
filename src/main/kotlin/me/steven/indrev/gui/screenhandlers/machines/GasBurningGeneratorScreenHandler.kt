@@ -8,16 +8,16 @@ import me.steven.indrev.gui.screenhandlers.GAS_BURNING_GENERATOR_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.widgets.machines.fluidTank
 import me.steven.indrev.gui.widgets.machines.fuelBar
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
 class GasBurningGeneratorScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         GAS_BURNING_GENERATOR_HANDLER,

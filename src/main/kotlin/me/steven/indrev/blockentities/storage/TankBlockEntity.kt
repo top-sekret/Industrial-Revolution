@@ -11,10 +11,10 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext
-import net.minecraft.block.BlockState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
 class TankBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockEntity(IRBlockRegistry.TANK_BLOCK_ENTITY, pos, state), Syncable {
     val fluidComponent = object : FluidComponent({ this }, bucket * 8) {
@@ -26,15 +26,15 @@ class TankBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockEntity(IRBloc
     var isMarkedForUpdate: Boolean = true
 
     companion object {
-        fun tick(world: World, pos: BlockPos, state: BlockState, blockEntity: TankBlockEntity) {
-            if (world.isClient) return
+        fun tick(world: Level, pos: BlockPos, state: BlockState, blockEntity: TankBlockEntity) {
+            if (world.isClientSide) return
             if (blockEntity.isMarkedForUpdate) {
-                blockEntity.markDirty()
+                blockEntity.setChanged()
                 blockEntity.sync()
                 blockEntity.isMarkedForUpdate = false
             }
-            if (!state[TankBlock.DOWN]) return
-            val down = world.getBlockEntity(pos.down()) as? TankBlockEntity ?: return
+            if (!state.getValue(TankBlock.DOWN)) return
+            val down = world.getBlockEntity(pos.below()) as? TankBlockEntity ?: return
             val volume = StorageUtil.move(blockEntity.fluidComponent, down.fluidComponent, { true }, Long.MAX_VALUE, null)
             if (volume > 0) {
                 down.isMarkedForUpdate = true
@@ -43,25 +43,25 @@ class TankBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockEntity(IRBloc
         }
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         fluidComponent.toTag(tag)
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         fluidComponent.fromTag(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         fluidComponent.toTag(tag)
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         fluidComponent.fromTag(tag)
     }
 
-    override fun markDirty() {
-        if (world != null) {
-            world!!.markDirty(pos)
+    override fun setChanged() {
+        if (level != null) {
+            level!!.blockEntityChanged(worldPosition)
         }
     }
 
@@ -78,7 +78,7 @@ class TankBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockEntity(IRBloc
             if (initialFluid.isBlank && !invFluid.isEmpty) {
                 initialFluid = invFluid.variant
             } else if (!invFluid.isEmpty && initialFluid != invFluid.variant) {
-                IndustrialRevolution.LOGGER.debug("Found connected tanks with mismatching fluids @ ${tank.pos}")
+                IndustrialRevolution.LOGGER.debug("Found connected tanks with mismatching fluids @ ${tank.worldPosition}")
                 return false
             }
             parts.add(tank.fluidComponent)

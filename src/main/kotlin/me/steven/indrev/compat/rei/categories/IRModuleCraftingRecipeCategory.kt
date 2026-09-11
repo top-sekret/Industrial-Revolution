@@ -7,10 +7,10 @@ import me.shedaniel.rei.api.client.gui.widgets.Widgets
 import me.shedaniel.rei.api.common.entry.EntryStack
 import me.shedaniel.rei.api.common.util.EntryStacks
 import me.steven.indrev.compat.rei.plugins.IRMachinePlugin
-import net.minecraft.util.Identifier
+import net.minecraft.resources.ResourceLocation
 
 class IRModuleCraftingRecipeCategory(
-    identifier: Identifier,
+    identifier: ResourceLocation,
     logo: EntryStack<*>,
     categoryName: String
 ) : IRMachineRecipeCategory(identifier, logo, categoryName) {

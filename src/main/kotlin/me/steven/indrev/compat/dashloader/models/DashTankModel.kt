@@ -1,7 +1,7 @@
 package me.steven.indrev.compat.dashloader.models
 
 import me.steven.indrev.items.models.TankItemBakedModel
-import net.minecraft.client.render.model.BakedModel
+import net.minecraft.client.resources.model.BakedModel
 import net.oskarstrom.dashloader.DashRegistry
 import net.oskarstrom.dashloader.api.annotation.DashConstructor
 import net.oskarstrom.dashloader.api.annotation.DashObject

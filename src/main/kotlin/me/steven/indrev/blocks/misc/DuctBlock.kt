@@ -1,19 +1,19 @@
 package me.steven.indrev.blocks.misc
 
-import net.minecraft.block.BlockState
-import net.minecraft.block.ShapeContext
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.world.BlockView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.level.BlockGetter
 
-class DuctBlock(settings: Settings) : HorizontalFacingBlock(settings) {
-    override fun getOutlineShape(
+class DuctBlock(settings: Properties) : HorizontalFacingBlock(settings) {
+    override fun getShape(
         state: BlockState,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
-    ): VoxelShape = when (state[FACING]) {
+        context: CollisionContext?
+    ): VoxelShape = when (state.getValue(FACING)) {
         Direction.NORTH -> FACING_NORTH
         Direction.SOUTH -> FACING_SOUTH
         Direction.WEST -> FACING_WEST
@@ -21,9 +21,9 @@ class DuctBlock(settings: Settings) : HorizontalFacingBlock(settings) {
         else -> FACING_NORTH
     }
     companion object {
-        private val FACING_SOUTH: VoxelShape = createCuboidShape(2.0, 0.0, 0.0, 14.0, 14.0, 14.0)
-        private val FACING_NORTH: VoxelShape = createCuboidShape(2.0, 0.0, 2.0, 14.0, 14.0, 16.0)
-        private val FACING_EAST: VoxelShape = createCuboidShape(0.0, 0.0, 2.0, 14.0, 14.0, 14.0)
-        private val FACING_WEST: VoxelShape = createCuboidShape(2.0, 0.0, 2.0, 16.0, 14.0, 14.0)
+        private val FACING_SOUTH: VoxelShape = box(2.0, 0.0, 0.0, 14.0, 14.0, 14.0)
+        private val FACING_NORTH: VoxelShape = box(2.0, 0.0, 2.0, 14.0, 14.0, 16.0)
+        private val FACING_EAST: VoxelShape = box(0.0, 0.0, 2.0, 14.0, 14.0, 14.0)
+        private val FACING_WEST: VoxelShape = box(2.0, 0.0, 2.0, 16.0, 14.0, 14.0)
     }
 }

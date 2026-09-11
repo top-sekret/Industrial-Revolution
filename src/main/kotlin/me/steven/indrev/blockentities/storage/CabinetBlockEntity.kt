@@ -3,55 +3,55 @@ package me.steven.indrev.blockentities.storage
 import me.steven.indrev.gui.screenhandlers.storage.CabinetScreenHandler
 import me.steven.indrev.registry.IRBlockRegistry
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.LootableContainerBlockEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.inventory.Inventories
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.screen.ScreenHandler
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.text.Text
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.ContainerHelper
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.inventory.AbstractContainerMenu
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.collection.DefaultedList
-import net.minecraft.util.math.BlockPos
+import net.minecraft.core.NonNullList
+import net.minecraft.core.BlockPos
 
-class CabinetBlockEntity(pos: BlockPos, state: BlockState) : LootableContainerBlockEntity(IRBlockRegistry.CABINET_BLOCK_ENTITY_TYPE, pos, state), ExtendedScreenHandlerFactory {
+class CabinetBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainerBlockEntity(IRBlockRegistry.CABINET_BLOCK_ENTITY_TYPE, pos, state), ExtendedScreenHandlerFactory {
 
-    private var inventory: DefaultedList<ItemStack> = DefaultedList.ofSize(27, ItemStack.EMPTY)
+    private var inventory: NonNullList<ItemStack> = NonNullList.withSize(27, ItemStack.EMPTY)
 
-    override fun size(): Int = 27
+    override fun getContainerSize(): Int = 27
 
-    override fun getContainerName(): Text = translatable("block.indrev.cabinet")
+    override fun getDefaultName(): Component = translatable("block.indrev.cabinet")
 
-    override fun createScreenHandler(syncId: Int, playerInventory: PlayerInventory): ScreenHandler {
-        return CabinetScreenHandler(syncId, playerInventory, ScreenHandlerContext.create(world, pos))
+    override fun createMenu(syncId: Int, playerInventory: Inventory): AbstractContainerMenu {
+        return CabinetScreenHandler(syncId, playerInventory, ContainerLevelAccess.create(level, worldPosition))
     }
 
-    override fun getInvStackList(): DefaultedList<ItemStack> = inventory
+    override fun getItems(): NonNullList<ItemStack> = inventory
 
-    override fun setInvStackList(list: DefaultedList<ItemStack>) {
+    override fun setItems(list: NonNullList<ItemStack>) {
         inventory = list
     }
 
-    override fun writeScreenOpeningData(player: ServerPlayerEntity?, buf: PacketByteBuf) {
-        buf.writeBlockPos(pos)
+    override fun writeScreenOpeningData(player: ServerPlayer?, buf: FriendlyByteBuf) {
+        buf.writeBlockPos(worldPosition)
     }
 
-    override fun readNbt(tag: NbtCompound?) {
-        super.readNbt(tag)
-        inventory = DefaultedList.ofSize(size(), ItemStack.EMPTY)
-        if (!deserializeLootTable(tag)) {
-            Inventories.readNbt(tag, inventory)
+    override fun load(tag: CompoundTag?) {
+        super.load(tag)
+        inventory = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY)
+        if (!tryLoadLootTable(tag)) {
+            ContainerHelper.loadAllItems(tag, inventory)
         }
     }
 
-    override fun writeNbt(tag: NbtCompound) {
-        super.writeNbt(tag)
-        if (!serializeLootTable(tag)) {
-            Inventories.writeNbt(tag, inventory)
+    override fun saveAdditional(tag: CompoundTag) {
+        super.saveAdditional(tag)
+        if (!trySaveLootTable(tag)) {
+            ContainerHelper.saveAllItems(tag, inventory)
         }
     }
 }

@@ -8,67 +8,67 @@ import me.steven.indrev.utils.*
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
-import net.minecraft.block.Block
-import net.minecraft.block.BlockEntityProvider
-import net.minecraft.block.BlockState
-import net.minecraft.block.ShapeContext
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityTicker
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.stat.Stats
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.BooleanProperty
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.stats.Stats
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.BooleanProperty
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.text.Text
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Hand
-import net.minecraft.util.function.BooleanBiFunction
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.util.shape.VoxelShapes
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
-import net.minecraft.world.WorldAccess
-import net.minecraft.world.chunk.Chunk
+import net.minecraft.network.chat.Component
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.shapes.BooleanOp
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.phys.shapes.Shapes
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.chunk.ChunkAccess
 import java.util.stream.Stream
 
-class TankBlock(settings: Settings) : Block(settings), BlockEntityProvider {
+class TankBlock(settings: Properties) : Block(settings), EntityBlock {
 
     init {
-        this.defaultState = stateManager.defaultState.with(UP, false).with(DOWN, false)
+        this.registerDefaultState(stateDefinition.any().setValue(UP, false).setValue(DOWN, false))
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block, BlockState>?) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
         builder?.add(UP, DOWN)
     }
 
-    override fun createBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = TankBlockEntity(pos, state)
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = TankBlockEntity(pos, state)
 
     override fun <T : BlockEntity?> getTicker(
-        world: World,
+        world: Level,
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return if (world.isClient) null
+        return if (world.isClientSide) null
         else BlockEntityTicker { world, pos, state, blockEntity -> TankBlockEntity.tick(world, pos, state, blockEntity as TankBlockEntity) }
     }
 
-    override fun getOutlineShape(
+    override fun getShape(
         state: BlockState,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
+        context: CollisionContext?
     ): VoxelShape {
-        val isDown = state[DOWN]
-        val isUp = state[UP]
+        val isDown = state.getValue(DOWN)
+        val isUp = state.getValue(UP)
         return when {
             !isUp && !isDown -> SINGLE_TANK_SHAPE
             isUp && !isDown -> TANK_UP_SHAPE
@@ -77,216 +77,216 @@ class TankBlock(settings: Settings) : Block(settings), BlockEntityProvider {
         }
     }
 
-    override fun onUse(
+    override fun use(
         state: BlockState?,
-        world: World,
+        world: Level,
         pos: BlockPos,
-        player: PlayerEntity,
-        hand: Hand,
+        player: Player,
+        hand: InteractionHand,
         hit: BlockHitResult
-    ): ActionResult {
-        if (world is ServerWorld) {
-            val storage = fluidStorageOf(world, pos, hit.side)
+    ): InteractionResult {
+        if (world is ServerLevel) {
+            val storage = fluidStorageOf(world, pos, hit.direction)
             val inHand = ContainerItemContext.ofPlayerHand(player, hand).find(FluidStorage.ITEM)
             var res = StorageUtil.move(storage, inHand, { true }, Long.MAX_VALUE, null)
             if (res == 0L)
                 res = StorageUtil.move(inHand, storage, { true }, Long.MAX_VALUE, null)
-            return if (res > 0) ActionResult.SUCCESS else ActionResult.PASS
+            return if (res > 0) InteractionResult.SUCCESS else InteractionResult.PASS
         }
-        return ActionResult.CONSUME
+        return InteractionResult.CONSUME
     }
 
-    override fun afterBreak(
-        world: World?,
-        player: PlayerEntity?,
+    override fun playerDestroy(
+        world: Level?,
+        player: Player?,
         pos: BlockPos?,
         state: BlockState?,
         blockEntity: BlockEntity?,
         toolStack: ItemStack?
     ) {
-        if (world?.isClient == true) return
-        player?.incrementStat(Stats.MINED.getOrCreateStat(this))
-        player?.addExhaustion(0.005f)
+        if (world?.isClientSide == true) return
+        player?.awardStat(Stats.BLOCK_MINED.get(this))
+        player?.causeFoodExhaustion(0.005f)
         writeNbtComponents(world, player, pos, state, blockEntity, toolStack)
     }
 
-    override fun onStateReplaced(
+    override fun onRemove(
         state: BlockState?,
-        world: World,
+        world: Level,
         pos: BlockPos,
         newState: BlockState?,
         moved: Boolean
     ) {
-        super.onStateReplaced(state, world, pos, newState, moved)
+        super.onRemove(state, world, pos, newState, moved)
     }
 
     fun writeNbtComponents(
-        world: World?,
-        player: PlayerEntity?,
+        world: Level?,
+        player: Player?,
         pos: BlockPos?,
         state: BlockState?,
         blockEntity: BlockEntity?,
         toolStack: ItemStack?
     ) {
-        if (world is ServerWorld) {
-            getDroppedStacks(state, world, pos, blockEntity, player, toolStack).forEach { stack ->
+        if (world is ServerLevel) {
+            getDrops(state, world, pos, blockEntity, player, toolStack).forEach { stack ->
                 if (blockEntity is TankBlockEntity) {
-                    val tag = stack.orCreateNbt
+                    val tag = stack.orCreateTag
                     blockEntity.fluidComponent.toTag(tag)
                 }
-                dropStack(world, pos, stack)
+                popResource(world, pos, stack)
             }
-            state!!.onStacksDropped(world, pos, toolStack, true)
+            state!!.spawnAfterBreak(world, pos, toolStack, true)
         }
     }
 
-    override fun getStateForNeighborUpdate(
+    override fun updateShape(
         state: BlockState,
         direction: Direction?,
         newState: BlockState,
-        world: WorldAccess,
+        world: LevelAccessor,
         pos: BlockPos,
         posFrom: BlockPos
     ): BlockState {
-        if (world.isClient) return state
-        val connects = isConnectable(world as World, pos, posFrom)
+        if (world.isClientSide) return state
+        val connects = isConnectable(world as Level, pos, posFrom)
         return when (direction) {
-            Direction.UP -> state.with(UP, newState.isOf(this) && newState[DOWN] && connects)
-            Direction.DOWN -> state.with(DOWN, newState.isOf(this) && newState[UP] && connects)
+            Direction.UP -> state.setValue(UP, newState.`is`(this) && newState.getValue(DOWN) && connects)
+            Direction.DOWN -> state.setValue(DOWN, newState.`is`(this) && newState.getValue(UP) && connects)
             else -> state
         }
     }
 
-    override fun onPlaced(
-        world: World,
+    override fun setPlacedBy(
+        world: Level,
         pos: BlockPos,
         state: BlockState,
         placer: LivingEntity?,
         itemStack: ItemStack?
     ) {
-        val tag = itemStack?.nbt
-        if (world.isClient) return
+        val tag = itemStack?.tag
+        if (world.isClientSide) return
         val tankEntity = world.getBlockEntity(pos) as? TankBlockEntity ?: return
         if (tag?.isEmpty == false) {
             tankEntity.fluidComponent.fromTag(tag)
         }
     }
 
-    override fun appendTooltip(
+    override fun appendHoverText(
         stack: ItemStack?,
-        world: BlockView?,
-        tooltip: MutableList<Text>?,
-        options: TooltipContext?
+        world: BlockGetter?,
+        tooltip: MutableList<Component>?,
+        options: TooltipFlag?
     ) {
-        val tag = stack?.nbt
+        val tag = stack?.tag
         val tanksTag = tag?.getCompound("tanks") ?: return
-        val volume = tanksTag.keys?.map { key ->
+        val volume = tanksTag.allKeys?.map { key ->
             val tankTag = tanksTag.getCompound(key).getCompound("fluids")
             IRFluidAmount(FluidVariant.fromNbt(tankTag.getCompound("variant")), tankTag.getLong("amt"))
         }?.firstOrNull() ?: return
         tooltip?.addAll(getTooltip(volume.resource, volume.amount, bucket*8))
     }
 
-    override fun getPlacementState(ctx: ItemPlacementContext): BlockState? {
-        val blockPos = ctx.blockPos
-        val world = ctx.world
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
+        val blockPos = ctx.clickedPos
+        val world = ctx.level
         val fluidComponent = FluidComponent({ object : Syncable{
             override fun markForUpdate(condition: () -> Boolean) {
                 TODO("Not yet implemented")
             }
         } }, bucket, 1)
-        if (ctx.stack.nbt != null && !ctx.stack.nbt!!.isEmpty)
-            fluidComponent.fromTag(ctx.stack.nbt)
-        val connectsUp = isConnectable(world, fluidComponent, blockPos.up())
-        val connectsDown = isConnectable(world, fluidComponent, blockPos.down())
-        return defaultState
-            .with(UP, connectsUp && (!connectsDown || isConnectable(world, blockPos.down(), blockPos.up())))
-            .with(DOWN, connectsDown && (!connectsUp || isConnectable(world, blockPos.up(), blockPos.down())))
+        if (ctx.itemInHand.tag != null && !ctx.itemInHand.tag!!.isEmpty)
+            fluidComponent.fromTag(ctx.itemInHand.tag)
+        val connectsUp = isConnectable(world, fluidComponent, blockPos.above())
+        val connectsDown = isConnectable(world, fluidComponent, blockPos.below())
+        return defaultBlockState()
+            .setValue(UP, connectsUp && (!connectsDown || isConnectable(world, blockPos.below(), blockPos.above())))
+            .setValue(DOWN, connectsDown && (!connectsUp || isConnectable(world, blockPos.above(), blockPos.below())))
     }
 
-    private fun isConnectable(world: World, pos: BlockPos, other: BlockPos): Boolean {
-        if (world.isClient) return false
+    private fun isConnectable(world: Level, pos: BlockPos, other: BlockPos): Boolean {
+        if (world.isClientSide) return false
         val firstInv = fluidStorageOf(world, pos, Direction.UP) as? TankBlockEntity.CombinedTankStorage ?: return false
         val secondInv = fluidStorageOf(world, pos, Direction.DOWN)  as? TankBlockEntity.CombinedTankStorage ?: return false
         return if (firstInv.initialFluid.isBlank || secondInv.initialFluid.isBlank) true
         else firstInv.initialFluid == secondInv.initialFluid
     }
 
-    private fun isConnectable(world: World, firstInv: FluidComponent, other: BlockPos): Boolean {
-        if (world.isClient) return false
+    private fun isConnectable(world: Level, firstInv: FluidComponent, other: BlockPos): Boolean {
+        if (world.isClientSide) return false
         val secondInv = fluidStorageOf(world, other, Direction.UP)  as? TankBlockEntity.CombinedTankStorage ?: return false
         return if (firstInv[0].isEmpty || secondInv.initialFluid.isBlank) true
         else firstInv[0].variant == secondInv.initialFluid
     }
 
-    override fun getPickStack(world: BlockView?, pos: BlockPos?, state: BlockState?): ItemStack {
-        val stack = super.getPickStack(world, pos, state)
+    override fun getCloneItemStack(world: BlockGetter?, pos: BlockPos?, state: BlockState?): ItemStack {
+        val stack = super.getCloneItemStack(world, pos, state)
         val blockEntity = world?.getBlockEntity(pos) as? TankBlockEntity ?: return stack
-        blockEntity.fluidComponent.toTag(stack.orCreateNbt)
+        blockEntity.fluidComponent.toTag(stack.orCreateTag)
         return stack
     }
 
     companion object {
 
-        val UP: BooleanProperty = BooleanProperty.of("up")
-        val DOWN: BooleanProperty = BooleanProperty.of("down")
+        val UP: BooleanProperty = BooleanProperty.create("up")
+        val DOWN: BooleanProperty = BooleanProperty.create("down")
         
         val SINGLE_TANK_SHAPE = Stream.of(
-            createCuboidShape(1.0, 14.0, 1.0, 15.0, 15.0, 15.0),
-            createCuboidShape(1.0, 0.0, 1.0, 15.0, 1.0, 15.0),
-            createCuboidShape(14.0, 1.0, 14.0, 15.0, 14.0, 15.0),
-            createCuboidShape(1.0, 1.0, 14.0, 2.0, 14.0, 15.0),
-            createCuboidShape(1.0, 1.0, 1.0, 2.0, 14.0, 2.0),
-            createCuboidShape(14.0, 1.0, 1.0, 15.0, 14.0, 2.0),
-            createCuboidShape(14.5, 1.0, 1.5, 14.7, 14.0, 14.5),
-            createCuboidShape(1.5, 1.0, 1.5, 1.7, 14.0, 14.5),
-            createCuboidShape(1.5, 1.0, 1.5, 14.5, 14.0, 1.7),
-            createCuboidShape(1.5, 1.0, 14.5, 14.5, 14.0, 14.7)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.get()
+            box(1.0, 14.0, 1.0, 15.0, 15.0, 15.0),
+            box(1.0, 0.0, 1.0, 15.0, 1.0, 15.0),
+            box(14.0, 1.0, 14.0, 15.0, 14.0, 15.0),
+            box(1.0, 1.0, 14.0, 2.0, 14.0, 15.0),
+            box(1.0, 1.0, 1.0, 2.0, 14.0, 2.0),
+            box(14.0, 1.0, 1.0, 15.0, 14.0, 2.0),
+            box(14.5, 1.0, 1.5, 14.7, 14.0, 14.5),
+            box(1.5, 1.0, 1.5, 1.7, 14.0, 14.5),
+            box(1.5, 1.0, 1.5, 14.5, 14.0, 1.7),
+            box(1.5, 1.0, 14.5, 14.5, 14.0, 14.7)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.get()
 
         val TANK_DOWN_SHAPE = Stream.of(
-            createCuboidShape(1.0, 14.0, 1.0, 15.0, 15.0, 15.0),
-            createCuboidShape(14.0, 0.0, 14.0, 15.0, 15.0, 15.0),
-            createCuboidShape(1.0, 0.0, 14.0, 2.0, 15.0, 15.0),
-            createCuboidShape(1.0, 0.0, 1.0, 2.0, 15.0, 2.0),
-            createCuboidShape(14.0, 0.0, 1.0, 15.0, 15.0, 2.0),
-            createCuboidShape(14.5, 0.0, 1.5, 14.7, 15.0, 14.5),
-            createCuboidShape(1.5, 0.0, 1.5, 1.7, 15.0, 14.5),
-            createCuboidShape(1.5, 0.0, 1.5, 14.5, 15.0, 1.7),
-            createCuboidShape(1.5, 0.0, 14.5, 14.5, 15.0, 14.7)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.get()
+            box(1.0, 14.0, 1.0, 15.0, 15.0, 15.0),
+            box(14.0, 0.0, 14.0, 15.0, 15.0, 15.0),
+            box(1.0, 0.0, 14.0, 2.0, 15.0, 15.0),
+            box(1.0, 0.0, 1.0, 2.0, 15.0, 2.0),
+            box(14.0, 0.0, 1.0, 15.0, 15.0, 2.0),
+            box(14.5, 0.0, 1.5, 14.7, 15.0, 14.5),
+            box(1.5, 0.0, 1.5, 1.7, 15.0, 14.5),
+            box(1.5, 0.0, 1.5, 14.5, 15.0, 1.7),
+            box(1.5, 0.0, 14.5, 14.5, 15.0, 14.7)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.get()
 
         val TANK_UP_SHAPE = Stream.of(
-            createCuboidShape(1.0, 0.0, 1.0, 15.0, 1.0, 15.0),
-            createCuboidShape(14.0, 1.0, 14.0, 15.0, 16.0, 15.0),
-            createCuboidShape(1.0, 1.0, 14.0, 2.0, 16.0, 15.0),
-            createCuboidShape(1.0, 1.0, 1.0, 2.0, 16.0, 2.0),
-            createCuboidShape(1.04, 1.0, 1.0, 15.0, 16.0, 2.0),
-            createCuboidShape(14.5, 1.0, 1.5, 14.7, 16.0, 14.5),
-            createCuboidShape(1.5, 1.0, 1.5, 1.7, 16.0, 14.5),
-            createCuboidShape(1.5, 1.0, 1.5, 14.5, 16.0, 1.7),
-            createCuboidShape(1.5, 1.0, 14.5, 14.5, 16.0, 14.7)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.get()
+            box(1.0, 0.0, 1.0, 15.0, 1.0, 15.0),
+            box(14.0, 1.0, 14.0, 15.0, 16.0, 15.0),
+            box(1.0, 1.0, 14.0, 2.0, 16.0, 15.0),
+            box(1.0, 1.0, 1.0, 2.0, 16.0, 2.0),
+            box(1.04, 1.0, 1.0, 15.0, 16.0, 2.0),
+            box(14.5, 1.0, 1.5, 14.7, 16.0, 14.5),
+            box(1.5, 1.0, 1.5, 1.7, 16.0, 14.5),
+            box(1.5, 1.0, 1.5, 14.5, 16.0, 1.7),
+            box(1.5, 1.0, 14.5, 14.5, 16.0, 14.7)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.get()
 
         val TANK_BOTH_SHAPE = Stream.of(
-            createCuboidShape(14.0, 0.0, 14.0, 15.0, 16.0, 15.0),
-            createCuboidShape(1.0, 0.0, 14.0, 2.0, 16.0, 15.0),
-            createCuboidShape(1.0, 0.0, 1.0, 2.0, 16.0, 2.0),
-            createCuboidShape(14.0, 0.0, 1.0, 15.0, 16.0, 2.0),
-            createCuboidShape(14.5, 0.0, 1.5, 14.7, 16.0, 14.5),
-            createCuboidShape(1.5, 0.0, 1.5, 1.7, 16.0, 14.5),
-            createCuboidShape(1.5, 0.0, 1.5, 14.5, 16.0, 1.7),
-            createCuboidShape(1.5, 0.0, 14.5, 14.5, 16.0, 14.7)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.get()
+            box(14.0, 0.0, 14.0, 15.0, 16.0, 15.0),
+            box(1.0, 0.0, 14.0, 2.0, 16.0, 15.0),
+            box(1.0, 0.0, 1.0, 2.0, 16.0, 2.0),
+            box(14.0, 0.0, 1.0, 15.0, 16.0, 2.0),
+            box(14.5, 0.0, 1.5, 14.7, 16.0, 14.5),
+            box(1.5, 0.0, 1.5, 1.7, 16.0, 14.5),
+            box(1.5, 0.0, 1.5, 14.5, 16.0, 1.7),
+            box(1.5, 0.0, 14.5, 14.5, 16.0, 14.7)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.get()
 
-        fun findAllTanks(chunk: Chunk, blockState: BlockState, pos: BlockPos, scanned: MutableSet<BlockPos>, to: TankBlockEntity.CombinedTankStorage) {
-            if (blockState.isOf(IRBlockRegistry.TANK_BLOCK) && scanned.add(pos)) {
+        fun findAllTanks(chunk: ChunkAccess, blockState: BlockState, pos: BlockPos, scanned: MutableSet<BlockPos>, to: TankBlockEntity.CombinedTankStorage) {
+            if (blockState.`is`(IRBlockRegistry.TANK_BLOCK) && scanned.add(pos)) {
                 to.add((chunk.getBlockEntity(pos) as TankBlockEntity))
 
-                if (blockState[UP])
-                    findAllTanks(chunk, chunk.getBlockState(pos.up()), pos.up(), scanned, to)
-                if (blockState[DOWN])
-                    findAllTanks(chunk, chunk.getBlockState(pos.down()), pos.down(), scanned, to)
+                if (blockState.getValue(UP))
+                    findAllTanks(chunk, chunk.getBlockState(pos.above()), pos.above(), scanned, to)
+                if (blockState.getValue(DOWN))
+                    findAllTanks(chunk, chunk.getBlockState(pos.below()), pos.below(), scanned, to)
             }
         }
     }

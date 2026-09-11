@@ -17,13 +17,13 @@ import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.energyOf
 import me.steven.indrev.utils.hide
-import net.minecraft.block.Block
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.recipe.AbstractCookingRecipe
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.AbstractCookingRecipe
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.Formatting
+import net.minecraft.ChatFormatting
 import java.util.*
 import kotlin.collections.component1
 import kotlin.collections.component2
@@ -40,7 +40,7 @@ object REIPlugin : REIClientPlugin {
         fun registerCharged(vararg items: Item) {
             items.forEach { item ->
                 entryRegistry?.addEntriesAfter(EntryStacks.of(item),
-                    EntryStacks.of(ItemStack(item).also { it.orCreateNbt.putLong("energy", energyOf(it)!!.capacity) }))
+                    EntryStacks.of(ItemStack(item).also { it.orCreateTag.putLong("energy", energyOf(it)!!.capacity) }))
             }
         }
 
@@ -59,7 +59,7 @@ object REIPlugin : REIClientPlugin {
 
         entryRegistry?.addEntriesAfter(EntryStacks.of(IRItemRegistry.GAMER_AXE_ITEM),
             EntryStacks.of(ItemStack(IRItemRegistry.GAMER_AXE_ITEM).also {
-                val tag = it.orCreateNbt
+                val tag = it.orCreateTag
                 tag.putLong("energy", energyOf(it)!!.capacity)
                 tag.putBoolean("Active", true)
                 tag.putFloat("Progress", 1f)
@@ -153,11 +153,11 @@ object REIPlugin : REIClientPlugin {
                 machineRegistry.forEachBlock { tier, block ->
                     val entryStack = EntryStacks.of(block)
                     if (tier != Tier.CREATIVE && tier != Tier.MK1) {
-                        val info = DefaultInformationDisplay.createFromEntry(entryStack, translatable(block.translationKey))
+                        val info = DefaultInformationDisplay.createFromEntry(entryStack, translatable(block.descriptionId))
                         info.lines(translatable("indrev.category.rei.upgrading",
                             translatable("item.indrev.tier_upgrade_" + tier.toString()
-                                .lowercase(Locale.getDefault())).formatted(Formatting.DARK_GRAY),
-                            translatable(machineRegistry.block(machineRegistry.tiers[machineRegistry.tiers.indexOf(tier) - 1]).translationKey).formatted(Formatting.DARK_GRAY),
+                                .lowercase(Locale.getDefault())).withStyle(ChatFormatting.DARK_GRAY),
+                            translatable(machineRegistry.block(machineRegistry.tiers[machineRegistry.tiers.indexOf(tier) - 1]).descriptionId).withStyle(ChatFormatting.DARK_GRAY),
                             tier.toString()))
                         registry.add(info)
                     }

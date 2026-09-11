@@ -15,23 +15,27 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext
-import net.minecraft.block.BlockState
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.render.model.*
-import net.minecraft.client.render.model.json.ModelOverrideList
-import net.minecraft.client.render.model.json.ModelTransformation
-import net.minecraft.client.texture.MissingSprite
-import net.minecraft.client.texture.Sprite
-import net.minecraft.client.util.ModelIdentifier
-import net.minecraft.client.util.SpriteIdentifier
-import net.minecraft.item.ItemStack
-import net.minecraft.screen.PlayerScreenHandler
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.RotationAxis
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.BlockRenderView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.block.model.BakedQuad
+import net.minecraft.client.resources.model.BakedModel
+import net.minecraft.client.resources.model.ModelBaker
+import net.minecraft.client.resources.model.ModelState
+import net.minecraft.client.resources.model.UnbakedModel
+import net.minecraft.client.renderer.block.model.ItemOverrides
+import net.minecraft.client.renderer.block.model.ItemTransforms
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.client.resources.model.ModelResourceLocation
+import net.minecraft.client.resources.model.Material
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import com.mojang.math.Axis
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.BlockAndTintGetter
 import org.joml.Vector3f
 import java.util.Locale
 import java.util.function.Function
@@ -40,16 +44,16 @@ import java.util.function.Supplier
 
 open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricBakedModel {
 
-    var baseSpriteId = SpriteIdentifier(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE, identifier("block/${id.replace(Regex("_mk[0-4]"), "")}"))
+    var baseSpriteId = Material(InventoryMenu.BLOCK_ATLAS, identifier("block/${id.replace(Regex("_mk[0-4]"), "")}"))
 
-    var overlayIds: MutableList<SpriteIdentifier> = mutableListOf()
-    var workingOverlayIds: MutableList<SpriteIdentifier> = mutableListOf()
+    var overlayIds: MutableList<Material> = mutableListOf()
+    var workingOverlayIds: MutableList<Material> = mutableListOf()
 
-    var baseSprite: Sprite? = null
-    val overlays: Array<Sprite?> by lazy { arrayOfNulls(overlayIds.size) }
-    val workingOverlays: Array<Sprite?> by lazy { arrayOfNulls(workingOverlayIds.size) }
+    var baseSprite: TextureAtlasSprite? = null
+    val overlays: Array<TextureAtlasSprite?> by lazy { arrayOfNulls(overlayIds.size) }
+    val workingOverlays: Array<TextureAtlasSprite?> by lazy { arrayOfNulls(workingOverlayIds.size) }
 
-    val emissives = hashSetOf<Sprite>()
+    val emissives = hashSetOf<TextureAtlasSprite>()
 
     var defaultMesh: Mesh? = null
     var workingStateMesh: Mesh? = null
@@ -63,10 +67,10 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
     }
 
     override fun bake(
-        loader: Baker,
-        textureGetter: Function<SpriteIdentifier, Sprite>,
-        rotationContainer: ModelBakeSettings?,
-        modelId: Identifier?
+        loader: ModelBaker,
+        textureGetter: Function<Material, TextureAtlasSprite>,
+        rotationContainer: ModelState?,
+        modelId: ResourceLocation?
     ): BakedModel {
         baseSprite = textureGetter.apply(baseSpriteId)
         overlayIds.processSprites(overlays, textureGetter)
@@ -104,10 +108,10 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
         workingStateMesh = builder.build()
     }
 
-    private fun List<SpriteIdentifier>.processSprites(arr: Array<Sprite?>, textureGetter: Function<SpriteIdentifier, Sprite>) {
+    private fun List<Material>.processSprites(arr: Array<TextureAtlasSprite?>, textureGetter: Function<Material, TextureAtlasSprite>) {
         forEachIndexed { index, id ->
             val sprite = textureGetter.apply(id)
-            if (sprite.contents.id != MissingSprite.getMissingSpriteId()) {
+            if (sprite.contents().name() != MissingTextureAtlasSprite.getLocation()) {
                 arr[index] = sprite
                 if (isEmissive(sprite))
                     emissives.add(sprite)
@@ -116,10 +120,10 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
     }
 
     //don't judge me
-    fun isEmissive(sprite: Sprite?) = sprite?.contents?.id?.toString()?.contains("emissive") == true
+    fun isEmissive(sprite: TextureAtlasSprite?) = sprite?.contents()?.name()?.toString()?.contains("emissive") == true
 
-    override fun getModelDependencies(): MutableCollection<Identifier> = mutableListOf()
-    override fun setParents(modelLoader: Function<Identifier, UnbakedModel>?) {
+    override fun getDependencies(): MutableCollection<ResourceLocation> = mutableListOf()
+    override fun resolveParents(modelLoader: Function<ResourceLocation, UnbakedModel>?) {
 
     }
 
@@ -133,30 +137,30 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
             return list
         }*/
 
-    override fun getQuads(state: BlockState?, face: Direction?, random: Random?): MutableList<BakedQuad> =
+    override fun getQuads(state: BlockState?, face: Direction?, random: RandomSource?): MutableList<BakedQuad> =
         mutableListOf()
 
     override fun useAmbientOcclusion(): Boolean = true
 
-    override fun hasDepth(): Boolean = false
+    override fun isGui3d(): Boolean = false
 
-    override fun isSideLit(): Boolean = true
+    override fun usesBlockLight(): Boolean = true
 
-    override fun isBuiltin(): Boolean = false
+    override fun isCustomRenderer(): Boolean = false
 
-    override fun getParticleSprite(): Sprite? = baseSprite
+    override fun getParticleIcon(): TextureAtlasSprite? = baseSprite
 
-    override fun getTransformation(): ModelTransformation = TRANSFORM
+    override fun getTransforms(): ItemTransforms = TRANSFORM
 
-    override fun getOverrides(): ModelOverrideList = ModelOverrideList.EMPTY
+    override fun getOverrides(): ItemOverrides = ItemOverrides.EMPTY
 
     override fun isVanillaAdapter(): Boolean = false
 
     override fun emitBlockQuads(
-        blockView: BlockRenderView,
+        blockView: BlockAndTintGetter,
         state: BlockState,
         pos: BlockPos,
-        randomSupplier: Supplier<Random>,
+        randomSupplier: Supplier<RandomSource>,
         ctx: RenderContext
     ) {
         val block = state.block as? MachineBlock ?: return
@@ -168,13 +172,13 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
         ctx.popTransform()
     }
 
-    override fun emitItemQuads(stack: ItemStack?, randomSupplier: Supplier<Random>?, ctx: RenderContext) {
+    override fun emitItemQuads(stack: ItemStack?, randomSupplier: Supplier<RandomSource>?, ctx: RenderContext) {
         ctx.meshConsumer().accept(defaultMesh)
     }
 
     protected fun QuadEmitter.draw(
         side: Direction,
-        sprite: Sprite,
+        sprite: TextureAtlasSprite,
         color: Int = -1
     ) {
         square(side, 0f, 0f, 1f, 1f, 0f)
@@ -183,12 +187,12 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
         if (emissives.contains(sprite))
             material(MATERIAL)
         val uv =
-            if (sprite.contents.width == 16 && sprite.contents.height == 16) MachineTextureUV.FULL
+            if (sprite.contents().width() == 16 && sprite.contents().height() == 16) MachineTextureUV.FULL
             else MachineTextureUV.BY_DIRECTION[side]!!
-        sprite(0, 0, sprite.getFrameU(uv.u1.toDouble()), sprite.getFrameV(uv.v1.toDouble()))
-        sprite(1, 0, sprite.getFrameU(uv.u1.toDouble()), sprite.getFrameV(uv.v2.toDouble()))
-        sprite(2, 0, sprite.getFrameU(uv.u2.toDouble()), sprite.getFrameV(uv.v2.toDouble()))
-        sprite(3, 0, sprite.getFrameU(uv.u2.toDouble()), sprite.getFrameV(uv.v1.toDouble()))
+        sprite(0, 0, sprite.getU(uv.u1.toDouble()), sprite.getV(uv.v1.toDouble()))
+        sprite(1, 0, sprite.getU(uv.u1.toDouble()), sprite.getV(uv.v2.toDouble()))
+        sprite(2, 0, sprite.getU(uv.u2.toDouble()), sprite.getV(uv.v2.toDouble()))
+        sprite(3, 0, sprite.getU(uv.u2.toDouble()), sprite.getV(uv.v1.toDouble()))
         emit()
     }
 
@@ -197,7 +201,7 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
      * Source: https://github.com/Haven-King/Automotion
      */
     fun rotateQuads(direction: Direction): RenderContext.QuadTransform = RenderContext.QuadTransform { q ->
-        val rotate = RotationAxis.POSITIVE_Y.rotationDegrees(
+        val rotate = Axis.YP.rotationDegrees(
             when (direction) {
                 Direction.NORTH -> 0f
                 Direction.EAST -> 270f
@@ -250,10 +254,10 @@ open class MachineBakedModel(val id: String) : UnbakedModel, BakedModel, FabricB
                 .emissive(0, true)
                 ?.find()
         }
-        val TRANSFORM: ModelTransformation by lazy {
-            MinecraftClient.getInstance().bakedModelManager.getModel(
-                ModelIdentifier(Identifier("stone"), "")
-            ).transformation
+        val TRANSFORM: ItemTransforms by lazy {
+            Minecraft.getInstance().modelManager.getModel(
+                ModelResourceLocation(ResourceLocation("stone"), "")
+            ).transforms
         }
     }
 }

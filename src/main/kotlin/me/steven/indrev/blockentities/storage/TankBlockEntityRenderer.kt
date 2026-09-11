@@ -1,22 +1,22 @@
 package me.steven.indrev.blockentities.storage
 
 import me.steven.indrev.utils.drawFluidInTank
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import com.mojang.blaze3d.vertex.PoseStack
 
 class TankBlockEntityRenderer : BlockEntityRenderer<TankBlockEntity> {
     override fun render(
         entity: TankBlockEntity,
         tickDelta: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
         overlay: Int
     ) {
         val tank = entity.fluidComponent[0]
         if (!tank.isEmpty)
-            drawFluidInTank(entity.world!!, entity.pos, matrices, vertexConsumers, tank.resource, tank.amount / tank.capacity.toFloat())
+            drawFluidInTank(entity.level!!, entity.blockPos, matrices, vertexConsumers, tank.resource, tank.amount / tank.capacity.toFloat())
        /* val fluidComponent = entity.fluidComponent
         val volume = fluidComponent[0]
         if (volume.isEmpty) return

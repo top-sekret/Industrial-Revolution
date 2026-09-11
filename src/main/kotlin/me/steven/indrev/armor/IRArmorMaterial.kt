@@ -1,12 +1,12 @@
 package me.steven.indrev.armor
 
 import me.steven.indrev.registry.IRItemRegistry
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.item.ArmorItem
-import net.minecraft.item.ArmorMaterial
-import net.minecraft.recipe.Ingredient
-import net.minecraft.sound.SoundEvent
-import net.minecraft.sound.SoundEvents
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.ArmorMaterial
+import net.minecraft.world.item.crafting.Ingredient
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.sounds.SoundEvents
 
 enum class IRArmorMaterial(
     private val armorName: String,
@@ -20,47 +20,47 @@ enum class IRArmorMaterial(
 
     MODULAR(
         "modular", 0, intArrayOf(1, 3, 2, 1), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_IRON, 1.0F, 1.0F, { null }
+        SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 1.0F, { null }
     ),
     STEEL_ELYTRA(
         "reinforced_elytra", 30, intArrayOf(1, 1, 1, 1), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_IRON, 1.0F, 0F, { Ingredient.ofItems(IRItemRegistry.STEEL_PLATE()) }
+        SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 0F, { Ingredient.of(IRItemRegistry.STEEL_PLATE()) }
     ),
     JETPACK(
         "jetpack", 30, intArrayOf(1, 1, 1, 1), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_IRON, 1.0F, 0F, { null }
+        SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 0F, { null }
     ),
     STEEL(
         "steel", 30, intArrayOf(2, 6, 7, 2), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_IRON, 1.0F, 0F, { Ingredient.ofItems(IRItemRegistry.STEEL_INGOT()) }
+        SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 0F, { Ingredient.of(IRItemRegistry.STEEL_INGOT()) }
     ),
     COPPER(
         "copper", 14, intArrayOf(2, 4, 5, 2), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.ofItems(IRItemRegistry.COPPER_INGOT()) }
+        SoundEvents.ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.of(IRItemRegistry.COPPER_INGOT()) }
     ),
     TIN(
         "tin", 10, intArrayOf(1, 4, 5, 2), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.ofItems(IRItemRegistry.TIN_INGOT()) }
+        SoundEvents.ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.of(IRItemRegistry.TIN_INGOT()) }
     ),
     BRONZE(
         "bronze", 15, intArrayOf(2, 5, 6, 2), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.ofItems(IRItemRegistry.BRONZE_INGOT()) }
+        SoundEvents.ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.of(IRItemRegistry.BRONZE_INGOT()) }
     ),
     LEAD(
         "lead", 20, intArrayOf(2, 4, 4, 1), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.ofItems(IRItemRegistry.LEAD_INGOT()) }
+        SoundEvents.ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.of(IRItemRegistry.LEAD_INGOT()) }
     ),
     SILVER(
         "silver", 30, intArrayOf(1, 4, 4, 1), 15,
-        SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.ofItems(IRItemRegistry.SILVER_INGOT()) }
+        SoundEvents.ARMOR_EQUIP_GENERIC, 0.0F, 0.0F, { Ingredient.of(IRItemRegistry.SILVER_INGOT()) }
     );
 
     override fun getName(): String = armorName
     override fun getEquipSound(): SoundEvent = equipSound
     override fun getRepairIngredient(): Ingredient? = repairIngredient()
-    override fun getEnchantability(): Int = enchantability
-    override fun getProtection(type: ArmorItem.Type): Int = this.armorValues[type.equipmentSlot.entitySlotId]
-    override fun getDurability(type: ArmorItem.Type): Int      = BASE_DURABILITY[type.equipmentSlot.entitySlotId] * durabilityMultiplier
+    override fun getEnchantmentValue(): Int = enchantability
+    override fun getDefenseForType(type: ArmorItem.Type): Int = this.armorValues[type.slot.index]
+    override fun getDurabilityForType(type: ArmorItem.Type): Int      = BASE_DURABILITY[type.slot.index] * durabilityMultiplier
     override fun getKnockbackResistance(): Float = knockbackResistance
     override fun getToughness(): Float = toughness
 

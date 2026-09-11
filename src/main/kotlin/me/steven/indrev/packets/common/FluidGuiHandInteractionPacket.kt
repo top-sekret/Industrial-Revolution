@@ -17,13 +17,13 @@ object FluidGuiHandInteractionPacket  {
      fun register() {
         ServerPlayNetworking.registerGlobalReceiver(FLUID_CLICK_PACKET) { server, player, _, buf, _ ->
             val tank = buf.readInt()
-            val world = player.world
-            val screenHandler = player.currentScreenHandler as? IRGuiScreenHandler ?: return@registerGlobalReceiver
+            val world = player.level()
+            val screenHandler = player.containerMenu as? IRGuiScreenHandler ?: return@registerGlobalReceiver
             server.execute {
-                screenHandler.ctx.run { _, pos ->
+                screenHandler.ctx.execute { _, pos ->
                     if (world.isLoaded(pos)) {
-                        val blockEntity = world.getBlockEntity(pos) as? MachineBlockEntity<*> ?: return@run
-                        val fluidComponent = blockEntity.fluidComponent ?: return@run
+                        val blockEntity = world.getBlockEntity(pos) as? MachineBlockEntity<*> ?: return@execute
+                        val fluidComponent = blockEntity.fluidComponent ?: return@execute
                         val handStorage = ContainerItemContext.ofPlayerCursor(player, screenHandler).find(FluidStorage.ITEM)
                         val res = StorageUtil.move(handStorage, fluidComponent[tank], { true }, Long.MAX_VALUE, null)
                         if (res == 0L)

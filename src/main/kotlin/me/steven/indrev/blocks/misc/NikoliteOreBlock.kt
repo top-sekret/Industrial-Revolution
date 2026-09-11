@@ -1,25 +1,25 @@
 package me.steven.indrev.blocks.misc
 
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.enchantment.EnchantmentHelper
-import net.minecraft.enchantment.Enchantments
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.enchantment.EnchantmentHelper
+import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
 
-class NikoliteOreBlock(settings: Settings) : Block(settings) {
-    override fun onStacksDropped(
+class NikoliteOreBlock(settings: Properties) : Block(settings) {
+    override fun spawnAfterBreak(
         state: BlockState?,
-        world: ServerWorld,
+        world: ServerLevel,
         pos: BlockPos?,
         tool: ItemStack?,
         dropExperience: Boolean
     ) {
-        super.onStacksDropped(state, world, pos, tool, dropExperience)
-        if (dropExperience && EnchantmentHelper.getLevel(Enchantments.SILK_TOUCH, tool) == 0) {
+        super.spawnAfterBreak(state, world, pos, tool, dropExperience)
+        if (dropExperience && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, tool) == 0) {
             val i = 1 + world.random.nextInt(5)
-            dropExperience(world, pos, i)
+            popExperience(world, pos, i)
         }
     }
 }

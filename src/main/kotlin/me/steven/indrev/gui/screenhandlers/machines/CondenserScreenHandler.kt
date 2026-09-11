@@ -7,14 +7,14 @@ import me.steven.indrev.gui.screenhandlers.CONDENSER_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.widgets.machines.fluidTank
 import me.steven.indrev.gui.widgets.machines.processBar
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
-class CondenserScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class CondenserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         CONDENSER_HANDLER,
         syncId,
@@ -40,7 +40,7 @@ class CondenserScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx:
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("condenser")

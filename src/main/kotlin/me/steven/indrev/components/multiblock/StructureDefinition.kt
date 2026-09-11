@@ -1,11 +1,11 @@
 package me.steven.indrev.components.multiblock
 
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
-import net.minecraft.block.BlockState
-import net.minecraft.util.BlockRotation
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
-import net.minecraft.world.chunk.Chunk
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.Rotation
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.chunk.ChunkAccess
 
 interface StructureDefinition {
     val identifier: String

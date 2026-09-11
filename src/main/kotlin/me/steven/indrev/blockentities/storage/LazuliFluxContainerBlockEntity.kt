@@ -10,10 +10,10 @@ import me.steven.indrev.config.LFCConfig
 import me.steven.indrev.inventories.inventory
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.energyOf
-import net.minecraft.block.BlockState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import team.reborn.energy.api.EnergyStorageUtil
 import kotlin.math.floor
 
@@ -38,7 +38,7 @@ class LazuliFluxContainerBlockEntity(tier: Tier, pos: BlockPos, state: BlockStat
     private var clientLastRenderWidth = 0f
 
     override fun machineTick() {
-        if (world?.isClient == true) return
+        if (level?.isClientSide == true) return
         val inventory = inventoryComponent?.inventory ?: return
         val itemIo = energyOf(inventory, 0)
         if (itemIo != null)
@@ -62,29 +62,29 @@ class LazuliFluxContainerBlockEntity(tier: Tier, pos: BlockPos, state: BlockStat
     }
 
     override fun applyDefault(state: BlockState, type: ConfigurationType, configuration: MutableMap<Direction, TransferMode>) {
-        val facing = state[FacingMachineBlock.FACING]
+        val facing = state.getValue(FacingMachineBlock.FACING)
         Direction.values().forEach { dir ->
             if (dir == facing && tier != Tier.CREATIVE) configuration[dir] = TransferMode.INPUT
             else configuration[dir] = TransferMode.OUTPUT
         }
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         transferConfig.writeNbt(tag)
         super.toTag(tag)
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         super.fromTag(tag)
         transferConfig.readNbt(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         tag.putLong("energy", energy)
         transferConfig.writeNbt(tag)
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         transferConfig.readNbt(tag)
         energy = tag.getLong("energy")
     }

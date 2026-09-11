@@ -7,14 +7,14 @@ import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.screenhandlers.SOLID_INFUSER_HANDLER
 import me.steven.indrev.gui.widgets.machines.WCustomBar
 import me.steven.indrev.gui.widgets.machines.processBar
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
-class SolidInfuserScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class SolidInfuserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         SOLID_INFUSER_HANDLER,
         syncId,
@@ -42,7 +42,7 @@ class SolidInfuserScreenHandler(syncId: Int, playerInventory: PlayerInventory, c
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("infuser")

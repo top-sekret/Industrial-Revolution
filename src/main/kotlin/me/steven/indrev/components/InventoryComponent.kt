@@ -4,13 +4,13 @@ import me.steven.indrev.api.sideconfigs.ConfigurationType
 import me.steven.indrev.api.sideconfigs.SideConfiguration
 import me.steven.indrev.blockentities.MachineBlockEntity
 import me.steven.indrev.inventories.IRInventory
-import net.minecraft.inventory.Inventory
-import net.minecraft.inventory.InventoryChangedListener
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtList
+import net.minecraft.world.Container
+import net.minecraft.world.ContainerListener
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.ListTag
 
-class InventoryComponent(val syncable: MachineBlockEntity<*>, supplier: InventoryComponent.() -> IRInventory) : InventoryChangedListener {
+class InventoryComponent(val syncable: MachineBlockEntity<*>, supplier: InventoryComponent.() -> IRInventory) : ContainerListener {
     val inventory: IRInventory = supplier()
 
     init {
@@ -20,26 +20,26 @@ class InventoryComponent(val syncable: MachineBlockEntity<*>, supplier: Inventor
 
     val itemConfig: SideConfiguration = SideConfiguration(ConfigurationType.ITEM)
 
-    override fun onInventoryChanged(sender: Inventory?) {
+    override fun containerChanged(sender: Container?) {
         syncable.markForUpdate()
     }
 
-    fun readNbt(tag: NbtCompound?) {
-        val tagList = tag?.get("Inventory") as NbtList? ?: NbtList()
+    fun readNbt(tag: CompoundTag?) {
+        val tagList = tag?.get("Inventory") as ListTag? ?: ListTag()
         tagList.indices.forEach { i ->
             val stackTag = tagList.getCompound(i)
             val slot = stackTag.getInt("Slot")
-            inventory.setStack(slot, ItemStack.fromNbt(stackTag))
+            inventory.setItem(slot, ItemStack.of(stackTag))
         }
         itemConfig.readNbt(tag)
     }
 
-    fun writeNbt(tag: NbtCompound): NbtCompound {
-        val tagList = NbtList()
-        for (i in 0 until inventory.size()) {
-            val stackTag = NbtCompound()
+    fun writeNbt(tag: CompoundTag): CompoundTag {
+        val tagList = ListTag()
+        for (i in 0 until inventory.getContainerSize()) {
+            val stackTag = CompoundTag()
             stackTag.putInt("Slot", i)
-            tagList.add(inventory.getStack(i).writeNbt(stackTag))
+            tagList.add(inventory.getItem(i).save(stackTag))
         }
         tag.put("Inventory", tagList)
         itemConfig.writeNbt(tag)

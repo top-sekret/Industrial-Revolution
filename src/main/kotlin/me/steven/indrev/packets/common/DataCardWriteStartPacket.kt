@@ -12,7 +12,7 @@ object DataCardWriteStartPacket {
         ServerPlayNetworking.registerGlobalReceiver(START_PACKET) { server, player, _, buf, _ ->
             val pos = buf.readBlockPos()
             server.execute {
-                val blockEntity = player.world.getBlockEntity(pos) as? DataCardWriterBlockEntity ?: return@execute
+                val blockEntity = player.level().getBlockEntity(pos) as? DataCardWriterBlockEntity ?: return@execute
                 blockEntity.start()
             }
         }

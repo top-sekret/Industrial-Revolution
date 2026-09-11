@@ -1,16 +1,16 @@
 package me.steven.indrev.blockentities.crafters
 
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import com.mojang.blaze3d.vertex.PoseStack
 
 class CondenserBlockEntityRenderer : BlockEntityRenderer<CondenserBlockEntity> {
 
     override fun render(
         entity: CondenserBlockEntity?,
         tickDelta: Float,
-        matrices: MatrixStack?,
-        vertexConsumers: VertexConsumerProvider?,
+        matrices: PoseStack?,
+        vertexConsumers: MultiBufferSource?,
         light: Int,
         overlay: Int
     ) {

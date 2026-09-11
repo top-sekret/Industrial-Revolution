@@ -9,10 +9,10 @@ import me.steven.indrev.config.IRConfig
 import me.steven.indrev.inventories.inventory
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.BlockPos
 
 class DataCardWriterBlockEntity (tier: Tier, pos: BlockPos, state: BlockState)
     : MachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.DATA_CARD_WRITER_REGISTRY, pos, state) {
@@ -47,14 +47,14 @@ class DataCardWriterBlockEntity (tier: Tier, pos: BlockPos, state: BlockState)
 
     fun start() {
         val inventory = inventoryComponent!!.inventory
-        val cardStack = inventory.getStack(0)
+        val cardStack = inventory.getItem(0)
         val oldData = OreDataCards.readNbt(cardStack)
 
         ORES_SLOTS.forEach { slot ->
-            val stack = inventory.getStack(slot)
+            val stack = inventory.getItem(slot)
             if (!stack.isEmpty && stack.count == 64) {
                 toWrite.add(stack)
-                inventory.setStack(slot, ItemStack.EMPTY)
+                inventory.setItem(slot, ItemStack.EMPTY)
             }
         }
 
@@ -63,26 +63,26 @@ class DataCardWriterBlockEntity (tier: Tier, pos: BlockPos, state: BlockState)
         }
 
         MODIFIERS_SLOTS.forEach { slot ->
-            val stack = inventory.getStack(slot)
+            val stack = inventory.getItem(slot)
             val modifier = OreDataCards.Modifier.byItem(stack.item)
             var level = (modifiersToAdd[modifier] ?: 0) + (oldData?.modifiersUsed?.get(modifier) ?: 0)
             when (modifier) {
                 OreDataCards.Modifier.RICHNESS -> {
                     while (stack.count >= 16 && level < 40) {
-                        stack.decrement(16)
+                        stack.shrink(16)
                         level++
                     }
                 }
                 OreDataCards.Modifier.SPEED, OreDataCards.Modifier.SIZE -> {
                     while (stack.count >= 64) {
-                        stack.decrement(64)
+                        stack.shrink(64)
                         level++
                     }
                 }
                 OreDataCards.Modifier.RNG -> {
                     if (level == 0) {
-                        stack.decrement(1)
-                        val r = world!!.random.nextDouble()
+                        stack.shrink(1)
+                        val r = this.level!!.random.nextDouble()
                         if (r > 0.95 && r <= 0.98) {
                             level = -1
                         } else if (r > 0.98) {
@@ -101,7 +101,7 @@ class DataCardWriterBlockEntity (tier: Tier, pos: BlockPos, state: BlockState)
 
     private fun finish() {
         val inventory = inventoryComponent!!.inventory
-        val cardStack = inventory.getStack(0)
+        val cardStack = inventory.getItem(0)
         val oldData = OreDataCards.readNbt(cardStack)
 
         val oreTypes = toWrite.map { it.item }.distinct().count()

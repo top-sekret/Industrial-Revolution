@@ -1,5 +1,5 @@
 package me.steven.indrev.datagen.utils
 
-import net.minecraft.util.Identifier
+import net.minecraft.resources.ResourceLocation
 
-class SpriteColorHolder(val id: Identifier, val color: Int)
+class SpriteColorHolder(val id: ResourceLocation, val color: Int)

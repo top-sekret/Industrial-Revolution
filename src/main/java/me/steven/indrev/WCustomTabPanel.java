@@ -26,6 +26,7 @@ SOFTWARE.
 
 package me.steven.indrev;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.cottonmc.cotton.gui.client.BackgroundPainter;
 import io.github.cottonmc.cotton.gui.client.LibGui;
 import io.github.cottonmc.cotton.gui.client.ScreenDrawing;
@@ -36,14 +37,13 @@ import io.github.cottonmc.cotton.gui.widget.data.InputResult;
 import io.github.cottonmc.cotton.gui.widget.icon.Icon;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -78,8 +78,8 @@ public class WCustomTabPanel extends WPanel {
     public WPanel setBackgroundPainter(BackgroundPainter painter) {
         return super.setBackgroundPainter(
                 BackgroundPainter.createLightDarkVariants(
-                        BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/panel_light.png")).setPadding(0).setTopPadding(-25),
-                        BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/panel_dark.png")).setPadding(8).setTopPadding(-25)
+                        BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/panel_light.png")).setPadding(0).setTopPadding(-25),
+                        BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/panel_dark.png")).setPadding(8).setTopPadding(-25)
                 ));
     }
 
@@ -133,7 +133,7 @@ public class WCustomTabPanel extends WPanel {
      * The data of a tab.
      */
     public static class Tab {
-        private final Text title;
+        private final Component title;
         private final Icon icon;
         private final WWidget widget;
         private final Consumer<TooltipBuilder> tooltip;
@@ -148,7 +148,7 @@ public class WCustomTabPanel extends WPanel {
          * @throws IllegalArgumentException if both the title and the icon are null
          * @throws NullPointerException     if either the widget or the tooltip is null
          */
-        public Tab(Text title, Icon icon, WWidget widget, Consumer<TooltipBuilder> tooltip) {
+        public Tab(Component title, Icon icon, WWidget widget, Consumer<TooltipBuilder> tooltip) {
             if (title == null && icon == null) {
                 throw new IllegalArgumentException("A tab must have a title or an icon");
             }
@@ -164,7 +164,7 @@ public class WCustomTabPanel extends WPanel {
          *
          * @return the title, or null if there's no title
          */
-        public Text getTitle() {
+        public Component getTitle() {
             return title;
         }
 
@@ -201,11 +201,11 @@ public class WCustomTabPanel extends WPanel {
          */
         public static final class Builder {
             @Nullable
-            private Text title;
+            private Component title;
             @Nullable
             private Icon icon;
             private final WWidget widget;
-            private final List<Text> tooltip = new ArrayList<>();
+            private final List<Component> tooltip = new ArrayList<>();
 
             /**
              * Constructs a new tab data builder.
@@ -224,7 +224,7 @@ public class WCustomTabPanel extends WPanel {
              * @return this builder
              * @throws NullPointerException if the title is null
              */
-            public Builder title(Text title) {
+            public Builder title(Component title) {
                 this.title = Objects.requireNonNull(title, "title");
                 return this;
             }
@@ -248,7 +248,7 @@ public class WCustomTabPanel extends WPanel {
              * @return this builder
              * @throws NullPointerException if the line array is null
              */
-            public Builder tooltip(Text... lines) {
+            public Builder tooltip(Component... lines) {
                 Objects.requireNonNull(lines, "lines");
                 Collections.addAll(tooltip, lines);
 
@@ -262,7 +262,7 @@ public class WCustomTabPanel extends WPanel {
              * @return this builder
              * @throws NullPointerException if the line collection is null
              */
-            public Builder tooltip(Collection<? extends Text> lines) {
+            public Builder tooltip(Collection<? extends Component> lines) {
                 Objects.requireNonNull(lines, "lines");
                 tooltip.addAll(lines);
                 return this;
@@ -282,7 +282,7 @@ public class WCustomTabPanel extends WPanel {
                         @Environment(EnvType.CLIENT)
                         @Override
                         public void accept(TooltipBuilder builder) {
-                            builder.add(WCustomTabPanel.Tab.Builder.this.tooltip.toArray(new Text[0]));
+                            builder.add(WCustomTabPanel.Tab.Builder.this.tooltip.toArray(new Component[0]));
                         }
                     };
                 }
@@ -310,7 +310,7 @@ public class WCustomTabPanel extends WPanel {
         public InputResult onClick(int x, int y, int button) {
             super.onClick(x, y, button);
 
-            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 
             for (WTab tab : tabWidgets) {
                 tab.selected = (tab == this);
@@ -334,14 +334,14 @@ public class WCustomTabPanel extends WPanel {
 
         @Environment(EnvType.CLIENT)
         @Override
-        public void paint(DrawContext ctx, int x, int y, int mouseX, int mouseY) {
-            MatrixStack matrices = ctx.getMatrices();
-            TextRenderer renderer = MinecraftClient.getInstance().textRenderer;
-            Text title = data.getTitle();
+        public void paint(GuiGraphics ctx, int x, int y, int mouseX, int mouseY) {
+            PoseStack matrices = ctx.pose();
+            Font renderer = Minecraft.getInstance().font;
+            Component title = data.getTitle();
             Icon icon = data.getIcon();
 
             if (title != null) {
-                int width = TAB_WIDTH + renderer.getWidth(title);
+                int width = TAB_WIDTH + renderer.width(title);
                 if (icon == null) width = Math.max(TAB_WIDTH, width - ICON_SIZE);
 
                 if (this.width != width) {
@@ -359,7 +359,7 @@ public class WCustomTabPanel extends WPanel {
 
             if (title != null) {
                 int titleX = (icon != null) ? iconX + ICON_SIZE + 1 : 0;
-                int titleY = (height - TAB_PADDING - renderer.fontHeight) / 2 + 1;
+                int titleY = (height - TAB_PADDING - renderer.lineHeight) / 2 + 1;
                 int width = (icon != null) ? this.width - iconX - ICON_SIZE : this.width;
                 HorizontalAlignment align = (icon != null) ? HorizontalAlignment.LEFT : HorizontalAlignment.CENTER;
 
@@ -370,7 +370,7 @@ public class WCustomTabPanel extends WPanel {
                     color = selected ? WLabel.DEFAULT_TEXT_COLOR : 0xEEEEEE;
                 }
 
-                ScreenDrawing.drawString(ctx, title.asOrderedText(), align, x + titleX, y + titleY, width, color);
+                ScreenDrawing.drawString(ctx, title.getVisualOrderText(), align, x + titleX, y + titleY, width, color);
             }
 
             if (icon != null) {
@@ -390,17 +390,17 @@ public class WCustomTabPanel extends WPanel {
     @Environment(EnvType.CLIENT)
     final static class Painters {
         static final BackgroundPainter SELECTED_TAB = BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(new Identifier("indrev", "textures/gui/selected_light.png")).setTopPadding(2),
-                BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/selected_dark.png")).setTopPadding(2)
+                BackgroundPainter.createNinePatch(new ResourceLocation("indrev", "textures/gui/selected_light.png")).setTopPadding(2),
+                BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/selected_dark.png")).setTopPadding(2)
         );
 
         static final BackgroundPainter UNSELECTED_TAB = BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(new Identifier("indrev", "textures/gui/unselected_light.png")),
-                BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/unselected_dark.png"))
+                BackgroundPainter.createNinePatch(new ResourceLocation("indrev", "textures/gui/unselected_light.png")),
+                BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/unselected_dark.png"))
         );
 
-        static final BackgroundPainter SELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/focus.png")).setTopPadding(2);
-        static final BackgroundPainter UNSELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/focus.png"));
+        static final BackgroundPainter SELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/focus.png")).setTopPadding(2);
+        static final BackgroundPainter UNSELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/focus.png"));
     }
 }
 

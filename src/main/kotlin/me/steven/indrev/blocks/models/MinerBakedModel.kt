@@ -5,31 +5,31 @@ import me.steven.indrev.blockentities.miningrig.MiningRigBlockEntity
 import me.steven.indrev.blocks.machine.MachineBlock
 import me.steven.indrev.utils.blockSpriteId
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext
-import net.minecraft.block.BlockState
-import net.minecraft.client.render.model.BakedModel
-import net.minecraft.client.render.model.Baker
-import net.minecraft.client.render.model.ModelBakeSettings
-import net.minecraft.client.render.model.ModelLoader
-import net.minecraft.client.render.model.UnbakedModel
-import net.minecraft.client.texture.Sprite
-import net.minecraft.client.util.SpriteIdentifier
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.BlockRenderView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.resources.model.BakedModel
+import net.minecraft.client.resources.model.ModelBaker
+import net.minecraft.client.resources.model.ModelState
+import net.minecraft.client.resources.model.ModelBakery
+import net.minecraft.client.resources.model.UnbakedModel
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.client.resources.model.Material
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.BlockAndTintGetter
 import java.util.function.Function
 import java.util.function.Supplier
 
 class MinerBakedModel(id: String) : MachineBakedModel(id) {
 
     private val screenSpriteId = blockSpriteId("block/mining_rig_screen_emissive")
-    var screenSprite: Sprite? = null
+    var screenSprite: TextureAtlasSprite? = null
 
     override fun bake(
-        loader: Baker,
-        textureGetter: Function<SpriteIdentifier, Sprite>,
-        rotationContainer: ModelBakeSettings?,
-        modelId: Identifier?
+        loader: ModelBaker,
+        textureGetter: Function<Material, TextureAtlasSprite>,
+        rotationContainer: ModelState?,
+        modelId: ResourceLocation?
     ): BakedModel {
         screenSprite = textureGetter.apply(screenSpriteId)
         emissives.add(screenSprite!!)
@@ -46,10 +46,10 @@ class MinerBakedModel(id: String) : MachineBakedModel(id) {
     }*/
 
     override fun emitBlockQuads(
-        blockView: BlockRenderView,
+        blockView: BlockAndTintGetter,
         state: BlockState,
         pos: BlockPos,
-        randomSupplier: Supplier<Random>,
+        randomSupplier: Supplier<RandomSource>,
         ctx: RenderContext
     ) {
         super.emitBlockQuads(blockView, state, pos, randomSupplier, ctx)

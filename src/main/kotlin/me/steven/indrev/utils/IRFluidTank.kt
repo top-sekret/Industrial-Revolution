@@ -12,9 +12,9 @@ import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.network.PacketByteBuf
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.FriendlyByteBuf
 
 class IRFluidTank(val index: Int, val component: () -> FluidComponent) : SingleVariantStorage<FluidVariant>(), SyncableObject by DefaultSyncableObject() {
 
@@ -25,8 +25,8 @@ class IRFluidTank(val index: Int, val component: () -> FluidComponent) : SingleV
 
     override fun getBlankVariant(): FluidVariant = FluidVariant.blank()
 
-    fun toTag(): NbtCompound {
-        val nbt = NbtCompound()
+    fun toTag(): CompoundTag {
+        val nbt = CompoundTag()
         nbt.put("variant", variant.toNbt())
         nbt.putLong("amt", amount)
         return nbt
@@ -37,7 +37,7 @@ class IRFluidTank(val index: Int, val component: () -> FluidComponent) : SingleV
             FluidKeys.get(variant.fluid).withAmount(FluidAmount.BUCKET).render(faces, vcp, matrices)
     }*/
 
-    fun renderGuiRect(matrices: MatrixStack, x: Int, y: Int, width: Int, height: Int) {
+    fun renderGuiRect(matrices: PoseStack, x: Int, y: Int, width: Int, height: Int) {
         if (!variant.isBlank) {
             //FluidKeys.get(variant.fluid).withAmount(FluidAmount.BUCKET).renderGuiRect(x0, y0, x1, y1)
             renderInGui(matrices, resource, amount, capacity, x, y, width, height)
@@ -84,18 +84,18 @@ class IRFluidTank(val index: Int, val component: () -> FluidComponent) : SingleV
         }
     }
 
-    override fun toPacket(buf: PacketByteBuf) {
+    override fun toPacket(buf: FriendlyByteBuf) {
         resource.toPacket(buf)
         buf.writeLong(amount)
     }
 
     @Environment(EnvType.CLIENT)
-    override fun fromPacket(buf: PacketByteBuf) {
+    override fun fromPacket(buf: FriendlyByteBuf) {
         this.variant = FluidVariant.fromPacket(buf)
         this.amount = buf.readLong()
     }
 
-    fun fromTag(nbt: NbtCompound) {
+    fun fromTag(nbt: CompoundTag) {
         this.variant = FluidVariant.fromNbt(nbt.getCompound("variant"))
         this.amount = nbt.getLong("amt")
     }

@@ -3,44 +3,44 @@ package me.steven.indrev.gui.screenhandlers.pipes
 import me.steven.indrev.networks.Network
 import me.steven.indrev.networks.item.ItemNetworkState
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.screen.ScreenHandler
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.server.world.ServerWorld
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.inventory.AbstractContainerMenu
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.ServerLevel
 import me.steven.indrev.utils.literal
-import net.minecraft.text.Text
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.network.chat.Component
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 class PipeFilterScreenFactory(
-    private val handlerFactory: (Int, PlayerInventory) -> ScreenHandler,
+    private val handlerFactory: (Int, Inventory) -> AbstractContainerMenu,
     private val pos: BlockPos,
     private val dir: Direction
 ) : ExtendedScreenHandlerFactory {
-    override fun createMenu(syncId: Int, inv: PlayerInventory?, player: PlayerEntity?): ScreenHandler {
+    override fun createMenu(syncId: Int, inv: Inventory?, player: Player?): AbstractContainerMenu {
         return handlerFactory(syncId, inv!!)
     }
 
-    override fun writeScreenOpeningData(player: ServerPlayerEntity, buf: PacketByteBuf) {
-        (Network.Type.ITEM.getNetworkState(player.world as ServerWorld) as? ItemNetworkState)?.let { state ->
+    override fun writeScreenOpeningData(player: ServerPlayer, buf: FriendlyByteBuf) {
+        (Network.Type.ITEM.getNetworkState(player.level() as ServerLevel) as? ItemNetworkState)?.let { state ->
             val data = state.getEndpointData(pos, dir, false)
             val filterData = state.getFilterData(pos, dir, true)
-            buf.writeEnumConstant(dir)
+            buf.writeEnum(dir)
             buf.writeBlockPos(pos)
-            filterData.filter.forEach { buf.writeItemStack(it) }
+            filterData.filter.forEach { buf.writeItem(it) }
             buf.writeBoolean(filterData.whitelist)
             buf.writeBoolean(filterData.matchDurability)
             buf.writeBoolean(filterData.matchTag)
             buf.writeBoolean(data != null)
             if (data != null) {
-                buf.writeEnumConstant(data.type)
-                buf.writeEnumConstant(data.mode)
+                buf.writeEnum(data.type)
+                buf.writeEnum(data.mode)
             }
         }
     }
 
-    override fun getDisplayName(): Text = literal("Item Filter")
+    override fun getDisplayName(): Component = literal("Item Filter")
 
 }

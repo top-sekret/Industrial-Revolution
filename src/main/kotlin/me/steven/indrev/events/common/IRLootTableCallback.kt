@@ -3,21 +3,21 @@ package me.steven.indrev.events.common
 import me.steven.indrev.registry.IRItemRegistry
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents
 import net.fabricmc.fabric.api.loot.v2.LootTableSource
-import net.minecraft.loot.LootManager
-import net.minecraft.loot.LootPool
-import net.minecraft.loot.LootTable
-import net.minecraft.loot.condition.RandomChanceLootCondition
-import net.minecraft.loot.entry.ItemEntry
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider
-import net.minecraft.resource.ResourceManager
-import net.minecraft.util.Identifier
+import net.minecraft.world.level.storage.loot.LootDataManager
+import net.minecraft.world.level.storage.loot.LootPool
+import net.minecraft.world.level.storage.loot.LootTable
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition
+import net.minecraft.world.level.storage.loot.entries.LootItem
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue
+import net.minecraft.server.packs.resources.ResourceManager
+import net.minecraft.resources.ResourceLocation
 
 object IRLootTableCallback : LootTableEvents.Modify {
 
     override fun modifyLootTable(
         resourceManager: ResourceManager,
-        lootManager: LootManager?,
-        id: Identifier?,
+        lootManager: LootDataManager?,
+        id: ResourceLocation?,
         tableBuilder: LootTable.Builder,
         source: LootTableSource?
     ) {
@@ -28,18 +28,18 @@ object IRLootTableCallback : LootTableEvents.Modify {
             endCityTreasure -> 0.6f
             else -> return
         }
-        val builder = LootPool.builder()
-        builder.rolls(ConstantLootNumberProvider.create(1f))
-        colorModules.forEach { builder.with(ItemEntry.builder(it)) }
-        builder.conditionally(RandomChanceLootCondition.builder(chance))
+        val builder = LootPool.lootPool()
+        builder.setRolls(ConstantValue.exactly(1f))
+        colorModules.forEach { builder.add(LootItem.lootTableItem(it)) }
+        builder.`when`(LootItemRandomChanceCondition.randomChance(chance))
         tableBuilder.pool(builder.build())
     }
 
-    private val abandonedMineshaft = Identifier("chests/abandoned_mineshaft")
-    private val buriedTreasure = Identifier("chests/buried_treasure")
-    private val simpleDungeon = Identifier("chests/simple_dungeon")
-    private val woodlandMansion = Identifier("chests/woodland_mansion")
-    private val endCityTreasure = Identifier("chests/end_city_treasure")
+    private val abandonedMineshaft = ResourceLocation("chests/abandoned_mineshaft")
+    private val buriedTreasure = ResourceLocation("chests/buried_treasure")
+    private val simpleDungeon = ResourceLocation("chests/simple_dungeon")
+    private val woodlandMansion = ResourceLocation("chests/woodland_mansion")
+    private val endCityTreasure = ResourceLocation("chests/end_city_treasure")
     private val colorModules = arrayOf(
         IRItemRegistry.PINK_MODULE_ITEM,
         IRItemRegistry.RED_MODULE_ITEM,

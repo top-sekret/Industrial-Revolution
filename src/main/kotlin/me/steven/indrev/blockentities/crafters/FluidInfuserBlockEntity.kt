@@ -11,9 +11,9 @@ import me.steven.indrev.recipes.machines.FluidInfuserRecipe
 import me.steven.indrev.recipes.machines.IRRecipeType
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.bucket
-import net.minecraft.block.BlockState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
 
 class FluidInfuserBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     : CraftingMachineBlockEntity<FluidInfuserRecipe>(tier, MachineRegistry.FLUID_INFUSER_REGISTRY, pos, state) {
@@ -37,11 +37,11 @@ class FluidInfuserBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     override val type: IRRecipeType<FluidInfuserRecipe> = FluidInfuserRecipe.TYPE
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         fluidComponent!!.fromTag(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         fluidComponent!!.toTag(tag)
     }
 

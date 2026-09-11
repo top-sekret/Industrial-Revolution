@@ -2,16 +2,16 @@ package me.steven.indrev.api
 
 import me.steven.indrev.config.IRConfig
 import me.steven.indrev.registry.IRItemRegistry
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtList
-import net.minecraft.registry.Registries
-import net.minecraft.registry.RegistryKeys
-import net.minecraft.registry.tag.TagKey
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.random.Random
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.ListTag
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.registries.Registries
+import net.minecraft.tags.TagKey
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.util.RandomSource
 import kotlin.math.pow
 
 object OreDataCards {
@@ -23,22 +23,22 @@ object OreDataCards {
     val INVALID_DATA = Data(emptyList(), mutableMapOf(), -1.0, -1, -1, -1, -1, -1)
 
     fun isAllowed(stack: ItemStack): Boolean {
-        return IRConfig.miningRigConfig.allowedTags.any { stack.isIn(TagKey.of(RegistryKeys.ITEM, Identifier(it.key))) }
+        return IRConfig.miningRigConfig.allowedTags.any { stack.`is`(TagKey.create(Registries.ITEM, ResourceLocation(it.key))) }
     }
 
     fun getCost(stack: ItemStack): Int {
-        return IRConfig.miningRigConfig.allowedTags.firstNotNullOfOrNull { if (stack.isIn(TagKey.of(RegistryKeys.ITEM, Identifier(it.key)))) it.value else null } ?: 0
+        return IRConfig.miningRigConfig.allowedTags.firstNotNullOfOrNull { if (stack.`is`(TagKey.create(Registries.ITEM, ResourceLocation(it.key)))) it.value else null } ?: 0
     }
 
     fun readNbt(stack: ItemStack): Data? {
-        if (!stack.isOf(IRItemRegistry.ORE_DATA_CARD)) return null
-        val nbt = stack.getSubNbt("CardData") ?: return null
+        if (!stack.`is`(IRItemRegistry.ORE_DATA_CARD)) return null
+        val nbt = stack.getTagElement("CardData") ?: return null
 
         val entriesNbt = nbt.getList("Entries", 10)
         val entries = mutableListOf<OreEntry>()
         entriesNbt.forEach { element ->
-            val itemId = (element as NbtCompound).getString("ItemId")
-            val optional = Registries.ITEM.getOrEmpty(Identifier(itemId))
+            val itemId = (element as CompoundTag).getString("ItemId")
+            val optional = BuiltInRegistries.ITEM.getOptional(ResourceLocation(itemId))
             if (!optional.isPresent) {
                 return INVALID_DATA
             }
@@ -50,7 +50,7 @@ object OreDataCards {
         val modifiersNbt = nbt.getList("ModifiersUsed", 10)
         val modifiers = mutableMapOf<Modifier, Int>()
         modifiersNbt.forEach { element ->
-            val modifierId = (element as NbtCompound).getInt("Modifier")
+            val modifierId = (element as CompoundTag).getInt("Modifier")
             val level = element.getInt("Level")
             modifiers[Modifier.values()[modifierId]] = level
         }
@@ -66,21 +66,21 @@ object OreDataCards {
     }
 
     fun writeNbt(stack: ItemStack, data: Data) {
-        if (!stack.isOf(IRItemRegistry.ORE_DATA_CARD)) return
-        val nbt = stack.getOrCreateSubNbt("CardData")
+        if (!stack.`is`(IRItemRegistry.ORE_DATA_CARD)) return
+        val nbt = stack.getOrCreateTagElement("CardData")
 
-        val entriesNbt = NbtList()
+        val entriesNbt = ListTag()
         data.entries.forEach { entry ->
-            val entryNbt = NbtCompound()
-            entryNbt.putString("ItemId", Registries.ITEM.getId(entry.item).toString())
+            val entryNbt = CompoundTag()
+            entryNbt.putString("ItemId", BuiltInRegistries.ITEM.getKey(entry.item).toString())
             entryNbt.putInt("Count", entry.count)
             entriesNbt.add(entryNbt)
         }
         nbt.put("Entries", entriesNbt)
 
-        val modifiersNbt = NbtList()
+        val modifiersNbt = ListTag()
         data.modifiersUsed.forEach { (modifier, level) ->
-            val modifierNbt = NbtCompound()
+            val modifierNbt = CompoundTag()
             modifierNbt.putInt("Modifier", modifier.ordinal)
             modifierNbt.putInt("Level", level)
             modifiersNbt.add(modifierNbt)
@@ -104,7 +104,7 @@ object OreDataCards {
             return used >= maxCycles
         }
 
-        fun pickRandom(random: Random): Item {
+        fun pickRandom(random: RandomSource): Item {
             entries.forEach { entry ->
                 entry.order = -random.nextFloat().pow(1.0f / entry.count.toFloat())
             }

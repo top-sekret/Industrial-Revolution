@@ -2,13 +2,13 @@ package me.steven.indrev.networks.energy
 
 import me.steven.indrev.networks.Network
 import me.steven.indrev.networks.NetworkState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtHelper
-import net.minecraft.nbt.NbtList
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.NbtUtils
+import net.minecraft.nbt.ListTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
 
-class EnergyNetworkState(world: ServerWorld) : NetworkState<EnergyNetwork>(Network.Type.ENERGY, world) {
+class EnergyNetworkState(world: ServerLevel) : NetworkState<EnergyNetwork>(Network.Type.ENERGY, world) {
 
     private var destroyedEnergy = 0L
 
@@ -33,33 +33,33 @@ class EnergyNetworkState(world: ServerWorld) : NetworkState<EnergyNetwork>(Netwo
         }
     }
 
-    override fun tick(world: ServerWorld) {
+    override fun tick(world: ServerLevel) {
         super.tick(world)
         destroyedEnergy = 0
     }
 
-    override fun writeNbt(tag: NbtCompound): NbtCompound {
-        val list = NbtList()
+    override fun save(tag: CompoundTag): CompoundTag {
+        val list = ListTag()
         networks.forEach { network ->
             val pos = network.pipes.minByOrNull { it }  ?: return@forEach
-            val networkTag = NbtCompound()
-            networkTag.put("Pos", NbtHelper.fromBlockPos(pos))
+            val networkTag = CompoundTag()
+            networkTag.put("Pos", NbtUtils.writeBlockPos(pos))
             networkTag.putLong("Energy", (network as EnergyNetwork).energy)
             list.add(networkTag)
         }
         tag.put("SavedEnergy", list)
-        return super.writeNbt(tag)
+        return super.save(tag)
     }
 
 
     companion object {
-        fun readNbt(tag: NbtCompound, supplier: () -> EnergyNetworkState): EnergyNetworkState {
+        fun readNbt(tag: CompoundTag, supplier: () -> EnergyNetworkState): EnergyNetworkState {
             val state = supplier()
             val list = tag.getList("SavedEnergy", 10)
 
             list.forEach { t ->
-                val networkTag = t as NbtCompound
-                val pos = NbtHelper.toBlockPos(networkTag.getCompound("Pos"))
+                val networkTag = t as CompoundTag
+                val pos = NbtUtils.readBlockPos(networkTag.getCompound("Pos"))
                 val energy = networkTag.getLong("Energy")
                 state.savedEnergy[pos] = energy
             }

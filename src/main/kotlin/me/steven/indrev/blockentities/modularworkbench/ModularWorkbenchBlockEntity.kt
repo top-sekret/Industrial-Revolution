@@ -15,11 +15,11 @@ import me.steven.indrev.tools.modular.IRModularItem
 import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
 import me.steven.indrev.utils.getRecipes
-import net.minecraft.block.BlockState
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
 
 class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     : MachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.MODULAR_WORKBENCH_REGISTRY, pos, state) {
@@ -52,11 +52,11 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     private var state: State by autosync(STATE_ID, State.IDLE, State.values())
 
-    var selectedRecipe: Identifier? = null
+    var selectedRecipe: ResourceLocation? = null
     var recipe: ModuleRecipe? = null
         get() {
             if (selectedRecipe != null)
-                field = world!!.recipeManager.getRecipes(ModuleRecipe.TYPE)[selectedRecipe]!!
+                field = level!!.recipeManager.getRecipes(ModuleRecipe.TYPE)[selectedRecipe]!!
             return field
         }
 
@@ -67,16 +67,16 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     private fun tickModuleCraft() {
         val inventory = inventoryComponent?.inventory ?: return
-        if (!inventory.getStack(15).isEmpty) return
-        val inputStacks = inventory.inputSlots.map { inventory.getStack(it) }
+        if (!inventory.getItem(15).isEmpty) return
+        val inputStacks = inventory.inputSlots.map { inventory.getItem(it) }
         when {
             recipe?.matches(inputStacks, emptyList()) != true -> {
                 moduleMaxProcessTime = 0
                 moduleProcessTime = 0
             }
             moduleMaxProcessTime in 1..moduleProcessTime -> {
-                (3 until 15).forEach { slot -> inventory.setStack(slot, ItemStack.EMPTY) }
-                inventory.setStack(15, recipe!!.outputs[0].stack.copy())
+                (3 until 15).forEach { slot -> inventory.setItem(slot, ItemStack.EMPTY) }
+                inventory.setItem(15, recipe!!.outputs[0].stack.copy())
 
                 moduleMaxProcessTime = 0
                 moduleProcessTime = 0
@@ -90,8 +90,8 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     private fun tickModuleInstall() {
         val inventory = inventoryComponent?.inventory ?: return
-        val targetStack = inventory.getStack(2)
-        val moduleStack = inventory.getStack(1)
+        val targetStack = inventory.getItem(2)
+        val moduleStack = inventory.getItem(1)
         if (moduleStack.item !is IRModuleItem || targetStack.item !is IRModularItem<*>) {
             processTime = 0
             state = State.IDLE
@@ -112,8 +112,8 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                 workingState = true
                 processTime += config.processSpeed.toInt()
                 if (processTime >= maxProcessTime) {
-                    inventory.setStack(1, ItemStack.EMPTY)
-                    val tag = targetStack.orCreateNbt
+                    inventory.setItem(1, ItemStack.EMPTY)
+                    val tag = targetStack.orCreateTag
                     when {
                         module == ArmorModule.COLOR -> {
                             if (targetItem !is IRModularArmorItem) return
@@ -130,7 +130,7 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                     state = State.IDLE
                 }
             } else if (energy > 0 && !targetStack.isEmpty && !moduleStack.isEmpty && compatible.contains(module)) {
-                val tag = targetStack.orCreateNbt
+                val tag = targetStack.orCreateTag
                 if (tag.contains(module.key)) {
                     val level = module.getMaxInstalledLevel(targetStack)
                     if (module != ArmorModule.COLOR && level >= module.maxLevel) {
@@ -150,27 +150,27 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     private fun isProcessing(): Boolean = processTime > 0 && energy > 0
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         processTime = tag.getInt("ProcessTime")
         if (tag.contains("SelectedRecipe"))
-            selectedRecipe = Identifier(tag.getString("SelectedRecipe"))
+            selectedRecipe = ResourceLocation(tag.getString("SelectedRecipe"))
         super.fromTag(tag)
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         tag.putInt("ProcessTime", processTime)
         if (selectedRecipe != null)
             tag.putString("SelectedRecipe", selectedRecipe!!.toString())
         super.toTag(tag)
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         if (tag.contains("SelectedRecipe"))
-            selectedRecipe = Identifier(tag.getString("SelectedRecipe"))
+            selectedRecipe = ResourceLocation(tag.getString("SelectedRecipe"))
         inventoryComponent!!.readNbt(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         if (selectedRecipe != null)
             tag.putString("SelectedRecipe", selectedRecipe!!.toString())
         inventoryComponent!!.writeNbt(tag)

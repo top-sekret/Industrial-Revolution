@@ -2,24 +2,27 @@ package me.steven.indrev.gui.widgets.misc
 
 import com.mojang.blaze3d.systems.RenderSystem
 import io.github.cottonmc.cotton.gui.widget.WWidget
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.render.*
-import net.minecraft.client.render.VertexFormat.DrawMode
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.gui.GuiGraphics
+import com.mojang.blaze3d.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.Tesselator
+import net.minecraft.client.renderer.GameRenderer
+import com.mojang.blaze3d.vertex.VertexFormat.Mode
+import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Matrix4f
 
 class WStaticTooltip : WWidget() {
-    override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
-        drawTooltipBackground(ctx.matrices, x, y, width, height)
+    override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        drawTooltipBackground(ctx.pose(), x, y, width, height)
     }
 
     @Suppress("DEPRECATION")
-    private fun drawTooltipBackground(matrices: MatrixStack, x: Int, y: Int, width: Int, height: Int) {
-        val tessellator = Tessellator.getInstance()
-        val bufferBuilder = tessellator.buffer
-        RenderSystem.setShader { GameRenderer.getPositionColorProgram() }
-        bufferBuilder.begin(DrawMode.QUADS, VertexFormats.POSITION_COLOR)
-        val matrix4f = matrices.peek().positionMatrix
+    private fun drawTooltipBackground(matrices: PoseStack, x: Int, y: Int, width: Int, height: Int) {
+        val tessellator = Tesselator.getInstance()
+        val bufferBuilder = tessellator.builder
+        RenderSystem.setShader { GameRenderer.getPositionColorShader() }
+        bufferBuilder.begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR)
+        val matrix4f = matrices.last().pose()
         val z = 0
         fillGradient(matrix4f, bufferBuilder, x - 3, y - 4, x + width + 3, y - 3, z, -267386864, -267386864)
         fillGradient(matrix4f, bufferBuilder, x - 3, y + height + 3, x + width + 3, y + height + 4, z, -267386864, -267386864)
@@ -34,7 +37,7 @@ class WStaticTooltip : WWidget() {
         //RenderSystem.disableTexture()
         RenderSystem.enableBlend()
         RenderSystem.defaultBlendFunc()
-        tessellator.draw()
+        tessellator.end()
         RenderSystem.disableBlend()
       //  RenderSystem.enableTexture()
     }
@@ -48,9 +51,9 @@ class WStaticTooltip : WWidget() {
         val n = (k shr 16 and 255).toFloat() / 255.0f
         val o = (k shr 8 and 255).toFloat() / 255.0f
         val p = (k and 255).toFloat() / 255.0f
-        bufferBuilder.vertex(matrix4f, xEnd.toFloat(), yStart.toFloat(), i.toFloat()).color(g, h, l, f).next()
-        bufferBuilder.vertex(matrix4f, xStart.toFloat(), yStart.toFloat(), i.toFloat()).color(g, h, l, f).next()
-        bufferBuilder.vertex(matrix4f, xStart.toFloat(), yEnd.toFloat(), i.toFloat()).color(n, o, p, m).next()
-        bufferBuilder.vertex(matrix4f, xEnd.toFloat(), yEnd.toFloat(), i.toFloat()).color(n, o, p, m).next()
+        bufferBuilder.vertex(matrix4f, xEnd.toFloat(), yStart.toFloat(), i.toFloat()).color(g, h, l, f).endVertex()
+        bufferBuilder.vertex(matrix4f, xStart.toFloat(), yStart.toFloat(), i.toFloat()).color(g, h, l, f).endVertex()
+        bufferBuilder.vertex(matrix4f, xStart.toFloat(), yEnd.toFloat(), i.toFloat()).color(n, o, p, m).endVertex()
+        bufferBuilder.vertex(matrix4f, xEnd.toFloat(), yEnd.toFloat(), i.toFloat()).color(n, o, p, m).endVertex()
     }
 }

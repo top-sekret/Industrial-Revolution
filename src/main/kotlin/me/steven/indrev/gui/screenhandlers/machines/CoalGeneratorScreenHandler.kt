@@ -1,28 +1,24 @@
 package me.steven.indrev.gui.screenhandlers.machines
 
 import io.github.cottonmc.cotton.gui.widget.WGridPanel
-import io.github.cottonmc.cotton.gui.widget.WItem
 import io.github.cottonmc.cotton.gui.widget.WItemSlot
-import io.github.cottonmc.cotton.gui.widget.data.InputResult
 import me.steven.indrev.blockentities.generators.CoalGeneratorBlockEntity
 import me.steven.indrev.gui.screenhandlers.COAL_GENERATOR_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.widgets.machines.WCustomBar
 import me.steven.indrev.gui.widgets.machines.fuelBar
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.util.Identifier
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.resources.ResourceLocation
 
 class CoalGeneratorScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         COAL_GENERATOR_HANDLER,
@@ -45,9 +41,9 @@ class CoalGeneratorScreenHandler(
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
-        val SCREEN_ID: Identifier = identifier("coal_generator_screen")
+        val SCREEN_ID: ResourceLocation = identifier("coal_generator_screen")
     }
 }

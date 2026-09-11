@@ -18,13 +18,13 @@ import me.steven.indrev.utils.transferFluids
 import me.steven.indrev.utils.transferItems
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.block.BlockState
-import net.minecraft.client.MinecraftClient
-import net.minecraft.inventory.SidedInventory
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.WorldAccess
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.Minecraft
+import net.minecraft.world.WorldlyContainer
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.LevelAccessor
 import kotlin.collections.set
 
 abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: MachineRegistry, pos: BlockPos, state: BlockState)
@@ -53,12 +53,12 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         set(value) {
             val update = value != field
             field = value
-            if (update && world?.isClient == false)
-                GlobalStateController.update(world!!, pos, value)
+            if (update && level?.isClientSide == false)
+                GlobalStateController.update(level!!, worldPosition, value)
         }
         get() {
-            if (world?.isClient == true && GlobalStateController.workingStateTracker.contains(pos.asLong())) {
-                MinecraftClient.getInstance().execute { field = GlobalStateController.workingStateTracker.remove(pos.asLong()) }
+            if (level?.isClientSide == true && GlobalStateController.workingStateTracker.contains(worldPosition.asLong())) {
+                Minecraft.getInstance().execute { field = GlobalStateController.workingStateTracker.remove(worldPosition.asLong()) }
             }
             return field
         }
@@ -86,8 +86,8 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
     fun tick() {
         inventoryComponent?.run { enhancerComponent?.updateEnhancers(inventory) }
         ticks++
-        multiblockComponent?.tick(world!!, pos, cachedState)
-        if (multiblockComponent?.isBuilt(world!!, pos, cachedState) == false) return
+        multiblockComponent?.tick(level!!, worldPosition, blockState)
+        if (multiblockComponent?.isBuilt(level!!, worldPosition, blockState) == false) return
 
         transferEnergy()
         transferItems()
@@ -95,7 +95,7 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
 
         machineTick()
         if (isMarkedForUpdate) {
-            markDirty()
+            setChanged()
             if (syncToWorld) sync()
             isMarkedForUpdate = false
         }
@@ -122,7 +122,7 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         return extracted == amount
     }
 
-    override fun getInventory(state: BlockState?, world: WorldAccess?, pos: BlockPos?): SidedInventory? = inventoryComponent?.inventory
+    override fun getContainer(state: BlockState?, world: LevelAccessor?, pos: BlockPos?): WorldlyContainer? = inventoryComponent?.inventory
 
     override fun isConfigurable(type: ConfigurationType): Boolean {
         return when (type) {
@@ -138,8 +138,8 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         val direction = (state.block as MachineBlock).getFacing(state)
         when (type) {
             ConfigurationType.ITEM -> {
-                configuration[direction.rotateYClockwise()] = TransferMode.INPUT
-                configuration[direction.rotateYCounterclockwise()] = TransferMode.OUTPUT
+                configuration[direction.getClockWise()] = TransferMode.INPUT
+                configuration[direction.getCounterClockWise()] = TransferMode.OUTPUT
             }
             ConfigurationType.ENERGY -> throw IllegalArgumentException("cannot apply energy configuration to $this")
             else -> return
@@ -169,7 +169,7 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         else -> bucket
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         inventoryComponent?.readNbt(tag)
         inventoryComponent?.run { enhancerComponent?.updateEnhancers(inventory) }
         temperatureComponent?.readNbt(tag)
@@ -178,7 +178,7 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         energy = tag.getLong("Energy")
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         tag.putLong("Energy", energy)
         inventoryComponent?.writeNbt(tag)
         temperatureComponent?.writeNbt(tag)
@@ -186,10 +186,10 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         multiblockComponent?.writeNbt(tag)
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
     }
 
     open inner class MachineEnergyStorage : IREnergyStorage() {

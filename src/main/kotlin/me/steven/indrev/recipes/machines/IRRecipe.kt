@@ -8,37 +8,37 @@ import me.steven.indrev.recipes.machines.entries.InputEntry
 import me.steven.indrev.recipes.machines.entries.OutputEntry
 import me.steven.indrev.utils.IRFluidTank
 import me.steven.indrev.utils.asMutableList
-import net.minecraft.inventory.Inventory
-import net.minecraft.item.ItemStack
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.recipe.Ingredient
-import net.minecraft.recipe.Recipe
-import net.minecraft.recipe.RecipeSerializer
-import net.minecraft.registry.DynamicRegistryManager
-import net.minecraft.registry.Registries
-import net.minecraft.registry.Registry
-import net.minecraft.util.Identifier
-import net.minecraft.util.JsonHelper
-import net.minecraft.util.collection.DefaultedList
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.World
+import net.minecraft.world.Container
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.item.crafting.Ingredient
+import net.minecraft.world.item.crafting.Recipe
+import net.minecraft.world.item.crafting.RecipeSerializer
+import net.minecraft.core.RegistryAccess
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.util.GsonHelper
+import net.minecraft.core.NonNullList
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.Level
 
-interface IRRecipe : Recipe<Inventory> {
-    val identifier: Identifier
+interface IRRecipe : Recipe<Container> {
+    val identifier: ResourceLocation
     val input: Array<InputEntry>
     val outputs: Array<OutputEntry>
     val ticks: Int
 
-    override fun getId(): Identifier = identifier
+    override fun getId(): ResourceLocation = identifier
 
     @Deprecated("Unsupported method for Industrial Revolution's recipes", replaceWith = ReplaceWith("craft(Random)"), DeprecationLevel.ERROR)
-    override fun craft(inv: Inventory?, registryManager: DynamicRegistryManager?): ItemStack = throw IllegalArgumentException("Unsupported method for Industrial Revolution's recipes")
+    override fun assemble(inv: Container?, registryManager: RegistryAccess?): ItemStack = throw IllegalArgumentException("Unsupported method for Industrial Revolution's recipes")
     @Deprecated("Unsupported method for Industrial Revolution's recipes", replaceWith = ReplaceWith("output"), DeprecationLevel.ERROR)
-    override fun getOutput(registryManager: DynamicRegistryManager?): ItemStack = outputs.firstOrNull()?.stack ?: ItemStack.EMPTY
+    override fun getResultItem(registryManager: RegistryAccess?): ItemStack = outputs.firstOrNull()?.stack ?: ItemStack.EMPTY
     @Deprecated("Unsupported method for Industrial Revolution's recipes", replaceWith = ReplaceWith("input"), DeprecationLevel.ERROR)
-    override fun getIngredients(): DefaultedList<Ingredient> = DefaultedList.of()
+    override fun getIngredients(): NonNullList<Ingredient> = NonNullList.create()
     @Deprecated("Unsupported method for Industrial Revolution's recipes", replaceWith = ReplaceWith("matches(Inventory, FluidVolume?)"), DeprecationLevel.ERROR)
-    override fun matches(inv: Inventory?, world: World?): Boolean = throw IllegalArgumentException("Unsupported method for Industrial Revolution's recipes")
+    override fun matches(inv: Container?, world: Level?): Boolean = throw IllegalArgumentException("Unsupported method for Industrial Revolution's recipes")
 
     override fun getType(): IRRecipeType<*>
 
@@ -46,13 +46,13 @@ interface IRRecipe : Recipe<Inventory> {
         return component.outputSlots!!.isEmpty() || outputs.all { component.fits(it.stack) }
     }
 
-    override fun isEmpty(): Boolean {
-        return input.isEmpty() || input.any { entry -> entry.ingredient.matchingStacks.isEmpty() }
+    override fun isIncomplete(): Boolean {
+        return input.isEmpty() || input.any { entry -> entry.ingredient.items.isEmpty() }
     }
 
-    override fun isIgnoredInRecipeBook(): Boolean = true
+    override fun isSpecial(): Boolean = true
 
-    fun craft(random: Random?): List<ItemStack> {
+    fun craft(random: RandomSource?): List<ItemStack> {
         val produced = ArrayList<ItemStack>(outputs.size)
         outputs.forEach { (stack, chance) ->
             if (chance >= 1.0 || random != null && random.nextDouble() > chance) produced.add(stack.copy())
@@ -79,19 +79,19 @@ interface IRRecipe : Recipe<Inventory> {
         return false
     }
 
-    open class IRRecipeSerializer<T : IRRecipe>(private val factory: (Identifier, Array<InputEntry>, Array<OutputEntry>, Int) -> T) : RecipeSerializer<T> {
-        override fun read(id: Identifier, json: JsonObject): T {
+    open class IRRecipeSerializer<T : IRRecipe>(private val factory: (ResourceLocation, Array<InputEntry>, Array<OutputEntry>, Int) -> T) : RecipeSerializer<T> {
+        override fun fromJson(id: ResourceLocation, json: JsonObject): T {
             val ingredients = ingredientsFromElement(json["ingredients"])
             val ticks = json.get("processTime").asInt
             val output = itemStacksFromElement(json["output"])
             return factory(id, ingredients, output, ticks)
         }
 
-        override fun read(id: Identifier, buf: PacketByteBuf): T {
+        override fun fromNetwork(id: ResourceLocation, buf: FriendlyByteBuf): T {
             val size = buf.readInt()
             val ingredients = mutableListOf<InputEntry>()
             (0 until size).forEach { _ ->
-                val ingredient = Ingredient.fromPacket(buf)
+                val ingredient = Ingredient.fromNetwork(buf)
                 val count = buf.readInt()
                 ingredients.add(InputEntry(ingredient, count))
             }
@@ -99,23 +99,23 @@ interface IRRecipe : Recipe<Inventory> {
             val outputSize = buf.readInt()
             val output = mutableListOf<OutputEntry>()
             (0 until outputSize).forEach { _ ->
-                val stack = buf.readItemStack()
+                val stack = buf.readItem()
                 val chance = buf.readDouble()
                 output.add(OutputEntry(stack, chance))
             }
             return factory(id, ingredients.toTypedArray(), output.toTypedArray(), ticks)
         }
 
-        override fun write(buf: PacketByteBuf, recipe: T) {
+        override fun toNetwork(buf: FriendlyByteBuf, recipe: T) {
             buf.writeInt(recipe.input.size)
             recipe.input.forEach { (ingredient, count) ->
-                ingredient.write(buf)
+                ingredient.toNetwork(buf)
                 buf.writeInt(count)
             }
             buf.writeInt(recipe.ticks)
             buf.writeInt(recipe.outputs.size)
             recipe.outputs.forEach { (stack, chance) ->
-                buf.writeItemStack(stack)
+                buf.writeItem(stack)
                 buf.writeDouble(chance)
             }
         }
@@ -147,18 +147,18 @@ interface IRRecipe : Recipe<Inventory> {
 
         fun ingredientFromJson(json: JsonObject): InputEntry {
             val ing = Ingredient.fromJson(json)
-            val count = JsonHelper.getInt(json, "count", 1)
+            val count = GsonHelper.getAsInt(json, "count", 1)
             return InputEntry(ing, count)
         }
 
         fun itemStackFromJson(json: JsonObject): OutputEntry? {
             val itemId = json.get("item").asString
             if (itemId == "empty") return null
-            val item = Registries.ITEM.get(Identifier(itemId))
+            val item = BuiltInRegistries.ITEM.get(ResourceLocation(itemId))
             val output = ItemStack { item }
             if (output.isEmpty) println("empty $itemId")
-            output.count = JsonHelper.getInt(json, "count", 1)
-            val chance = JsonHelper.getFloat(json, "chance", 1f).toDouble()
+            output.count = GsonHelper.getAsInt(json, "count", 1)
+            val chance = GsonHelper.getAsFloat(json, "chance", 1f).toDouble()
             return OutputEntry(output, chance)
         }
     }

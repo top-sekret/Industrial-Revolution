@@ -9,15 +9,15 @@ import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.screenhandlers.LASER_HANDLER
 import me.steven.indrev.gui.widgets.machines.energyBar
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
 
 class LaserEmitterScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         LASER_HANDLER,
@@ -43,7 +43,7 @@ class LaserEmitterScreenHandler(
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     override fun addPainters() {
         if (rootPanel != null && !fullscreen) {

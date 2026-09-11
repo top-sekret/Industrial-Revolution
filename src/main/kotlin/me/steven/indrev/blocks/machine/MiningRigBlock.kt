@@ -6,51 +6,51 @@ import me.steven.indrev.config.IRConfig
 import me.steven.indrev.gui.screenhandlers.machines.MiningRigComputerScreenHandler
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.*
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.entity.LivingEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
 
-class MiningRigBlock(registry: MachineRegistry, settings: Settings, tier: Tier) : HorizontalFacingMachineBlock(
+class MiningRigBlock(registry: MachineRegistry, settings: Properties, tier: Tier) : HorizontalFacingMachineBlock(
     registry,
     settings,
     tier,
     IRConfig.machines.miner,
     ::MiningRigComputerScreenHandler,
 ) {
-    override fun appendTooltip(
+    override fun appendHoverText(
         stack: ItemStack?,
-        view: BlockView?,
-        tooltip: MutableList<Text>?,
-        options: TooltipContext?
+        view: BlockGetter?,
+        tooltip: MutableList<Component>?,
+        options: TooltipFlag?
     ) {
-        super.appendTooltip(stack, view, tooltip, options)
+        super.appendHoverText(stack, view, tooltip, options)
         tooltip?.add(
-            translatable("block.indrev.mining_rig.tooltip").formatted(Formatting.BLUE, Formatting.ITALIC)
+            translatable("block.indrev.mining_rig.tooltip").withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)
         )
     }
 
-    override fun neighborUpdate(
+    override fun neighborChanged(
         state: BlockState?,
-        world: World?,
+        world: Level?,
         pos: BlockPos?,
         block: Block?,
         fromPos: BlockPos?,
         notify: Boolean
     ) {
-        super.neighborUpdate(state, world, pos, block, fromPos, notify)
+        super.neighborChanged(state, world, pos, block, fromPos, notify)
 
-        if (world is ServerWorld) {
+        if (world is ServerLevel) {
             val (x,y, z) = fromPos!!.subtract(pos)
-            val dir = Direction.fromVector(x,y, z) ?: return
+            val dir = Direction.fromDelta(x,y, z) ?: return
             if (itemStorageOf(world, fromPos, dir) != null) {
                 val blockEntity = world.getBlockEntity(pos) as? MiningRigBlockEntity ?: return
                 blockEntity.storageDirections.addAll(Direction.values())

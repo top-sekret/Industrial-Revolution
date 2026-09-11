@@ -7,8 +7,8 @@ import me.steven.indrev.blockentities.MachineBlockEntity
 import me.steven.indrev.networks.Network
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.Direction
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.Direction
 
 object ConfigureIOPackets  {
 
@@ -17,35 +17,35 @@ object ConfigureIOPackets  {
 
      fun register() {
         ServerPlayNetworking.registerGlobalReceiver(UPDATE_MACHINE_SIDE_PACKET_ID) { server, player, _, buf, _ ->
-            val type = buf.readEnumConstant(ConfigurationType::class.java)
+            val type = buf.readEnum(ConfigurationType::class.java)
             val pos = buf.readBlockPos()
-            val dir = Direction.byId(buf.readInt())
+            val dir = Direction.from3DDataValue(buf.readInt())
             val mode = TransferMode.values()[buf.readInt()]
             server.execute {
-                val world = player.world
+                val world = player.level()
                 val blockEntity = world.getBlockEntity(pos) as? MachineBlockEntity<*> ?: return@execute
                 blockEntity.getCurrentConfiguration(type)[dir] = mode
-                blockEntity.markDirty()
+                blockEntity.setChanged()
                 GlobalStateController.update(world, pos, false)
-                world.updateNeighbors(pos, blockEntity.cachedState.block)
-                val networkState = Network.Type.ENERGY.getNetworkState(world as ServerWorld)
-                Network.handleUpdate(networkState, pos.offset(dir))
+                world.blockUpdated(pos, blockEntity.blockState.block)
+                val networkState = Network.Type.ENERGY.getNetworkState(world as ServerLevel)
+                Network.handleUpdate(networkState, pos.relative(dir))
             }
         }
 
         ServerPlayNetworking.registerGlobalReceiver(UPDATE_AUTO_OPERATION_PACKET_ID) { server, player, _, buf, _ ->
-            val type = buf.readEnumConstant(ConfigurationType::class.java)
+            val type = buf.readEnum(ConfigurationType::class.java)
             val opType = buf.readByte()
             val pos = buf.readBlockPos()
             val value = buf.readBoolean()
             server.execute {
-                val world = player.world
+                val world = player.level()
                 val blockEntity = world.getBlockEntity(pos) as? MachineBlockEntity<*> ?: return@execute
                 if (opType.toInt() == 0)
                     blockEntity.getCurrentConfiguration(type).autoPush = value
                 else
                     blockEntity.getCurrentConfiguration(type).autoPull = value
-                blockEntity.markDirty()
+                blockEntity.setChanged()
             }
         }
     }

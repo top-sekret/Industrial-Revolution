@@ -1,36 +1,36 @@
 package me.steven.indrev.blocks.misc
 
 import me.steven.indrev.registry.IRItemRegistry
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.block.ShapeContext
-import net.minecraft.item.Item
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.DirectionProperty
-import net.minecraft.state.property.Properties
-import net.minecraft.util.function.BooleanBiFunction
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.util.shape.VoxelShapes
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
-import net.minecraft.world.WorldView
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.DirectionProperty
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.world.phys.shapes.BooleanOp
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.phys.shapes.Shapes
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.LevelReader
 import java.util.stream.Stream
 
-class SulfurCrystalBlock(settings: Settings) : Block(settings) {
+class SulfurCrystalBlock(settings: Properties) : Block(settings) {
 
     init {
-        defaultState = stateManager.defaultState.with(FACING, Direction.UP)
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP))
     }
 
-    override fun getOutlineShape(
+    override fun getShape(
         state: BlockState,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
-    ): VoxelShape = when (state[FACING]) {
+        context: CollisionContext?
+    ): VoxelShape = when (state.getValue(FACING)) {
         Direction.DOWN -> DOWN_SHAPE
         Direction.NORTH -> NORTH_SHAPE
         Direction.SOUTH -> SOUTH_SHAPE
@@ -39,34 +39,34 @@ class SulfurCrystalBlock(settings: Settings) : Block(settings) {
         else -> UP_SHAPE
     }
 
-    override fun neighborUpdate(
+    override fun neighborChanged(
         state: BlockState,
-        world: World?,
+        world: Level?,
         pos: BlockPos,
         block: Block?,
         fromPos: BlockPos,
         notify: Boolean
     ) {
         val vec = pos.subtract(fromPos)
-        val dir = Direction.fromVector(vec.x, vec.y, vec.z)
-        if (state[FACING] == dir) {
-            world?.breakBlock(pos, true)
+        val dir = Direction.fromDelta(vec.x, vec.y, vec.z)
+        if (state.getValue(FACING) == dir) {
+            world?.destroyBlock(pos, true)
         }
     }
 
-    override fun canPlaceAt(state: BlockState, world: WorldView, pos: BlockPos): Boolean {
-        val direction = state.get(FACING)
-        val blockPos = pos.offset(direction.opposite)
+    override fun canSurvive(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {
+        val direction = state.getValue(FACING)
+        val blockPos = pos.relative(direction.opposite)
         val blockState = world.getBlockState(blockPos)
-        return blockState.isSideSolidFullSquare(world, blockPos, direction)
+        return blockState.isFaceSturdy(world, blockPos, direction)
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block, BlockState>?) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
         builder?.add(FACING)
     }
 
-    override fun getPlacementState(ctx: ItemPlacementContext?): BlockState? {
-        return defaultState.with(FACING, ctx?.playerLookDirection?.opposite)
+    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
+        return defaultBlockState().setValue(FACING, ctx?.nearestLookingDirection?.opposite)
     }
 
     override fun asItem(): Item {
@@ -74,113 +74,113 @@ class SulfurCrystalBlock(settings: Settings) : Block(settings) {
     }
 
     companion object {
-        val FACING: DirectionProperty = Properties.FACING
+        val FACING: DirectionProperty = BlockStateProperties.FACING
         private val UP_SHAPE = Stream.of(
-            createCuboidShape(2.0, 5.0, 4.0, 3.0, 6.0, 5.0),
-            createCuboidShape(2.0, 4.0, 4.0, 4.0, 5.0, 6.0),
-            createCuboidShape(1.0, 0.0, 3.0, 4.0, 4.0, 6.0),
-            createCuboidShape(3.0, 0.0, 2.0, 5.0, 1.0, 4.0),
-            createCuboidShape(0.0, 0.0, 5.0, 2.0, 2.0, 7.0),
-            createCuboidShape(10.0, 0.0, 1.0, 12.0, 1.0, 3.0),
-            createCuboidShape(11.0, 0.0, 2.0, 14.0, 4.0, 5.0),
-            createCuboidShape(11.0, 4.0, 2.0, 13.0, 5.0, 4.0),
-            createCuboidShape(12.0, 5.0, 3.0, 13.0, 6.0, 4.0),
-            createCuboidShape(13.0, 0.0, 4.0, 15.0, 2.0, 6.0),
-            createCuboidShape(6.0, 0.0, 7.0, 8.0, 2.0, 10.0),
-            createCuboidShape(7.0, 0.0, 8.0, 12.0, 5.0, 13.0),
-            createCuboidShape(8.0, 5.0, 9.0, 11.0, 8.0, 12.0),
-            createCuboidShape(9.0, 8.0, 10.0, 10.0, 10.0, 11.0),
-            createCuboidShape(11.0, 0.0, 12.0, 14.0, 3.0, 15.0)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.orElse(null)
+            box(2.0, 5.0, 4.0, 3.0, 6.0, 5.0),
+            box(2.0, 4.0, 4.0, 4.0, 5.0, 6.0),
+            box(1.0, 0.0, 3.0, 4.0, 4.0, 6.0),
+            box(3.0, 0.0, 2.0, 5.0, 1.0, 4.0),
+            box(0.0, 0.0, 5.0, 2.0, 2.0, 7.0),
+            box(10.0, 0.0, 1.0, 12.0, 1.0, 3.0),
+            box(11.0, 0.0, 2.0, 14.0, 4.0, 5.0),
+            box(11.0, 4.0, 2.0, 13.0, 5.0, 4.0),
+            box(12.0, 5.0, 3.0, 13.0, 6.0, 4.0),
+            box(13.0, 0.0, 4.0, 15.0, 2.0, 6.0),
+            box(6.0, 0.0, 7.0, 8.0, 2.0, 10.0),
+            box(7.0, 0.0, 8.0, 12.0, 5.0, 13.0),
+            box(8.0, 5.0, 9.0, 11.0, 8.0, 12.0),
+            box(9.0, 8.0, 10.0, 10.0, 10.0, 11.0),
+            box(11.0, 0.0, 12.0, 14.0, 3.0, 15.0)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
 
         private val DOWN_SHAPE = Stream.of(
-            createCuboidShape(13.0, 11.0, 4.0, 14.0, 12.0, 5.0),
-            createCuboidShape(12.0, 12.0, 4.0, 14.0, 13.0, 6.0),
-            createCuboidShape(12.0, 13.0, 3.0, 15.0, 17.0, 6.0),
-            createCuboidShape(11.0, 16.0, 2.0, 13.0, 17.0, 4.0),
-            createCuboidShape(14.0, 15.0, 5.0, 16.0, 17.0, 7.0),
-            createCuboidShape(4.0, 16.0, 1.0, 6.0, 17.0, 3.0),
-            createCuboidShape(2.0, 13.0, 2.0, 5.0, 17.0, 5.0),
-            createCuboidShape(3.0, 12.0, 2.0, 5.0, 13.0, 4.0),
-            createCuboidShape(3.0, 11.0, 3.0, 4.0, 12.0, 4.0),
-            createCuboidShape(1.0, 15.0, 4.0, 3.0, 17.0, 6.0),
-            createCuboidShape(8.0, 15.0, 7.0, 10.0, 17.0, 10.0),
-            createCuboidShape(4.0, 12.0, 8.0, 9.0, 17.0, 13.0),
-            createCuboidShape(5.0, 9.0, 9.0, 8.0, 12.0, 12.0),
-            createCuboidShape(6.0, 7.0, 10.0, 7.0, 9.0, 11.0),
-            createCuboidShape(2.0, 14.0, 12.0, 5.0, 17.0, 15.0)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.orElse(null)
+            box(13.0, 11.0, 4.0, 14.0, 12.0, 5.0),
+            box(12.0, 12.0, 4.0, 14.0, 13.0, 6.0),
+            box(12.0, 13.0, 3.0, 15.0, 17.0, 6.0),
+            box(11.0, 16.0, 2.0, 13.0, 17.0, 4.0),
+            box(14.0, 15.0, 5.0, 16.0, 17.0, 7.0),
+            box(4.0, 16.0, 1.0, 6.0, 17.0, 3.0),
+            box(2.0, 13.0, 2.0, 5.0, 17.0, 5.0),
+            box(3.0, 12.0, 2.0, 5.0, 13.0, 4.0),
+            box(3.0, 11.0, 3.0, 4.0, 12.0, 4.0),
+            box(1.0, 15.0, 4.0, 3.0, 17.0, 6.0),
+            box(8.0, 15.0, 7.0, 10.0, 17.0, 10.0),
+            box(4.0, 12.0, 8.0, 9.0, 17.0, 13.0),
+            box(5.0, 9.0, 9.0, 8.0, 12.0, 12.0),
+            box(6.0, 7.0, 10.0, 7.0, 9.0, 11.0),
+            box(2.0, 14.0, 12.0, 5.0, 17.0, 15.0)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
 
         private val EAST_SHAPE = Stream.of(
-            createCuboidShape(5.0, 11.0, 13.0, 6.0, 12.0, 14.0),
-            createCuboidShape(4.0, 10.0, 12.0, 5.0, 12.0, 14.0),
-            createCuboidShape(0.0, 10.0, 12.0, 4.0, 13.0, 15.0),
-            createCuboidShape(0.0, 12.0, 11.0, 1.0, 14.0, 13.0),
-            createCuboidShape(0.0, 9.0, 14.0, 2.0, 11.0, 16.0),
-            createCuboidShape(0.0, 13.0, 4.0, 1.0, 15.0, 6.0),
-            createCuboidShape(0.0, 11.0, 2.0, 4.0, 14.0, 5.0),
-            createCuboidShape(4.0, 12.0, 3.0, 5.0, 14.0, 5.0),
-            createCuboidShape(5.0, 12.0, 3.0, 6.0, 13.0, 4.0),
-            createCuboidShape(0.0, 10.0, 1.0, 2.0, 12.0, 3.0),
-            createCuboidShape(0.0, 6.0, 8.0, 2.0, 9.0, 10.0),
-            createCuboidShape(0.0, 3.0, 4.0, 5.0, 8.0, 9.0),
-            createCuboidShape(5.0, 4.0, 5.0, 8.0, 7.0, 8.0),
-            createCuboidShape(8.0, 5.0, 6.0, 10.0, 6.0, 7.0),
-            createCuboidShape(0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.orElse(null)
+            box(5.0, 11.0, 13.0, 6.0, 12.0, 14.0),
+            box(4.0, 10.0, 12.0, 5.0, 12.0, 14.0),
+            box(0.0, 10.0, 12.0, 4.0, 13.0, 15.0),
+            box(0.0, 12.0, 11.0, 1.0, 14.0, 13.0),
+            box(0.0, 9.0, 14.0, 2.0, 11.0, 16.0),
+            box(0.0, 13.0, 4.0, 1.0, 15.0, 6.0),
+            box(0.0, 11.0, 2.0, 4.0, 14.0, 5.0),
+            box(4.0, 12.0, 3.0, 5.0, 14.0, 5.0),
+            box(5.0, 12.0, 3.0, 6.0, 13.0, 4.0),
+            box(0.0, 10.0, 1.0, 2.0, 12.0, 3.0),
+            box(0.0, 6.0, 8.0, 2.0, 9.0, 10.0),
+            box(0.0, 3.0, 4.0, 5.0, 8.0, 9.0),
+            box(5.0, 4.0, 5.0, 8.0, 7.0, 8.0),
+            box(8.0, 5.0, 6.0, 10.0, 6.0, 7.0),
+            box(0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
 
         private val SOUTH_SHAPE = Stream.of(
-            createCuboidShape(1.0, 4.0, 0.0, 3.0, 6.0, 2.0),
-            createCuboidShape(3.0, 3.0, 5.0, 4.0, 4.0, 6.0),
-            createCuboidShape(3.0, 2.0, 4.0, 5.0, 4.0, 5.0),
-            createCuboidShape(2.0, 2.0, 0.0, 5.0, 5.0, 4.0),
-            createCuboidShape(4.0, 1.0, 0.0, 6.0, 3.0, 1.0),
-            createCuboidShape(11.0, 2.0, 0.0, 13.0, 4.0, 1.0),
-            createCuboidShape(12.0, 3.0, 0.0, 15.0, 6.0, 4.0),
-            createCuboidShape(12.0, 4.0, 4.0, 14.0, 6.0, 5.0),
-            createCuboidShape(13.0, 4.0, 5.0, 14.0, 5.0, 6.0),
-            createCuboidShape(14.0, 5.0, 0.0, 16.0, 7.0, 2.0),
-            createCuboidShape(8.0, 7.0, 0.0, 10.0, 10.0, 2.0),
-            createCuboidShape(4.0, 8.0, 0.0, 9.0, 13.0, 5.0),
-            createCuboidShape(5.0, 9.0, 5.0, 8.0, 12.0, 8.0),
-            createCuboidShape(6.0, 10.0, 8.0, 7.0, 11.0, 10.0),
-            createCuboidShape(2.0, 12.0, 0.0, 5.0, 15.0, 3.0)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.orElse(null)
+            box(1.0, 4.0, 0.0, 3.0, 6.0, 2.0),
+            box(3.0, 3.0, 5.0, 4.0, 4.0, 6.0),
+            box(3.0, 2.0, 4.0, 5.0, 4.0, 5.0),
+            box(2.0, 2.0, 0.0, 5.0, 5.0, 4.0),
+            box(4.0, 1.0, 0.0, 6.0, 3.0, 1.0),
+            box(11.0, 2.0, 0.0, 13.0, 4.0, 1.0),
+            box(12.0, 3.0, 0.0, 15.0, 6.0, 4.0),
+            box(12.0, 4.0, 4.0, 14.0, 6.0, 5.0),
+            box(13.0, 4.0, 5.0, 14.0, 5.0, 6.0),
+            box(14.0, 5.0, 0.0, 16.0, 7.0, 2.0),
+            box(8.0, 7.0, 0.0, 10.0, 10.0, 2.0),
+            box(4.0, 8.0, 0.0, 9.0, 13.0, 5.0),
+            box(5.0, 9.0, 5.0, 8.0, 12.0, 8.0),
+            box(6.0, 10.0, 8.0, 7.0, 11.0, 10.0),
+            box(2.0, 12.0, 0.0, 5.0, 15.0, 3.0)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
 
         private val NORTH_SHAPE = Stream.of(
-            createCuboidShape(13.0, 4.0, 14.0, 15.0, 6.0, 16.0),
-            createCuboidShape(12.0, 3.0, 10.0, 13.0, 4.0, 11.0),
-            createCuboidShape(11.0, 2.0, 11.0, 13.0, 4.0, 12.0),
-            createCuboidShape(11.0, 2.0, 12.0, 14.0, 5.0, 16.0),
-            createCuboidShape(10.0, 1.0, 15.0, 12.0, 3.0, 16.0),
-            createCuboidShape(3.0, 2.0, 15.0, 5.0, 4.0, 16.0),
-            createCuboidShape(1.0, 3.0, 12.0, 4.0, 6.0, 16.0),
-            createCuboidShape(2.0, 4.0, 11.0, 4.0, 6.0, 12.0),
-            createCuboidShape(2.0, 4.0, 10.0, 3.0, 5.0, 11.0),
-            createCuboidShape(0.0, 5.0, 14.0, 2.0, 7.0, 16.0),
-            createCuboidShape(6.0, 7.0, 14.0, 8.0, 10.0, 16.0),
-            createCuboidShape(7.0, 8.0, 11.0, 12.0, 13.0, 16.0),
-            createCuboidShape(8.0, 9.0, 8.0, 11.0, 12.0, 11.0),
-            createCuboidShape(9.0, 10.0, 6.0, 10.0, 11.0, 8.0),
-            createCuboidShape(11.0, 12.0, 13.0, 14.0, 15.0, 16.0)
-        ).reduce { v1: VoxelShape?, v2: VoxelShape? -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.orElse(null)
+            box(13.0, 4.0, 14.0, 15.0, 6.0, 16.0),
+            box(12.0, 3.0, 10.0, 13.0, 4.0, 11.0),
+            box(11.0, 2.0, 11.0, 13.0, 4.0, 12.0),
+            box(11.0, 2.0, 12.0, 14.0, 5.0, 16.0),
+            box(10.0, 1.0, 15.0, 12.0, 3.0, 16.0),
+            box(3.0, 2.0, 15.0, 5.0, 4.0, 16.0),
+            box(1.0, 3.0, 12.0, 4.0, 6.0, 16.0),
+            box(2.0, 4.0, 11.0, 4.0, 6.0, 12.0),
+            box(2.0, 4.0, 10.0, 3.0, 5.0, 11.0),
+            box(0.0, 5.0, 14.0, 2.0, 7.0, 16.0),
+            box(6.0, 7.0, 14.0, 8.0, 10.0, 16.0),
+            box(7.0, 8.0, 11.0, 12.0, 13.0, 16.0),
+            box(8.0, 9.0, 8.0, 11.0, 12.0, 11.0),
+            box(9.0, 10.0, 6.0, 10.0, 11.0, 8.0),
+            box(11.0, 12.0, 13.0, 14.0, 15.0, 16.0)
+        ).reduce { v1: VoxelShape?, v2: VoxelShape? -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
 
         private val WEST_SHAPE = Stream.of(
-            createCuboidShape(10.0, 11.0, 2.0, 11.0, 12.0, 3.0),
-            createCuboidShape(11.0, 10.0, 2.0, 12.0, 12.0, 4.0),
-            createCuboidShape(12.0, 10.0, 1.0, 16.0, 13.0, 4.0),
-            createCuboidShape(15.0, 12.0, 3.0, 16.0, 14.0, 5.0),
-            createCuboidShape(14.0, 9.0, 0.0, 16.0, 11.0, 2.0),
-            createCuboidShape(15.0, 13.0, 10.0, 16.0, 15.0, 12.0),
-            createCuboidShape(12.0, 11.0, 11.0, 16.0, 14.0, 14.0),
-            createCuboidShape(11.0, 12.0, 11.0, 12.0, 14.0, 13.0),
-            createCuboidShape(10.0, 12.0, 12.0, 11.0, 13.0, 13.0),
-            createCuboidShape(14.0, 10.0, 13.0, 16.0, 12.0, 15.0),
-            createCuboidShape(14.0, 6.0, 6.0, 16.0, 9.0, 8.0),
-            createCuboidShape(11.0, 3.0, 7.0, 16.0, 8.0, 12.0),
-            createCuboidShape(8.0, 4.0, 8.0, 11.0, 7.0, 11.0),
-            createCuboidShape(6.0, 5.0, 9.0, 8.0, 6.0, 10.0),
-            createCuboidShape(13.0, 1.0, 11.0, 16.0, 4.0, 14.0)
-        ).reduce { v1, v2 -> VoxelShapes.combineAndSimplify(v1, v2, BooleanBiFunction.OR) }.orElse(null)
+            box(10.0, 11.0, 2.0, 11.0, 12.0, 3.0),
+            box(11.0, 10.0, 2.0, 12.0, 12.0, 4.0),
+            box(12.0, 10.0, 1.0, 16.0, 13.0, 4.0),
+            box(15.0, 12.0, 3.0, 16.0, 14.0, 5.0),
+            box(14.0, 9.0, 0.0, 16.0, 11.0, 2.0),
+            box(15.0, 13.0, 10.0, 16.0, 15.0, 12.0),
+            box(12.0, 11.0, 11.0, 16.0, 14.0, 14.0),
+            box(11.0, 12.0, 11.0, 12.0, 14.0, 13.0),
+            box(10.0, 12.0, 12.0, 11.0, 13.0, 13.0),
+            box(14.0, 10.0, 13.0, 16.0, 12.0, 15.0),
+            box(14.0, 6.0, 6.0, 16.0, 9.0, 8.0),
+            box(11.0, 3.0, 7.0, 16.0, 8.0, 12.0),
+            box(8.0, 4.0, 8.0, 11.0, 7.0, 11.0),
+            box(6.0, 5.0, 9.0, 8.0, 6.0, 10.0),
+            box(13.0, 1.0, 11.0, 16.0, 4.0, 14.0)
+        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
     }
 }

@@ -4,11 +4,11 @@ import me.steven.indrev.recipes.machines.entries.InputEntry
 import me.steven.indrev.recipes.machines.entries.OutputEntry
 import me.steven.indrev.utils.IRFluidAmount
 import me.steven.indrev.utils.identifier
-import net.minecraft.recipe.RecipeSerializer
-import net.minecraft.util.Identifier
+import net.minecraft.world.item.crafting.RecipeSerializer
+import net.minecraft.resources.ResourceLocation
 
 class FluidInfuserRecipe(
-    override val identifier: Identifier,
+    override val identifier: ResourceLocation,
     override val input: Array<InputEntry>,
     override val outputs: Array<OutputEntry>,
     override val fluidInput: Array<IRFluidAmount>,
@@ -18,7 +18,7 @@ class FluidInfuserRecipe(
 
     override fun getType(): IRRecipeType<*> = TYPE
 
-    override fun fits(width: Int, height: Int): Boolean = true
+    override fun canCraftInDimensions(width: Int, height: Int): Boolean = true
 
     override fun getSerializer(): RecipeSerializer<*> = SERIALIZER
 

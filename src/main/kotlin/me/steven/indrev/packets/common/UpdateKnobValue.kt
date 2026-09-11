@@ -14,11 +14,11 @@ object UpdateKnobValue {
             val pos = buf.readBlockPos()
             val efficiency = buf.readFloat()
             server.execute {
-                val world = player.world
+                val world = player.level()
                 if (world.isLoaded(pos)) {
                     val blockEntity = world.getBlockEntity(pos) as? SteamTurbineBlockEntity ?: return@execute
                     blockEntity.efficiency = efficiency.toDouble()
-                    blockEntity.markDirty()
+                    blockEntity.setChanged()
                 }
             }
         }

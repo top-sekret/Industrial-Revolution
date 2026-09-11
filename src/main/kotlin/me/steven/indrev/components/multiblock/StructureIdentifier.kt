@@ -1,5 +1,5 @@
 package me.steven.indrev.components.multiblock
 
-import net.minecraft.util.Identifier
+import net.minecraft.resources.ResourceLocation
 
-class StructureIdentifier(val modId: String, val structure: String, val variant: String): Identifier(modId, "$structure/$variant")
+class StructureIdentifier(val modId: String, val structure: String, val variant: String): ResourceLocation(modId, "$structure/$variant")

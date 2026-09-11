@@ -10,32 +10,32 @@ import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantItemStorage
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.inventory.Inventory
-import net.minecraft.item.ItemConvertible
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.particle.ParticleTypes
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.Container
+import net.minecraft.world.level.ItemLike
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.particles.ParticleTypes
 
-interface JetpackHandler : ItemConvertible {
+interface JetpackHandler : ItemLike {
 
     val fluidFilter: (FluidVariant) -> Boolean
     val capacity: Long
 
     fun isUsable(stack: ItemStack): Boolean = true
 
-    fun tickJetpack(stack: ItemStack, playerEntity: PlayerEntity) {
+    fun tickJetpack(stack: ItemStack, playerEntity: Player) {
         if (!playerEntity.jumping || !isActive(stack)) return
         val max = 0.5
-        val vel = playerEntity.velocity
+        val vel = playerEntity.deltaMovement
         if (playerEntity.isFallFlying && useFuel(stack, playerEntity.inventory, 38)) {
-            val facing = playerEntity.rotationVector
-            playerEntity.velocity = vel.multiply(0.3).add(facing.multiply(max))
+            val facing = playerEntity.lookAngle
+            playerEntity.deltaMovement = vel.scale(0.3).add(facing.scale(max))
         } else if (vel.y < max && useFuel(stack, playerEntity.inventory, 38)) {
-            playerEntity.setVelocity(vel.x, max.coerceAtMost(vel.y + 0.15), vel.z)
+            playerEntity.setDeltaMovement(vel.x, max.coerceAtMost(vel.y + 0.15), vel.z)
         } else return
         repeat(6) {
-            playerEntity.world.addParticle(
+            playerEntity.level().addParticle(
                 ParticleTypes.FLAME,
                 playerEntity.x + (2 * playerEntity.random.nextGaussian() - 1) * 0.1,
                 playerEntity.y,
@@ -48,7 +48,7 @@ interface JetpackHandler : ItemConvertible {
     }
 
     fun getFuelStored(stack: ItemStack): ResourceAmount<FluidVariant> {
-        val nbt = stack.getSubNbt("Fluid") ?: return ResourceAmount(FluidVariant.blank(), 0)
+        val nbt = stack.getTagElement("Fluid") ?: return ResourceAmount(FluidVariant.blank(), 0)
         val variant = FluidVariant.fromNbt(nbt)
         val amt = nbt.getLong("Amount")
         return ResourceAmount(variant, amt)
@@ -56,7 +56,7 @@ interface JetpackHandler : ItemConvertible {
 
     private fun getConsumptionRatio(stack: ItemStack) = bucket / 81 / 3
 
-    private fun useFuel(stack: ItemStack, inv: Inventory, slot: Int): Boolean {
+    private fun useFuel(stack: ItemStack, inv: Container, slot: Int): Boolean {
         val consumption = getConsumptionRatio(stack)
         val storage = FluidStorage.ITEM.find(stack, ContainerItemContext.ofSingleSlot(InventoryStorage.of(inv, null).getSlot(slot)))
         transaction { tx ->
@@ -70,11 +70,11 @@ interface JetpackHandler : ItemConvertible {
             }
         }
     }
-    fun isActive(stack: ItemStack) = stack.item is JetpackHandler && stack.orCreateNbt.getBoolean("JetpackActive")
+    fun isActive(stack: ItemStack) = stack.item is JetpackHandler && stack.orCreateTag.getBoolean("JetpackActive")
 
     fun toggle(stack: ItemStack) {
         if (stack.item is JetpackHandler) {
-            val tag = stack.orCreateNbt
+            val tag = stack.orCreateTag
             tag.putBoolean("JetpackActive", !tag.getBoolean("JetpackActive"))
         }
     }
@@ -103,7 +103,7 @@ interface JetpackHandler : ItemConvertible {
         ): ItemVariant {
             var nbt = currentVariant.nbt
             if (newAmount > 0 && !newResource.isBlank) {
-                if (nbt == null) nbt = NbtCompound()
+                if (nbt == null) nbt = CompoundTag()
                 val fluidNbt = newResource.toNbt()
                 fluidNbt.putLong("Amount", newAmount)
                 nbt.put("Fluid", fluidNbt)

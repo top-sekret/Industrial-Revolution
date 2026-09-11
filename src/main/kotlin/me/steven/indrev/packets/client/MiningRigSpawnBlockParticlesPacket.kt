@@ -2,11 +2,11 @@ package me.steven.indrev.packets.client
 
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.registry.Registries
-import net.minecraft.sound.SoundCategory
-import net.minecraft.registry.Registry
+import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.sounds.SoundSource
+import net.minecraft.core.Registry
 
 object MiningRigSpawnBlockParticlesPacket {
 
@@ -14,17 +14,17 @@ object MiningRigSpawnBlockParticlesPacket {
 
      fun register() {
         ClientPlayNetworking.registerGlobalReceiver(BLOCK_BREAK_PACKET) { client, _, buf, _ ->
-            val pos = buf.readBlockPos().down()
+            val pos = buf.readBlockPos().below()
             val blockRawId = buf.readInt()
-            val block = Registries.BLOCK.get(blockRawId)
+            val block = BuiltInRegistries.BLOCK.byId(blockRawId)
             client.execute {
-                MinecraftClient.getInstance().particleManager.addBlockBreakParticles(pos, block.defaultState)
-                val blockSoundGroup = block.getSoundGroup(block.defaultState)
-                (client.player!!.world as ClientWorld).playSound(
+                Minecraft.getInstance().particleEngine.destroy(pos, block.defaultBlockState())
+                val blockSoundGroup = block.getSoundType(block.defaultBlockState())
+                (client.player!!.level() as ClientLevel).playSound(
                     null,
                     pos,
                     blockSoundGroup.breakSound,
-                    SoundCategory.BLOCKS,
+                    SoundSource.BLOCKS,
                     (blockSoundGroup.getVolume() + 1.0f) / 4.0f,
                     blockSoundGroup.getPitch() * 0.8f
                 )

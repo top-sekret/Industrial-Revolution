@@ -9,10 +9,10 @@ import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.bucket
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage
-import net.minecraft.block.BlockState
-import net.minecraft.block.Fertilizable
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.BonemealableBlock
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
 
 class DirtOxygenatorBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<MachineConfig>(Tier.MK1, MachineRegistry.DIRT_OXYGENATOR_REGISTRY, pos, state) {
 
@@ -22,10 +22,10 @@ class DirtOxygenatorBlockEntity(pos: BlockPos, state: BlockState) : MachineBlock
 
 
     override fun machineTick() {
-        val target = pos.offset(cachedState[FacingMachineBlock.FACING]).up()
-        val targetState = world!!.getBlockState(target)
+        val target = worldPosition.relative(blockState.getValue(FacingMachineBlock.FACING)).above()
+        val targetState = level!!.getBlockState(target)
         val block = targetState.block
-        if (block !is Fertilizable || !targetState.canPlaceAt(world, target)) return
+        if (block !is BonemealableBlock || !targetState.canSurvive(level, target)) return
         if (fluidInv.amount <= 0) {
             ticksUntilReset--
             if (ticksUntilReset <= 0)
@@ -36,12 +36,12 @@ class DirtOxygenatorBlockEntity(pos: BlockPos, state: BlockState) : MachineBlock
             ticksUntilReset = 40
         }
         val chance = (streak / 300.0).coerceIn(0.0, 1.0) * 0.6
-        if (world!!.random.nextDouble() < chance) {
+        if (level!!.random.nextDouble() < chance) {
             if (
-                block.isFertilizable(world, pos, targetState, false)
-                && block.canGrow(world, world!!.random, target, targetState)
+                block.isValidBonemealTarget(level, worldPosition, targetState, false)
+                && block.isBonemealSuccess(level, level!!.random, target, targetState)
             ) {
-                block.grow(world as ServerWorld, world!!.random, target, targetState)
+                block.performBonemeal(level as ServerLevel, level!!.random, target, targetState)
             }
         }
 

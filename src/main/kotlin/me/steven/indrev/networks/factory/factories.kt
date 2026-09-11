@@ -11,22 +11,22 @@ import me.steven.indrev.networks.item.ItemNetwork
 import me.steven.indrev.utils.energyOf
 import me.steven.indrev.utils.fluidStorageOf
 import me.steven.indrev.utils.itemStorageOf
-import net.minecraft.block.BlockState
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 val ENERGY_NET_FACTORY: NetworkFactory<EnergyNetwork> = object : NetworkFactory<EnergyNetwork> {
     override fun process(
         network: EnergyNetwork,
         state: NetworkState<EnergyNetwork>,
-        world: ServerWorld,
+        world: ServerLevel,
         pos: BlockPos,
         direction: Direction,
         blockState: () -> BlockState
     ): Boolean {
         if (blockState().block is CableBlock) {
-            network.appendPipe(blockState().block, pos.toImmutable())
+            network.appendPipe(blockState().block, pos.immutable())
 
             if ((state as EnergyNetworkState).savedEnergy.containsKey(pos)) {
                 val energy = state.savedEnergy.remove(pos)!!
@@ -48,13 +48,13 @@ val FLUID_NET_FACTORY: NetworkFactory<FluidNetwork> = object : NetworkFactory<Fl
     override fun process(
         network: FluidNetwork,
         state: NetworkState<FluidNetwork>,
-        world: ServerWorld,
+        world: ServerLevel,
         pos: BlockPos,
         direction: Direction,
         blockState: () -> BlockState
     ): Boolean {
         if (blockState().block is FluidPipeBlock) {
-            network.appendPipe(blockState().block, pos.toImmutable())
+            network.appendPipe(blockState().block, pos.immutable())
             state.onSet(pos, network)
             return true
         } else if (fluidStorageOf(world, pos, direction.opposite) != null) {
@@ -68,13 +68,13 @@ val ITEM_NET_FACTORY: NetworkFactory<ItemNetwork> = object : NetworkFactory<Item
     override fun process(
         network: ItemNetwork,
         state: NetworkState<ItemNetwork>,
-        world: ServerWorld,
+        world: ServerLevel,
         pos: BlockPos,
         direction: Direction,
         blockState: () -> BlockState
     ): Boolean {
         if (blockState().block is ItemPipeBlock) {
-            network.appendPipe(blockState().block, pos.toImmutable())
+            network.appendPipe(blockState().block, pos.immutable())
             state.onSet(pos, network)
             return true
         } else if (itemStorageOf(world, pos, direction.opposite) != null) {

@@ -14,27 +14,33 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage
 import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount
-import net.minecraft.block.BlockState
-import net.minecraft.block.Blocks
-import net.minecraft.block.FluidBlock
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.render.*
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.fluid.Fluid
-import net.minecraft.fluid.Fluids
-import net.minecraft.item.ItemStack
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.registry.Registries
-import net.minecraft.screen.PlayerScreenHandler
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.text.OrderedText
-import net.minecraft.text.Style
-import net.minecraft.text.Text
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.registry.Registry
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.LiquidBlock
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.VertexFormat
+import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.texture.OverlayTexture
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.level.material.Fluid
+import net.minecraft.world.level.material.Fluids
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.util.FormattedCharSequence
+import net.minecraft.network.chat.Style
+import net.minecraft.network.chat.Component
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.core.Registry
+import net.minecraft.world.level.Level
 import java.util.*
 import java.util.function.LongFunction
 import kotlin.math.ceil
@@ -55,9 +61,9 @@ val scrap = ingot / 4 // 250 droplets
 
 val mb = bucket / 1000
 
-fun FluidBlock.drainFluid(world: World, pos: BlockPos, state: BlockState): Fluid {
-    return if (state.get(FluidBlock.LEVEL) as Int == 0) {
-        world.setBlockState(pos, Blocks.AIR.defaultState, 11)
+fun LiquidBlock.drainFluid(world: Level, pos: BlockPos, state: BlockState): Fluid {
+    return if (state.getValue(LiquidBlock.LEVEL) as Int == 0) {
+        world.setBlock(pos, Blocks.AIR.defaultBlockState(), 11)
         fluid
     } else {
         Fluids.EMPTY
@@ -65,9 +71,9 @@ fun FluidBlock.drainFluid(world: World, pos: BlockPos, state: BlockState): Fluid
 }
 
 //TODO fuck weakhashmaps
-val fluidApiCache = WeakHashMap<World, Long2ObjectOpenHashMap<BlockApiCache<Storage<FluidVariant>, Direction?>>>()
+val fluidApiCache = WeakHashMap<Level, Long2ObjectOpenHashMap<BlockApiCache<Storage<FluidVariant>, Direction?>>>()
 
-fun fluidStorageOf(world: ServerWorld, blockPos: BlockPos, direction: Direction): Storage<FluidVariant>? {
+fun fluidStorageOf(world: ServerLevel, blockPos: BlockPos, direction: Direction): Storage<FluidVariant>? {
     return fluidApiCache
         .computeIfAbsent(world) { Long2ObjectOpenHashMap() }
         .computeIfAbsent(blockPos.asLong(), Long2ObjectFunction { BlockApiCache.create(FluidStorage.SIDED, world, blockPos) })
@@ -75,8 +81,8 @@ fun fluidStorageOf(world: ServerWorld, blockPos: BlockPos, direction: Direction)
 }
 
 
-fun fluidStorageOf(world: World, blockPos: BlockPos, direction: Direction): Storage<FluidVariant>? {
-    if (world is ServerWorld)
+fun fluidStorageOf(world: Level, blockPos: BlockPos, direction: Direction): Storage<FluidVariant>? {
+    if (world is ServerLevel)
         return fluidStorageOf(world, blockPos, direction)
     else return FluidStorage.SIDED.find(world, blockPos, direction)
 }
@@ -88,7 +94,7 @@ fun fluidStorageOf(itemStack: ItemStack?): Storage<FluidVariant>? {
 
 typealias IRFluidAmount = ResourceAmount<FluidVariant>
 
-fun IRFluidAmount.toPacket(buf: PacketByteBuf) {
+fun IRFluidAmount.toPacket(buf: FriendlyByteBuf) {
     resource.toPacket(buf)
     buf.writeLong(amount)
 }
@@ -97,7 +103,7 @@ fun IRFluidAmount.toPacket(buf: PacketByteBuf) {
     FluidKeys.get(resource.fluid).withAmount(FluidAmount.BUCKET).renderGuiRect(x0, y0, x1, y1)
 }*/
 
-fun fromPacket(buf: PacketByteBuf): IRFluidAmount {
+fun fromPacket(buf: FriendlyByteBuf): IRFluidAmount {
     val res = FluidVariant.fromPacket(buf)
     val amt = buf.readLong()
     return amt of res
@@ -105,10 +111,10 @@ fun fromPacket(buf: PacketByteBuf): IRFluidAmount {
 
 infix fun Long.of(variant: FluidVariant) = IRFluidAmount(variant, this)
 
-fun getTooltip(variant: FluidVariant, amount: Long, capacity: Long): List<Text> {
-    val tooltips = mutableListOf<Text>()
-    val id = Registries.BLOCK.getId(variant.fluid.defaultState.blockState.block)
-    val color = FluidRenderHandlerRegistry.INSTANCE.get(variant.fluid)?.getFluidColor(null, null, variant.fluid.defaultState) ?: -1
+fun getTooltip(variant: FluidVariant, amount: Long, capacity: Long): List<Component> {
+    val tooltips = mutableListOf<Component>()
+    val id = BuiltInRegistries.BLOCK.getKey(variant.fluid.defaultFluidState().createLegacyBlock().block)
+    val color = FluidRenderHandlerRegistry.INSTANCE.get(variant.fluid)?.getFluidColor(null, null, variant.fluid.defaultFluidState()) ?: -1
 
     tooltips.add(translatable("block.${id.namespace}.${id.path}").setStyle(Style.EMPTY.withColor(color)))
 
@@ -134,32 +140,32 @@ fun getTooltip(variant: FluidVariant, amount: Long, capacity: Long): List<Text> 
     return tooltips
 }
 
-fun renderInGui(matrices: MatrixStack, resource: FluidVariant, amt: Long, max: Long, x: Int, y: Int, width: Int, height: Int) {
-    val client = MinecraftClient.getInstance()
-    RenderSystem.setShaderTexture(0, PlayerScreenHandler.BLOCK_ATLAS_TEXTURE)
-    RenderSystem.setShader(GameRenderer::getPositionColorTexProgram)
+fun renderInGui(matrices: PoseStack, resource: FluidVariant, amt: Long, max: Long, x: Int, y: Int, width: Int, height: Int) {
+    val client = Minecraft.getInstance()
+    RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS)
+    RenderSystem.setShader(GameRenderer::getPositionColorTexShader)
     val fluidRender = FluidRenderHandlerRegistry.INSTANCE.get(resource.fluid) ?: return
-    val fluidColor = fluidRender.getFluidColor(client.world, client.player!!.blockPos, resource.fluid.defaultState)
-    val sprite = fluidRender.getFluidSprites(client.world, BlockPos.ORIGIN, resource.fluid.defaultState)[0]
+    val fluidColor = fluidRender.getFluidColor(client.level, client.player!!.blockPosition(), resource.fluid.defaultFluidState())
+    val sprite = fluidRender.getFluidSprites(client.level, BlockPos.ZERO, resource.fluid.defaultFluidState())[0]
     val r = (fluidColor shr 16 and 255) / 255f
     val g = (fluidColor shr 8 and 255) / 255f
     val b = (fluidColor and 255) / 255f
 
-    val tess = Tessellator.getInstance()
-    tess.buffer.run {
-        val matrix = matrices.peek().positionMatrix
+    val tess = Tesselator.getInstance()
+    tess.builder.run {
+        val matrix = matrices.last().pose()
 
         var percentage = (amt / max.toFloat()) * height.toFloat()
 
         repeat(ceil(percentage / 16).toInt()) { i ->
             val p = if (percentage > 16f) 16f else percentage
-            begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE)
-            vertex(matrix, x.toFloat(), y - (i * 16f), 0f).color(r, g, b, 1f).texture(sprite.maxU, sprite.minV).next()
-            vertex(matrix, x + width.toFloat(), y - (i * 16f), 0f).color(r, g, b, 1f).texture(sprite.minU, sprite.minV).next()
-            val atlasHeight = sprite.contents.height / (sprite.maxV - sprite.minV)
-            vertex(matrix, x + width.toFloat(), y - p - (i * 16f), 0f).color(r, g, b, 1f).texture(sprite.minU, (sprite.maxV - ((sprite.contents.height - p) / atlasHeight))).next()
-            vertex(matrix, x.toFloat(), y - p - (i * 16f), 0f).color(r, g, b, 1f).texture(sprite.maxU, (sprite.maxV - ((sprite.contents.height - p) / atlasHeight))).next()
-            tess.draw()
+            begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_TEX)
+            vertex(matrix, x.toFloat(), y - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u1, sprite.v0).endVertex()
+            vertex(matrix, x + width.toFloat(), y - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u0, sprite.v0).endVertex()
+            val atlasHeight = sprite.contents().height() / (sprite.v1 - sprite.v0)
+            vertex(matrix, x + width.toFloat(), y - p - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u0, (sprite.v1 - ((sprite.contents().height() - p) / atlasHeight))).endVertex()
+            vertex(matrix, x.toFloat(), y - p - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u1, (sprite.v1 - ((sprite.contents().height() - p) / atlasHeight))).endVertex()
+            tess.end()
             percentage -= p
         }
     }
@@ -170,18 +176,18 @@ const val FULL_LIGHT = 0x00F000F0
 
 // Original code from https://github.com/AztechMC/Modern-Industrialization/blob/f38dc066be9e249ac604a1d188786b9d4abf5c54/src/main/java/aztech/modern_industrialization/util/RenderHelper.java#L126
 fun drawFluidInTank(
-    world: World,
+    world: Level,
     pos: BlockPos,
-    ms: MatrixStack,
-    vcp: VertexConsumerProvider,
+    ms: PoseStack,
+    vcp: MultiBufferSource,
     fluid: FluidVariant,
     fill: Float
 ) {
     val width = 1.8f/16f
     var fill = fill
-    val vc = vcp.getBuffer(RenderLayer.getTranslucent())
+    val vc = vcp.getBuffer(RenderType.translucent())
     val sprite = FluidVariantRendering.getSprite(fluid)
-    val color = FluidRenderHandlerRegistry.INSTANCE.get(fluid.fluid).getFluidColor(world, pos, fluid.fluid.defaultState)
+    val color = FluidRenderHandlerRegistry.INSTANCE.get(fluid.fluid).getFluidColor(world, pos, fluid.fluid.defaultFluidState())
     val r = (color shr 16 and 255) / 256f
     val g = (color shr 8 and 255) / 256f
     val b = (color and 255) / 256f
@@ -213,6 +219,6 @@ fun drawFluidInTank(
         }
         emitter.spriteBake(0, sprite, MutableQuadView.BAKE_LOCK_UV)
         emitter.spriteColor(0, -1, -1, -1, -1)
-        vc.quad(ms.peek(), emitter.toBakedQuad(0, sprite, false), r, g, b, FULL_LIGHT, OverlayTexture.DEFAULT_UV)
+        vc.putBulkData(ms.last(), emitter.toBakedQuad(0, sprite, false), r, g, b, FULL_LIGHT, OverlayTexture.NO_OVERLAY)
     }
 }

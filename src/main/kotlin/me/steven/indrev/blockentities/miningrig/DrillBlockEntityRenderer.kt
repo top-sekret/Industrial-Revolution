@@ -3,22 +3,22 @@ package me.steven.indrev.blockentities.miningrig
 import me.steven.indrev.blocks.machine.DrillBlock
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.identifier
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.RenderLayers
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.WorldRenderer
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.util.ModelIdentifier
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.RotationAxis
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.ItemBlockRenderTypes
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.LevelRenderer
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import net.minecraft.client.resources.model.ModelResourceLocation
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.math.Axis
 
 class DrillBlockEntityRenderer : BlockEntityRenderer<DrillBlockEntity> {
     override fun render(
         entity: DrillBlockEntity,
         tickDelta: Float,
-        matrices: MatrixStack?,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack?,
+        vertexConsumers: MultiBufferSource,
         light: Int,
         overlay: Int
     ) {
@@ -30,29 +30,29 @@ class DrillBlockEntityRenderer : BlockEntityRenderer<DrillBlockEntity> {
             else -> return
         }
         val model =
-            MinecraftClient.getInstance().bakedModelManager.getModel(ModelIdentifier(identifier("drill_head"), variant))
+            Minecraft.getInstance().modelManager.getModel(ModelResourceLocation(identifier("drill_head"), variant))
         matrices?.run {
-            push()
-            val entry = peek()
+            pushPose()
+            val entry = last()
             translate(0.5, 0.0, 0.5)
-            if (entity.position <= 0.0 && entity.cachedState[DrillBlock.WORKING]) {
-                multiply(RotationAxis.POSITIVE_Y.rotationDegrees( (entity.world!!.time + tickDelta) * 12))
+            if (entity.position <= 0.0 && entity.blockState.getValue(DrillBlock.WORKING)) {
+                mulPose(Axis.YP.rotationDegrees( (entity.level!!.gameTime + tickDelta) * 12))
             }
             translate(-0.5, entity.position, -0.5)
-            MinecraftClient.getInstance().blockRenderManager.modelRenderer.render(
+            Minecraft.getInstance().blockRenderer.modelRenderer.renderModel(
                 entry,
-                vertexConsumers.getBuffer(RenderLayers.getBlockLayer(entity.cachedState)),
+                vertexConsumers.getBuffer(ItemBlockRenderTypes.getChunkRenderType(entity.blockState)),
                 null,
                 model,
                 -1f,
                 -1f,
                 -1f,
-                WorldRenderer.getLightmapCoordinates(entity.world, entity.pos),
-                OverlayTexture.DEFAULT_UV
+                LevelRenderer.getLightColor(entity.level, entity.blockPos),
+                OverlayTexture.NO_OVERLAY
             )
-            pop()
+            popPose()
         }
     }
 
-    override fun rendersOutsideBoundingBox(blockEntity: DrillBlockEntity?): Boolean = true
+    override fun shouldRenderOffScreen(blockEntity: DrillBlockEntity?): Boolean = true
 }

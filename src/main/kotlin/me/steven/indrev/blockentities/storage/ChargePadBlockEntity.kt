@@ -9,12 +9,12 @@ import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.asMutableList
 import me.steven.indrev.utils.energyOf
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext
-import net.minecraft.block.BlockState
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
 import team.reborn.energy.api.EnergyStorage
 
 class ChargePadBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : MachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.CHARGE_PAD_REGISTRY, pos, state) {
@@ -38,11 +38,11 @@ class ChargePadBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : Machi
 
     private fun getItemEnergyIo() = energyOf(inventoryComponent!!.inventory, 0)
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         inventoryComponent!!.readNbt(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         inventoryComponent!!.writeNbt(tag)
     }
 
@@ -79,10 +79,10 @@ class ChargePadBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : Machi
         override fun supportsInsertion(): Boolean = true
 
         private fun collectItemIos(): MutableList<EnergyStorage> {
-            return world!!.getEntitiesByClass(LivingEntity::class.java, Box(pos)) { true }.flatMap { entity ->
+            return level!!.getEntitiesOfClass(LivingEntity::class.java, AABB(worldPosition)) { true }.flatMap { entity ->
                 when (entity) {
-                    is PlayerEntity -> Iterables.concat(entity.inventory.armor.mapIndexed { index, _ ->  energyOf(entity.inventory, 36 + index) },
-                        listOf(energyOf(entity.inventory, entity.inventory.selectedSlot), energyOf(entity.inventory, 40)))
+                    is Player -> Iterables.concat(entity.inventory.armor.mapIndexed { index, _ ->  energyOf(entity.inventory, 36 + index) },
+                        listOf(energyOf(entity.inventory, entity.inventory.selected), energyOf(entity.inventory, 40)))
                     else -> emptyList()
                 }
             }.filterNotNull().asMutableList()

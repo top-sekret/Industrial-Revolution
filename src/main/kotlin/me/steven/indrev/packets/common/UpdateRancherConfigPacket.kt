@@ -17,14 +17,14 @@ object UpdateRancherConfigPacket  {
             val matingLimit = buf.readInt()
             val killAfter = buf.readInt()
             server.execute {
-                val world = player.world
+                val world = player.level()
                 if (world.isLoaded(pos)) {
                     val blockEntity = world.getBlockEntity(pos) as? RancherBlockEntity ?: return@execute
                     blockEntity.feedBabies = feedBabies
                     blockEntity.mateAdults = mateAdults
                     blockEntity.matingLimit = matingLimit
                     blockEntity.killAfter = killAfter
-                    blockEntity.markDirty()
+                    blockEntity.setChanged()
                 }
             }
         }

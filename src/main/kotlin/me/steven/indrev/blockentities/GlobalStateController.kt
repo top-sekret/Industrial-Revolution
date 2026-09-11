@@ -12,10 +12,10 @@ import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.client.MinecraftClient
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.ChunkPos
-import net.minecraft.world.World
+import net.minecraft.client.Minecraft
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.ChunkPos
+import net.minecraft.world.level.Level
 import java.util.function.LongFunction
 
 object GlobalStateController {
@@ -26,19 +26,19 @@ object GlobalStateController {
 
     @Environment(EnvType.CLIENT)
     fun queueUpdate(pos: BlockPos) {
-        val chunkPos = ChunkPos.toLong(pos.x shr 4, pos.z shr 4)
-        if (MinecraftClient.getInstance().isOnThread)
+        val chunkPos = ChunkPos.asLong(pos.x shr 4, pos.z shr 4)
+        if (Minecraft.getInstance().isSameThread)
             chunksToUpdate.computeIfAbsent(chunkPos, LongFunction { hashSetOf() }).add(pos)
         else
-            MinecraftClient.getInstance().execute { chunksToUpdate.computeIfAbsent(chunkPos, LongFunction { hashSetOf() }).add(pos) }
+            Minecraft.getInstance().execute { chunksToUpdate.computeIfAbsent(chunkPos, LongFunction { hashSetOf() }).add(pos) }
     }
 
-    fun update(world: World, pos: BlockPos, workingState: Boolean) {
+    fun update(world: Level, pos: BlockPos, workingState: Boolean) {
         val (x, y, z) = pos
-        val players = world.server!!.playerManager.playerList
+        val players = world.server!!.playerList.players
         for (i in players.indices) {
             val player = players[i]
-            if (player.world.registryKey === world.registryKey) {
+            if (player.level().dimension() === world.dimension()) {
                 val xOffset = x - player.x
                 val yOffset = y - player.y
                 val zOffset = z - player.z
@@ -57,11 +57,11 @@ object GlobalStateController {
         var ticks = 0
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             ticks++
-            val world = client.world
+            val world = client.level
             if (world != null && ticks % 15 == 0) {
                 chunksToUpdate.values.removeIf { positions ->
                     positions.forEach { (x, y, z) ->
-                        client.worldRenderer.scheduleBlockRenders(x , y, z, x, y,z)
+                        client.levelRenderer.setBlocksDirty(x , y, z, x, y,z)
                     }
                     true
                 }

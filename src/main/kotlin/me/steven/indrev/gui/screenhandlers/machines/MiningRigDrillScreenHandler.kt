@@ -7,14 +7,14 @@ import me.steven.indrev.blockentities.miningrig.DrillBlockEntity
 import me.steven.indrev.gui.screenhandlers.DRILL_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.widgets.misc.WText
-import me.steven.indrev.utils.add
+import me.steven.indrev.gui.add
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
 import java.util.function.Predicate
 
-class MiningRigDrillScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class MiningRigDrillScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         DRILL_HANDLER,
         syncId,

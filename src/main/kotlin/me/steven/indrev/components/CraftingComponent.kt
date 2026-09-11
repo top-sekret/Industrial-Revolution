@@ -10,11 +10,11 @@ import me.steven.indrev.utils.IRFluidAmount
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.world.World
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.Level
 import kotlin.math.ceil
 
 open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: CraftingMachineBlockEntity<T>) : DefaultSyncableObject() {
@@ -24,7 +24,7 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
     val inventoryComponent: InventoryComponent get() = machine.inventoryComponent!!
     val temperatureComponent: TemperatureComponent? get() = machine.temperatureComponent
     val type: IRecipeGetter<T> get() = machine.type
-    val world: World? get() = machine.world
+    val world: Level? get() = machine.level
     var isCrafting: Boolean = false
 
     var inputSlots: IntArray? = null
@@ -36,7 +36,7 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
 
     fun tick() {
         val inventory = inventoryComponent.inventory
-        val inputInventory = inputSlots!!.map { inventory.getStack(it) }
+        val inputInventory = inputSlots!!.map { inventory.getItem(it) }
         val inputTanks = fluidComponent?.inputTanks?.map { fluidComponent!![it] } ?: emptyList()
         when {
             isProcessing() -> {
@@ -69,12 +69,12 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
     }
 
     protected open fun handleInventories(inventory: IRInventory, inputInventory: List<ItemStack>, recipe: IRRecipe) {
-        val output = recipe.craft(machine.world!!.random)
+        val output = recipe.craft(machine.level!!.random)
         inputSlots!!.forEachIndexed { index, _ ->
             recipe.input.forEach { (ingredient, count) ->
                 val stack = inputInventory[index]
                 if (!ingredient.test(stack)) return@forEach
-                stack.decrement(count)
+                stack.shrink(count)
                 return@forEachIndexed
             }
         }
@@ -119,11 +119,11 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
     fun craft(stack: ItemStack) {
         val inventory = inventoryComponent.inventory
         for (outputSlot in outputSlots!!) {
-            val outStack = inventory.getStack(outputSlot)
-            if (stack.item == outStack.item && stack.nbt == outStack.nbt && stack.count + outStack.count <= stack.maxCount)
-                outStack.increment(stack.count)
+            val outStack = inventory.getItem(outputSlot)
+            if (stack.item == outStack.item && stack.tag == outStack.tag && stack.count + outStack.count <= stack.maxStackSize)
+                outStack.grow(stack.count)
             else if (outStack.isEmpty)
-                inventory.setStack(outputSlot, stack)
+                inventory.setItem(outputSlot, stack)
             else continue
             break
         }
@@ -131,18 +131,18 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
 
     fun fits(stack: ItemStack): Boolean {
         for (outputSlot in outputSlots!!) {
-            val outStack = inventoryComponent.inventory.getStack(outputSlot)
-            if (outStack.isEmpty || (stack.item == outStack.item && stack.nbt == outStack.nbt && stack.count + outStack.count <= stack.maxCount))
+            val outStack = inventoryComponent.inventory.getItem(outputSlot)
+            if (outStack.isEmpty || (stack.item == outStack.item && stack.tag == outStack.tag && stack.count + outStack.count <= stack.maxStackSize))
                 return true
         }
         return false
     }
 
     private fun tryStartRecipe(inventory: IRInventory): T? {
-        val inputStacks = inputSlots!!.map { inventory.getStack(it) }.filter { !it.isEmpty }
+        val inputStacks = inputSlots!!.map { inventory.getItem(it) }.filter { !it.isEmpty }
         val inputFluids = fluidComponent?.inputTanks?.map { fluidComponent!![it] }?.filter { !it.isEmpty } ?: emptyList()
         val recipe =
-            type.getMatchingRecipe(world as ServerWorld, inputStacks, inputFluids)
+            type.getMatchingRecipe(world as ServerLevel, inputStacks, inputFluids)
                 .firstOrNull { it.matches(inputStacks, inputFluids) } ?: return null
         if (!recipe.canStart(this)) return null
         processTime = 0
@@ -158,24 +158,24 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
 
     private fun isProcessing() = totalProcessTime > 0 && processTime < totalProcessTime
 
-    fun readNbt(tag: NbtCompound?) {
+    fun readNbt(tag: CompoundTag?) {
         processTime = tag?.getInt("ProcessTime") ?: 0
         totalProcessTime = tag?.getInt("MaxProcessTime") ?: 0
     }
 
-    fun writeNbt(tag: NbtCompound): NbtCompound {
+    fun writeNbt(tag: CompoundTag): CompoundTag {
         tag.putInt("ProcessTime", processTime)
         tag.putInt("MaxProcessTime", totalProcessTime)
         return tag
     }
 
-    override fun toPacket(buf: PacketByteBuf) {
+    override fun toPacket(buf: FriendlyByteBuf) {
         buf.writeInt(processTime)
         buf.writeInt(totalProcessTime)
     }
 
     @Environment(EnvType.CLIENT)
-    override fun fromPacket(buf: PacketByteBuf) {
+    override fun fromPacket(buf: FriendlyByteBuf) {
         this.processTime = buf.readInt()
         this.totalProcessTime = buf.readInt()
     }

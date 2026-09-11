@@ -7,67 +7,67 @@ import me.steven.indrev.blocks.misc.HorizontalFacingBlock
 import me.steven.indrev.components.multiblock.definitions.SolarPowerPlantTowerStructureDefinition
 import me.steven.indrev.gui.IRScreenHandlerFactory
 import me.steven.indrev.gui.screenhandlers.machines.SolarPowerPlantTowerScreenHandler
-import net.minecraft.block.BlockEntityProvider
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityTicker
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.nbt.NbtLong
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.entity.player.Player
+import net.minecraft.nbt.LongTag
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Hand
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
-class SolarPowerPlantTowerBlock(settings: Settings) : HorizontalFacingBlock(settings), BlockEntityProvider {
+class SolarPowerPlantTowerBlock(settings: Properties) : HorizontalFacingBlock(settings), EntityBlock {
 
-    override fun createBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = SolarPowerPlantTowerBlockEntity(pos, state)
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = SolarPowerPlantTowerBlockEntity(pos, state)
 
     override fun <T : BlockEntity?> getTicker(
-        world: World,
+        world: Level,
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return if (world.isClient) null
+        return if (world.isClientSide) null
         else return BlockEntityTicker { world, pos, state, blockEntity -> SolarPowerPlantTowerBlockEntity.tick(world, pos, state, blockEntity as? SolarPowerPlantTowerBlockEntity ?: return@BlockEntityTicker) }
     }
 
-    override fun onUse(
+    override fun use(
         state: BlockState,
-        world: World,
+        world: Level,
         pos: BlockPos,
-        player: PlayerEntity,
-        hand: Hand,
+        player: Player,
+        hand: InteractionHand,
         hit: BlockHitResult?
-    ): ActionResult {
-        if (!world.isClient) {
-            val stack = player.getStackInHand(hand)
-            if (stack.isIn(IndustrialRevolution.SCREWDRIVER_TAG) && stack.orCreateNbt.contains("SelectedHeliostats")) {
-                val positions = stack.nbt!!.getList("SelectedHeliostats", 4)?.map { BlockPos.fromLong((it as NbtLong).longValue()) }
+    ): InteractionResult {
+        if (!world.isClientSide) {
+            val stack = player.getItemInHand(hand)
+            if (stack.`is`(IndustrialRevolution.SCREWDRIVER_TAG) && stack.orCreateTag.contains("SelectedHeliostats")) {
+                val positions = stack.tag!!.getList("SelectedHeliostats", 4)?.map { BlockPos.of((it as LongTag).getAsLong()) }
                 val receivers = SolarPowerPlantTowerStructureDefinition.getSolarReceiverPositions(pos, state)
 
                 positions?.forEach { p ->
                     val heliostat = world.getBlockEntity(p) as HeliostatBlockEntity
-                    val target = receivers.minByOrNull { it.getManhattanDistance(p) } ?: return@forEach
+                    val target = receivers.minByOrNull { it.distManhattan(p) } ?: return@forEach
                     heliostat.targetBlock = target
-                    heliostat.markDirty()
+                    heliostat.setChanged()
                     heliostat.sync()
                 }
-                player.sendMessage(literal("Linked Heliostats!"), true)
+                player.displayClientMessage(literal("Linked Heliostats!"), true)
             } else {
-                val blockEntity = world.getBlockEntity(pos) as? SolarPowerPlantTowerBlockEntity ?: return ActionResult.PASS
+                val blockEntity = world.getBlockEntity(pos) as? SolarPowerPlantTowerBlockEntity ?: return InteractionResult.PASS
                 if (!blockEntity.multiblockComponent.isBuilt(world, pos, state)) {
-                    player.sendMessage(translatable("text.multiblock.not_built"), true)
-                    blockEntity.multiblockComponent.toggleRender(player.isSneaking)
-                    blockEntity.markDirty()
+                    player.displayClientMessage(translatable("text.multiblock.not_built"), true)
+                    blockEntity.multiblockComponent.toggleRender(player.isShiftKeyDown)
+                    blockEntity.setChanged()
                     blockEntity.sync()
                 } else
-                    player.openHandledScreen(IRScreenHandlerFactory(::SolarPowerPlantTowerScreenHandler, pos))
+                    player.openMenu(IRScreenHandlerFactory(::SolarPowerPlantTowerScreenHandler, pos))
             }
         }
-        return ActionResult.success(world.isClient)
+        return InteractionResult.sidedSuccess(world.isClientSide)
     }
 }

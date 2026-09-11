@@ -13,9 +13,9 @@ import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.bucket
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.block.BlockState
-import net.minecraft.item.ItemStack
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.BlockPos
 
 class GasBurningGeneratorBlockEntity(pos: BlockPos, state: BlockState) : GeneratorBlockEntity(Tier.MK4, MachineRegistry.GAS_BURNING_GENERATOR_REGISTRY, pos, state) {
 
@@ -40,7 +40,7 @@ class GasBurningGeneratorBlockEntity(pos: BlockPos, state: BlockState) : Generat
         if (workingState) {
             generatingTicks++
 
-            if (generatingTicks % 100 == 0 && world!!.random.nextDouble() < 0.6) {
+            if (generatingTicks % 100 == 0 && level!!.random.nextDouble() < 0.6) {
                 inventoryComponent!!.inventory.output(ItemStack(IRItemRegistry.SOOT))
             }
         }

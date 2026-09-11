@@ -1,30 +1,30 @@
 package me.steven.indrev.blocks
 
 import me.steven.indrev.blockentities.solarpowerplant.HeliostatBlockEntity
-import net.minecraft.block.Block
-import net.minecraft.block.BlockEntityProvider
-import net.minecraft.block.BlockRenderType
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityTicker
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.MathHelper
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.RenderShape
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.util.Mth
+import net.minecraft.world.level.Level
 
-class HeliostatBlock(settings: Settings) : Block(settings), BlockEntityProvider {
+class HeliostatBlock(settings: Properties) : Block(settings), EntityBlock {
 
-    override fun getRenderType(state: BlockState?): BlockRenderType = BlockRenderType.ENTITYBLOCK_ANIMATED
+    override fun getRenderShape(state: BlockState?): RenderShape = RenderShape.ENTITYBLOCK_ANIMATED
 
-    override fun createBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = HeliostatBlockEntity(pos, state)
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = HeliostatBlockEntity(pos, state)
 
     override fun <T : BlockEntity?> getTicker(
-        world: World,
+        world: Level,
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return if (world.isClient) null
+        return if (world.isClientSide) null
         else return BlockEntityTicker { world, pos, state, blockEntity ->
             HeliostatBlockEntity.tick(world, pos, state, blockEntity as? HeliostatBlockEntity ?: return@BlockEntityTicker)
         }
@@ -36,22 +36,22 @@ class HeliostatBlock(settings: Settings) : Block(settings), BlockEntityProvider 
         fun getYaw(origin: BlockPos, target: BlockPos): Float {
             val xOffset = target.x + 0.0 - origin.x.toDouble() + 0.0
             val zOffset = target.z + 0.0 - origin.z.toDouble() + 0.0
-            return MathHelper.wrapDegrees((MathHelper.atan2(zOffset, xOffset) * RAD2DEG).toFloat() - 90.0f)
+            return Mth.wrapDegrees((Mth.atan2(zOffset, xOffset) * RAD2DEG).toFloat() - 90.0f)
         }
 
         fun getPitch(origin: BlockPos, target: BlockPos): Float {
             val xOffset = target.x + 0.0f - origin.x.toFloat() + 0.0f
             val yOffset = target.y + 0.0f - origin.y.toFloat() + 0.0f
             val zOffset = target.z + 0.0f - origin.z.toFloat() + 0.0f
-            val g = MathHelper.sqrt(xOffset * xOffset + zOffset * zOffset).toDouble()
-            return MathHelper.wrapDegrees((-(MathHelper.atan2(yOffset.toDouble(), g) * RAD2DEG)).toFloat())
+            val g = Mth.sqrt(xOffset * xOffset + zOffset * zOffset).toDouble()
+            return Mth.wrapDegrees((-(Mth.atan2(yOffset.toDouble(), g) * RAD2DEG)).toFloat())
         }
 
 
-        fun findConnectingHeliostats(origin: BlockPos, world: World, scanned: MutableSet<Long>, positions: MutableSet<Long>) {
+        fun findConnectingHeliostats(origin: BlockPos, world: Level, scanned: MutableSet<Long>, positions: MutableSet<Long>) {
             Direction.values().forEach { dir ->
-                val off = origin.offset(dir)
-                if (scanned.add(off.asLong()) && world.testBlockState(off) { state -> state.block is HeliostatBlock }) {
+                val off = origin.relative(dir)
+                if (scanned.add(off.asLong()) && world.isStateAtPosition(off) { state -> state.block is HeliostatBlock }) {
                     positions.add(off.asLong())
                     findConnectingHeliostats(off, world, scanned, positions)
                 }

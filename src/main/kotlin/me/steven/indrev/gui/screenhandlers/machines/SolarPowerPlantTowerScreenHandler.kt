@@ -9,14 +9,14 @@ import me.steven.indrev.gui.widgets.machines.fluidTank
 import me.steven.indrev.gui.widgets.machines.temperatureBar
 import me.steven.indrev.utils.identifier
 import me.steven.indrev.utils.literal
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
 class SolarPowerPlantTowerScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         SOLAR_POWER_PLANT_TOWER_HANDLER,
@@ -47,7 +47,7 @@ class SolarPowerPlantTowerScreenHandler(
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("solar_power_plant_tower")

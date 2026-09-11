@@ -1,42 +1,42 @@
 package me.steven.indrev.blockentities.miningrig
 
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.render.model.json.ModelTransformation
-import net.minecraft.client.render.model.json.ModelTransformationMode
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.RotationAxis
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import net.minecraft.client.renderer.block.model.ItemTransforms
+import net.minecraft.world.item.ItemDisplayContext
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.core.Direction
+import com.mojang.math.Axis
 
 class MiningRigBlockEntityRenderer : BlockEntityRenderer<MiningRigBlockEntity> {
     override fun render(
         entity: MiningRigBlockEntity?,
         tickDelta: Float,
-        matrices: MatrixStack?,
-        vertexConsumers: VertexConsumerProvider?,
+        matrices: PoseStack?,
+        vertexConsumers: MultiBufferSource?,
         light: Int,
         overlay: Int
     ) {
         if (entity == null || !entity.workingState) return
         matrices?.run {
-            push()
-            val direction = entity.cachedState[HorizontalFacingMachineBlock.HORIZONTAL_FACING]
+            pushPose()
+            val direction = entity.blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING)
             when (direction) {
                 Direction.NORTH -> translate(0.34, 0.6, -0.01)
                 Direction.SOUTH -> translate(0.66, 0.6, 1.01)
                 Direction.WEST -> translate(-0.01, 0.6, 0.66)
                 Direction.EAST -> translate(1.01, 0.6, 0.34)
                 else -> {
-                    pop()
+                    popPose()
                     return
                 }
             }
-            multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(direction.asRotation()))
+            mulPose(Axis.YN.rotationDegrees(direction.toYRot()))
             scale(0.3f, 0.3f, 0.01f)
-            MinecraftClient.getInstance().itemRenderer.renderItem(entity.lastMinedItem, ModelTransformationMode.GUI, 15728880, overlay, this, vertexConsumers, entity.world, 0)
-            pop()
+            Minecraft.getInstance().itemRenderer.renderStatic(entity.lastMinedItem, ItemDisplayContext.GUI, 15728880, overlay, this, vertexConsumers, entity.level, 0)
+            popPose()
         }
     }
 }

@@ -4,18 +4,18 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import me.steven.indrev.blockentities.cables.BasePipeBlockEntity
 import me.steven.indrev.networks.Network
 import me.steven.indrev.networks.NetworkState
-import net.minecraft.block.BlockState
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.chunk.Chunk
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.chunk.ChunkAccess
 
 interface NetworkFactory<T : Network> {
 
     fun process(
         network: T,
         state: NetworkState<T>,
-        world: ServerWorld,
+        world: ServerLevel,
         pos: BlockPos,
         direction: Direction,
         blockState: () -> BlockState
@@ -26,8 +26,8 @@ interface NetworkFactory<T : Network> {
         type: Network.Type<T>,
         state: NetworkState<T>,
         network: T,
-        chunk: Chunk,
-        world: ServerWorld,
+        chunk: ChunkAccess,
+        world: ServerLevel,
         blockPos: BlockPos,
         source: BlockPos,
         direction: Direction
@@ -46,7 +46,7 @@ interface NetworkFactory<T : Network> {
             val blockEntity = chunk.getBlockEntity(blockPos) as? BasePipeBlockEntity ?: return
             DIRECTIONS.forEach { dir ->
                 if (blockEntity.connections[dir]!!.isConnected()) {
-                    val nPos = blockPos.offset(dir)
+                    val nPos = blockPos.relative(dir)
                     if (nPos.x shr 4 == chunk.pos.x && nPos.z shr 4 == chunk.pos.z)
                         deepScan(scanned, type, state, network, chunk, world, nPos, source, dir)
                     else
@@ -58,7 +58,7 @@ interface NetworkFactory<T : Network> {
 
     fun deepScan(
         type: Network.Type<T>,
-        world: ServerWorld,
+        world: ServerLevel,
         source: BlockPos
     ): T {
         val network = type.createEmpty(world)

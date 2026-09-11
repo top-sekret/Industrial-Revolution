@@ -9,8 +9,8 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.Direction
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.Direction
 import java.util.*
 
 open class FluidComponent(val syncable: () -> Syncable, val limit: Long, val tankCount: Int = 1) :
@@ -52,10 +52,10 @@ open class FluidComponent(val syncable: () -> Syncable, val limit: Long, val tan
 
     operator fun get(tank: Int): IRFluidTank = this.parts[tank]
 
-    fun toTag(tag: NbtCompound): NbtCompound {
-        val tanksTag = NbtCompound()
+    fun toTag(tag: CompoundTag): CompoundTag {
+        val tanksTag = CompoundTag()
         parts.forEachIndexed { index, tank ->
-            val tankTag = NbtCompound()
+            val tankTag = CompoundTag()
             tankTag.put("fluids", tank.toTag())
             tanksTag.put(index.toString(), tankTag)
         }
@@ -64,10 +64,10 @@ open class FluidComponent(val syncable: () -> Syncable, val limit: Long, val tan
         return tag
     }
 
-    fun fromTag(tag: NbtCompound?) {
+    fun fromTag(tag: CompoundTag?) {
         val tanksTag = tag?.getCompound("tanks")
 
-        tanksTag?.keys?.forEach { key ->
+        tanksTag?.allKeys?.forEach { key ->
             val index = key.toInt()
             val tankTag = tanksTag.getCompound(key)
             parts[index].fromTag(tankTag.getCompound("fluids"))

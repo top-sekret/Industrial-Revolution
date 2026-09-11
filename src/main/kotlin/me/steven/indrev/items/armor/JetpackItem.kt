@@ -8,16 +8,16 @@ import me.steven.indrev.utils.*
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.item.ArmorItem
-import net.minecraft.item.ItemStack
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
-import net.minecraft.world.World
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.world.level.Level
 import kotlin.math.roundToInt
 
-class JetpackItem(tier: Tier) : ArmorItem(IRArmorMaterial.JETPACK, Type.CHESTPLATE, itemSettings().maxCount(1)), JetpackHandler {
+class JetpackItem(tier: Tier) : ArmorItem(IRArmorMaterial.JETPACK, Type.CHESTPLATE, itemSettings().stacksTo(1)), JetpackHandler {
 
     init {
         FluidStorage.ITEM.registerForItems({ _, ctx -> JetpackHandler.JetpackFluidStorage(this, ctx) }, this)
@@ -27,11 +27,11 @@ class JetpackItem(tier: Tier) : ArmorItem(IRArmorMaterial.JETPACK, Type.CHESTPLA
 
     override val fluidFilter: (FluidVariant) -> Boolean = { it.isOf(IRFluidRegistry.HYDROGEN_STILL) }
 
-    override fun appendTooltip(
+    override fun appendHoverText(
         stack: ItemStack,
-        world: World?,
-        tooltip: MutableList<Text>,
-        context: TooltipContext?
+        world: Level?,
+        tooltip: MutableList<Component>,
+        context: TooltipFlag?
     ) {
         val fuel = getFuelStored(stack)
         if (fuel.amount > 0) {
@@ -40,18 +40,18 @@ class JetpackItem(tier: Tier) : ArmorItem(IRArmorMaterial.JETPACK, Type.CHESTPLA
         }
         tooltip.add(
             translatable("item.indrev.jetpack.tooltip", literal("").append(
-                IndustrialRevolutionClient.JETPACK_TOGGLE_KEYBINDING.boundKeyLocalizedText).formatted(Formatting.AQUA)).formatted(
-                Formatting.GRAY))
-        super.appendTooltip(stack, world, tooltip, context)
+                IndustrialRevolutionClient.JETPACK_TOGGLE_KEYBINDING.translatedKeyMessage).withStyle(ChatFormatting.AQUA)).withStyle(
+                ChatFormatting.GRAY))
+        super.appendHoverText(stack, world, tooltip, context)
     }
 
-    override fun getItemBarStep(stack: ItemStack): Int {
+    override fun getBarWidth(stack: ItemStack): Int {
         val volume = getFuelStored(stack)
         return (13.0 - (((capacity - volume.amount()) * 13) / capacity).toDouble()).roundToInt()
     }
 
-    override fun getItemBarColor(stack: ItemStack): Int = FluidRenderHandlerRegistry.INSTANCE.get(getFuelStored(stack).resource.fluid).getFluidColor(null, null, getFuelStored(stack).resource.fluid.defaultState)
+    override fun getBarColor(stack: ItemStack): Int = FluidRenderHandlerRegistry.INSTANCE.get(getFuelStored(stack).resource.fluid).getFluidColor(null, null, getFuelStored(stack).resource.fluid.defaultFluidState())
 
-    override fun isItemBarVisible(stack: ItemStack): Boolean = getFuelStored(stack).amount > 0
+    override fun isBarVisible(stack: ItemStack): Boolean = getFuelStored(stack).amount > 0
 
 }

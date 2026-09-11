@@ -14,9 +14,9 @@ import me.steven.indrev.recipes.machines.IRRecipeType
 import me.steven.indrev.recipes.machines.SmelterRecipe
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.bucket
-import net.minecraft.block.BlockState
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 class SmelterBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
     CraftingMachineBlockEntity<SmelterRecipe>(tier, MachineRegistry.SMELTER_REGISTRY, pos, state) {
@@ -50,7 +50,7 @@ class SmelterBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
         val direction = (state.block as MachineBlock).getFacing(state)
         when (type) {
             ConfigurationType.ITEM -> {
-                configuration[direction.rotateYClockwise()] = TransferMode.INPUT
+                configuration[direction.getClockWise()] = TransferMode.INPUT
             }
             else -> super.applyDefault(state, type, configuration)
         }

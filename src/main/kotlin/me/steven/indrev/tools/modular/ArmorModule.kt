@@ -1,20 +1,20 @@
 package me.steven.indrev.tools.modular
 
 import me.steven.indrev.registry.IRItemRegistry
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.item.ItemConvertible
-import net.minecraft.item.ItemStack
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.level.ItemLike
+import net.minecraft.world.item.ItemStack
 import me.steven.indrev.utils.literal
-import net.minecraft.text.Text
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.Formatting
+import net.minecraft.ChatFormatting
 
 enum class ArmorModule(
     override val key: String,
     val slots: Array<EquipmentSlot>,
     override val maxLevel: Int,
-    override val item: ItemConvertible,
+    override val item: ItemLike,
     val hasTexture: Boolean,
     val hasOverlay: Boolean,
 ) : Module {
@@ -33,39 +33,39 @@ enum class ArmorModule(
     MAGNET("magnet", arrayOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET), 1, { IRItemRegistry.MAGNET_MODULE }, false, false),
     JETPACK("jetpack", arrayOf(EquipmentSlot.CHEST), 1, { IRItemRegistry.JETPACK_MODULE_ITEM }, false, false),
     WATER_AFFINITY("water_affinity", arrayOf(EquipmentSlot.CHEST, EquipmentSlot.LEGS), 1, { IRItemRegistry.WATER_AFFINITY_MODULE }, false, false) {
-        override fun getTooltip(stack: ItemStack, tooltip: MutableList<Text>?) {
-            val chestplate = translatable("item.indrev.module_water_affinity.on", translatable("item.indrev.module_water_affinity.chestplate").formatted(Formatting.GOLD))
-            tooltip?.add(chestplate.formatted(Formatting.BLUE, Formatting.ITALIC))
+        override fun getTooltip(stack: ItemStack, tooltip: MutableList<Component>?) {
+            val chestplate = translatable("item.indrev.module_water_affinity.on", translatable("item.indrev.module_water_affinity.chestplate").withStyle(ChatFormatting.GOLD))
+            tooltip?.add(chestplate.withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC))
             tooltip?.add(literal("   ")
                 .append(translatable("item.indrev.module_water_affinity.tooltip")
-                    .formatted(Formatting.BLUE, Formatting.ITALIC)))
-            val legs = translatable("item.indrev.module_water_affinity.on", translatable("item.indrev.module_water_affinity.leggings").formatted(Formatting.GOLD))
-            tooltip?.add(legs.formatted(Formatting.BLUE, Formatting.ITALIC))
+                    .withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)))
+            val legs = translatable("item.indrev.module_water_affinity.on", translatable("item.indrev.module_water_affinity.leggings").withStyle(ChatFormatting.GOLD))
+            tooltip?.add(legs.withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC))
             tooltip?.add(literal("   ")
                 .append(translatable("item.indrev.module_water_affinity.tooltip1")
-                    .formatted(Formatting.BLUE, Formatting.ITALIC)))
+                    .withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)))
             tooltip?.add(literal(" "))
             if (Screen.hasShiftDown()) {
                 val maxLevelText = translatable(
                     "item.indrev.module_max_level",
-                    literal(maxLevel.toString()).formatted(Formatting.GOLD)
+                    literal(maxLevel.toString()).withStyle(ChatFormatting.GOLD)
                 )
-                tooltip?.add(maxLevelText.formatted(Formatting.BLUE))
+                tooltip?.add(maxLevelText.withStyle(ChatFormatting.BLUE))
             }
 
-            tooltip?.add(translatable("item.indrev.module_parts").formatted(Formatting.BLUE))
+            tooltip?.add(translatable("item.indrev.module_parts").withStyle(ChatFormatting.BLUE))
             slots.forEach {
-                tooltip?.add(translatable("item.indrev.module_parts_${it.toString().lowercase()}").formatted(Formatting.GOLD))
+                tooltip?.add(translatable("item.indrev.module_parts_${it.toString().lowercase()}").withStyle(ChatFormatting.GOLD))
             }
         }
                                                                                                                                                   },
     COLOR("color", arrayOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET), -1, { null },false, false);
 
-    override fun getTooltip(stack: ItemStack, tooltip: MutableList<Text>?) {
+    override fun getTooltip(stack: ItemStack, tooltip: MutableList<Component>?) {
         super.getTooltip(stack, tooltip)
-        tooltip?.add(translatable("item.indrev.module_parts").formatted(Formatting.BLUE))
+        tooltip?.add(translatable("item.indrev.module_parts").withStyle(ChatFormatting.BLUE))
         slots.forEach {
-            tooltip?.add(translatable("item.indrev.module_parts_${it.toString().lowercase()}").formatted(Formatting.GOLD))
+            tooltip?.add(translatable("item.indrev.module_parts_${it.toString().lowercase()}").withStyle(ChatFormatting.GOLD))
         }
     }
 

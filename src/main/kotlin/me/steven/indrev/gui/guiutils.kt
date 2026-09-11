@@ -1,4 +1,4 @@
-package me.steven.indrev.utils
+package me.steven.indrev.gui
 
 import io.github.cottonmc.cotton.gui.SyncedGuiDescription
 import io.github.cottonmc.cotton.gui.ValidatedSlot
@@ -18,16 +18,18 @@ import me.steven.indrev.gui.widgets.misc.WText
 import me.steven.indrev.gui.widgets.misc.WTooltipedItemSlot
 import me.steven.indrev.items.upgrade.IREnhancerItem
 import me.steven.indrev.packets.common.ToggleFactoryStackSplittingPacket
+import me.steven.indrev.utils.UPGRADE_SLOT_PANEL_PAINTER
+import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.inventory.Inventory
-import net.minecraft.item.ItemStack
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.Container
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
 fun WGridPanel.add(w: WWidget, x: Double, y: Double, width: Double, height: Double) {
     this.add(w, x.toInt(), y.toInt(), width.toInt(), height.toInt())
@@ -44,9 +46,9 @@ val SPLIT_OFF_ICON = identifier("textures/gui/split_off.png")
 
 fun SyncedGuiDescription.configure(
     titleId: String,
-    ctx: ScreenHandlerContext,
-    playerInventory: PlayerInventory,
-    blockInventory: Inventory,
+    ctx: ContainerLevelAccess,
+    playerInventory: Inventory,
+    blockInventory: Container,
     panel: WGridPanel = rootPanel as WGridPanel,
     invPos: Double = 4.0,
     widgetPos: Double = 0.15
@@ -56,7 +58,7 @@ fun SyncedGuiDescription.configure(
     val title = WText(translatable(titleId), HorizontalAlignment.CENTER, 0x404040)
     var titlePos = 4.7
 
-    ctx.run { world, blockPos ->
+    ctx.execute { world, blockPos ->
         val blockEntity = world.getBlockEntity(blockPos) as BaseBlockEntity
 
         val energyWidget = energyBar(blockEntity)
@@ -82,11 +84,11 @@ fun SyncedGuiDescription.configure(
     panel.add(title, titlePos, 0.0)
 }
 
-fun addSplitStackButton(blockEntity: CraftingMachineBlockEntity<*>, blockPos: BlockPos, world: World, panel: WGridPanel) {
+fun addSplitStackButton(blockEntity: CraftingMachineBlockEntity<*>, blockPos: BlockPos, world: Level, panel: WGridPanel) {
     val buttonPanel = WGridPanel()
     val button = object : WButton() {
         init {
-            if (world.isClient) {
+            if (world.isClientSide) {
                 icon = Icon { matrices, x, y, size ->
                     val id = if (blockEntity.isSplitOn) SPLIT_ON_ICON else SPLIT_OFF_ICON
                     ScreenDrawing.texturedRect(matrices, x + 1, y + 1, size, size, id, -1)
@@ -100,54 +102,54 @@ fun addSplitStackButton(blockEntity: CraftingMachineBlockEntity<*>, blockPos: Bl
     }
     button.setOnClick {
         blockEntity.isSplitOn = !blockEntity.isSplitOn
-        val buf = PacketByteBuf(Unpooled.buffer())
+        val buf = FriendlyByteBuf(Unpooled.buffer())
         buf.writeBlockPos(blockPos)
         ClientPlayNetworking.send(ToggleFactoryStackSplittingPacket.SPLIT_STACKS_PACKET, buf)
     }
-    if (world.isClient)
+    if (world.isClientSide)
         buttonPanel.backgroundPainter = UPGRADE_SLOT_PANEL_PAINTER
     buttonPanel.add(button, 0, 0)
     panel.add(buttonPanel, 9.7, 4.2)
     button.setSize(20, 20)
 }
 
-fun addUpgradeSlots(blockEntity: MachineBlockEntity<*>, blockInventory: Inventory, world: World, panel: WGridPanel) {
+fun addUpgradeSlots(blockEntity: MachineBlockEntity<*>, blockInventory: Container, world: Level, panel: WGridPanel) {
     val enhancerComponent = blockEntity.enhancerComponent!!
     val slotPanel = WGridPanel()
     for ((i, slot) in enhancerComponent.slots.withIndex()) {
         val s =
             object : WTooltipedItemSlot(inventory = blockInventory, startIndex = slot, emptyTooltip = mutableListOf(translatable("gui.indrev.upgrade_slot_type"))) {
-                override fun createSlotPeer(inventory: Inventory?, index: Int, x: Int, y: Int): ValidatedSlot {
+                override fun createSlotPeer(inventory: Container?, index: Int, x: Int, y: Int): ValidatedSlot {
                     return object : ValidatedSlot(inventory, index, x, y) {
-                        override fun getMaxItemCount(stack: ItemStack): Int {
+                        override fun getMaxStackSize(stack: ItemStack): Int {
                             val upgrade = (stack.item as? IREnhancerItem)?.enhancer ?: return 0
                             return enhancerComponent.maxSlotCount(upgrade)
                         }
                     }
                 }
             }
-        if (world.isClient)
+        if (world.isClientSide)
             s.backgroundPainter = if (enhancerComponent.isLocked(slot, blockEntity.tier)) getLockedSlotPainter(
                 blockInventory,
                 slot
             ) else getUpgradeSlotPainter(blockInventory, slot)
         slotPanel.add(s, 0, i)
     }
-    if (world.isClient)
+    if (world.isClientSide)
         slotPanel.backgroundPainter = UPGRADE_SLOT_PANEL_PAINTER
     panel.add(slotPanel, 9.7, -0.25)
 }
 
-fun addTemperatureWidget(blockEntity: MachineBlockEntity<*>, panel: WGridPanel, blockInventory: Inventory, world: World, widgetPos: Double) {
+fun addTemperatureWidget(blockEntity: MachineBlockEntity<*>, panel: WGridPanel, blockInventory: Container, world: Level, widgetPos: Double) {
     panel.add(temperatureBar(blockEntity), 0.95, widgetPos)
     val coolerSlot =
         WTooltipedItemSlot.of(blockInventory, blockEntity.inventoryComponent!!.inventory.coolerSlot!!, translatable("gui.indrev.cooler_slot_type"))
-    if (world.isClient)
+    if (world.isClientSide)
         coolerSlot.backgroundPainter = getCoolerSlotPainter(blockInventory, 1)
     panel.add(coolerSlot, 0.75, widgetPos + 2.6)
 }
 
-fun addAOEWidgets(world: World, blockEntity: AOEMachineBlockEntity<*>, panel: WGridPanel) {
+fun addAOEWidgets(world: Level, blockEntity: AOEMachineBlockEntity<*>, panel: WGridPanel) {
     val buttonPanel = WGridPanel()
     val button = object : WButton() {
         override fun addTooltip(information: TooltipBuilder?) {
@@ -157,7 +159,7 @@ fun addAOEWidgets(world: World, blockEntity: AOEMachineBlockEntity<*>, panel: WG
     button.setOnClick {
         blockEntity.renderWorkingArea = !blockEntity.renderWorkingArea
     }
-    if (world.isClient) {
+    if (world.isClientSide) {
         button.icon = Icon { matrices, x, y, _ ->
             ScreenDrawing.texturedRect(matrices,x + 1, y + 1, 16, 16, identifier("textures/gui/range_icon.png"), -1)
         }
@@ -168,17 +170,17 @@ fun addAOEWidgets(world: World, blockEntity: AOEMachineBlockEntity<*>, panel: WG
     button.setSize(20, 20)
 }
 
-fun WItemSlot.setPainterSafe(ctx: ScreenHandlerContext, painter: () -> BackgroundPainter) {
-    ctx.run { world, _ ->
-        if (world.isClient) this.backgroundPainter = painter()
+fun WItemSlot.setPainterSafe(ctx: ContainerLevelAccess, painter: () -> BackgroundPainter) {
+    ctx.execute { world, _ ->
+        if (world.isClientSide) this.backgroundPainter = painter()
     }
 }
 
-fun WItemSlot.setIcon(ctx: ScreenHandlerContext, inventory: Inventory, slot: Int, identifier: Identifier) {
+fun WItemSlot.setIcon(ctx: ContainerLevelAccess, inventory: Container, slot: Int, identifier: ResourceLocation) {
     setPainterSafe(ctx) {
         BackgroundPainter { matrices, left, top, widget ->
             BackgroundPainter.SLOT.paintBackground(matrices, left, top, widget)
-            if (inventory.getStack(slot).isEmpty)
+            if (inventory.getItem(slot).isEmpty)
                 ScreenDrawing.texturedRect(matrices, left + 1, top + 1, 16, 16, identifier, -1)
         }
     }
@@ -186,32 +188,32 @@ fun WItemSlot.setIcon(ctx: ScreenHandlerContext, inventory: Inventory, slot: Int
 
 val POWER_ICON_ID = identifier("textures/gui/power_icon.png")
 
-fun getEnergySlotPainter(inventory: Inventory, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
+fun getEnergySlotPainter(inventory: Container, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
     BackgroundPainter.SLOT.paintBackground(matrices, left, top, widget)
-    if (inventory.getStack(slot).isEmpty)
+    if (inventory.getItem(slot).isEmpty)
         ScreenDrawing.texturedRect(matrices, left, top, 18, 18, POWER_ICON_ID, -1)
 }
 
 val VENT_ICON_ID = identifier("textures/gui/vent_icon.png")
 
-fun getCoolerSlotPainter(inventory: Inventory, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
+fun getCoolerSlotPainter(inventory: Container, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
     BackgroundPainter.SLOT.paintBackground(matrices, left, top, widget)
-    if (inventory.getStack(slot).isEmpty)
+    if (inventory.getItem(slot).isEmpty)
         ScreenDrawing.texturedRect(matrices, left, top, 18, 18, VENT_ICON_ID, -1)
 }
 
 val UPGRADE_ICON_ID = identifier("textures/gui/upgrade_icon.png")
 
-fun getUpgradeSlotPainter(inventory: Inventory, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
+fun getUpgradeSlotPainter(inventory: Container, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
     BackgroundPainter.SLOT.paintBackground(matrices, left, top, widget)
-    if (inventory.getStack(slot).isEmpty)
+    if (inventory.getItem(slot).isEmpty)
         ScreenDrawing.texturedRect(matrices, left, top, 18, 18, UPGRADE_ICON_ID, -1)
 }
 
 val LOCKED_ICON_ID = identifier("textures/gui/locked_icon.png")
 
-fun getLockedSlotPainter(inventory: Inventory, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
+fun getLockedSlotPainter(inventory: Container, slot: Int) = BackgroundPainter { matrices, left, top, widget ->
     BackgroundPainter.SLOT.paintBackground(matrices, left, top, widget)
-    if (inventory.getStack(slot).isEmpty)
+    if (inventory.getItem(slot).isEmpty)
         ScreenDrawing.texturedRect(matrices, left, top, 18, 18, LOCKED_ICON_ID, -1)
 }

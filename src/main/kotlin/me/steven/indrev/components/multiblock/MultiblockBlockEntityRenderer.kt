@@ -1,40 +1,40 @@
 package me.steven.indrev.components.multiblock
 
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.BlockRotation
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.level.block.Rotation
 
 class MultiblockBlockEntityRenderer<T : BlockEntity>(val provider: (T) -> MultiBlockComponent) : BlockEntityRenderer<T> {
     override fun render(
         entity: T,
         tickDelta: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
         overlay: Int
     ) {
         val multiblock = provider(entity)
         if (!multiblock.shouldRenderHologram) return
-        val rotation = MultiblockMatcher.rotateBlock(entity.cachedState[HorizontalFacingMachineBlock.HORIZONTAL_FACING].opposite)
-        val def = multiblock.getSelectedMatcher(entity.world!!, entity.pos, entity.cachedState).definition
+        val rotation = MultiblockMatcher.rotateBlock(entity.blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING).opposite)
+        val def = multiblock.getSelectedMatcher(entity.level!!, entity.blockPos, entity.blockState).definition
         def.holder.variants.values.toList()[multiblock.variant % def.holder.variants.size].forEach { (offset, state) ->
-            matrices.push()
+            matrices.pushPose()
             val rotated = offset.rotate(rotation)
-            val blockPos = entity.pos.subtract(rotated)
-            val blockState = entity.world!!.getBlockState(blockPos)
-            if (blockState.isReplaceable) {
+            val blockPos = entity.blockPos.subtract(rotated)
+            val blockState = entity.level!!.getBlockState(blockPos)
+            if (blockState.canBeReplaced()) {
                 matrices.translate(-rotated.x.toDouble() + 0.25, -rotated.y.toDouble() + 0.25, -rotated.z.toDouble() + 0.25)
                 matrices.scale(0.5f, 0.5f, 0.5f)
-                MinecraftClient.getInstance().blockRenderManager
-                    .renderBlockAsEntity(state.display.rotate(rotation.rotate(BlockRotation.CLOCKWISE_180)), matrices, vertexConsumers, 15728880, overlay)
+                Minecraft.getInstance().blockRenderer
+                    .renderSingleBlock(state.display.rotate(rotation.getRotated(Rotation.CLOCKWISE_180)), matrices, vertexConsumers, 15728880, overlay)
             }
-            matrices.pop()
+            matrices.popPose()
         }
     }
 
-    override fun rendersOutsideBoundingBox(blockEntity: T): Boolean = true
+    override fun shouldRenderOffScreen(blockEntity: T): Boolean = true
 }

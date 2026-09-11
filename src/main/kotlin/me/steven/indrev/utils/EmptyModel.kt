@@ -3,60 +3,64 @@ package me.steven.indrev.utils
 import com.mojang.datafixers.util.Pair
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext
-import net.minecraft.block.BlockState
-import net.minecraft.client.render.model.*
-import net.minecraft.client.render.model.json.ModelOverrideList
-import net.minecraft.client.render.model.json.ModelTransformation
-import net.minecraft.client.texture.Sprite
-import net.minecraft.client.util.SpriteIdentifier
-import net.minecraft.item.ItemStack
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.BlockRenderView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.renderer.block.model.BakedQuad
+import net.minecraft.client.resources.model.BakedModel
+import net.minecraft.client.resources.model.ModelBaker
+import net.minecraft.client.resources.model.ModelState
+import net.minecraft.client.resources.model.UnbakedModel
+import net.minecraft.client.renderer.block.model.ItemOverrides
+import net.minecraft.client.renderer.block.model.ItemTransforms
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.client.resources.model.Material
+import net.minecraft.world.item.ItemStack
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.BlockAndTintGetter
 import java.util.function.Function
 import java.util.function.Supplier
 
 object EmptyModel : UnbakedModel, BakedModel, FabricBakedModel {
-    override fun getModelDependencies(): MutableCollection<Identifier> = mutableListOf()
-    override fun setParents(modelLoader: Function<Identifier, UnbakedModel>?) {
+    override fun getDependencies(): MutableCollection<ResourceLocation> = mutableListOf()
+    override fun resolveParents(modelLoader: Function<ResourceLocation, UnbakedModel>?) {
     }
 
     override fun bake(
-        loader: Baker?,
-        textureGetter: Function<SpriteIdentifier, Sprite>?,
-        rotationContainer: ModelBakeSettings?,
-        modelId: Identifier?
+        loader: ModelBaker?,
+        textureGetter: Function<Material, TextureAtlasSprite>?,
+        rotationContainer: ModelState?,
+        modelId: ResourceLocation?
     ): BakedModel = this
 
-    override fun getQuads(state: BlockState?, face: Direction?, random: Random?): MutableList<BakedQuad> = mutableListOf()
+    override fun getQuads(state: BlockState?, face: Direction?, random: RandomSource?): MutableList<BakedQuad> = mutableListOf()
 
     override fun useAmbientOcclusion(): Boolean = false
 
-    override fun hasDepth(): Boolean = false
+    override fun isGui3d(): Boolean = false
 
-    override fun isSideLit(): Boolean = false
+    override fun usesBlockLight(): Boolean = false
 
-    override fun isBuiltin(): Boolean = false
+    override fun isCustomRenderer(): Boolean = false
 
-    override fun getParticleSprite(): Sprite? = null
+    override fun getParticleIcon(): TextureAtlasSprite? = null
 
-    override fun getTransformation(): ModelTransformation = ModelTransformation.NONE
+    override fun getTransforms(): ItemTransforms = ItemTransforms.NO_TRANSFORMS
 
-    override fun getOverrides(): ModelOverrideList = ModelOverrideList.EMPTY
+    override fun getOverrides(): ItemOverrides = ItemOverrides.EMPTY
 
     override fun isVanillaAdapter(): Boolean = false
 
     override fun emitBlockQuads(
-        blockView: BlockRenderView?,
+        blockView: BlockAndTintGetter?,
         state: BlockState?,
         pos: BlockPos?,
-        randomSupplier: Supplier<Random>?,
+        randomSupplier: Supplier<RandomSource>?,
         context: RenderContext?
     ) {
     }
 
-    override fun emitItemQuads(stack: ItemStack?, randomSupplier: Supplier<Random>?, context: RenderContext?) {
+    override fun emitItemQuads(stack: ItemStack?, randomSupplier: Supplier<RandomSource>?, context: RenderContext?) {
     }
 }

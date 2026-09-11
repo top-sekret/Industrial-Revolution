@@ -5,11 +5,11 @@ import me.steven.indrev.components.CraftingComponent
 import me.steven.indrev.recipes.machines.entries.InputEntry
 import me.steven.indrev.recipes.machines.entries.OutputEntry
 import me.steven.indrev.utils.*
-import net.minecraft.item.ItemStack
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.recipe.Ingredient
-import net.minecraft.recipe.RecipeSerializer
-import net.minecraft.util.Identifier
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.item.crafting.Ingredient
+import net.minecraft.world.item.crafting.RecipeSerializer
+import net.minecraft.resources.ResourceLocation
 
 abstract class IRFluidRecipe : IRRecipe {
     abstract val fluidInput: Array<IRFluidAmount>
@@ -36,8 +36,8 @@ abstract class IRFluidRecipe : IRRecipe {
         return super.canStart(component)
     }
 
-    open class IRFluidRecipeSerializer<T : IRFluidRecipe>(private val factory: (Identifier, Array<InputEntry>, Array<OutputEntry>, Array<IRFluidAmount>, Array<IRFluidAmount>, Int) -> T) : RecipeSerializer<T> {
-        override fun read(id: Identifier, buf: PacketByteBuf): T {
+    open class IRFluidRecipeSerializer<T : IRFluidRecipe>(private val factory: (ResourceLocation, Array<InputEntry>, Array<OutputEntry>, Array<IRFluidAmount>, Array<IRFluidAmount>, Int) -> T) : RecipeSerializer<T> {
+        override fun fromNetwork(id: ResourceLocation, buf: FriendlyByteBuf): T {
             val ticks = buf.readInt()
             val inputFluidsSize = buf.readInt()
             val inputFluids = mutableListOf<IRFluidAmount>()
@@ -53,21 +53,21 @@ abstract class IRFluidRecipe : IRRecipe {
             val size = buf.readInt()
             val ingredients = mutableListOf<InputEntry>()
             (0 until size).forEach { _ ->
-                val ingredient = Ingredient.fromPacket(buf)
+                val ingredient = Ingredient.fromNetwork(buf)
                 val count = buf.readInt()
                 ingredients.add(InputEntry(ingredient, count))
             }
             val outputSize = buf.readInt()
             val output = mutableListOf<OutputEntry>()
             (0 until outputSize).forEach { _ ->
-                val stack = buf.readItemStack()
+                val stack = buf.readItem()
                 val chance = buf.readDouble()
                 output.add(OutputEntry(stack, chance))
             }
             return factory(id, ingredients.toTypedArray(), output.toTypedArray(), inputFluids.toTypedArray(), outputFluids.toTypedArray(), ticks)
         }
 
-        override fun read(id: Identifier, json: JsonObject): T {
+        override fun fromJson(id: ResourceLocation, json: JsonObject): T {
             val ingredients = IRRecipe.ingredientsFromElement(json["ingredients"])
             val ticks = json.get("processTime").asInt
             val output = IRRecipe.itemStacksFromElement(json["output"])
@@ -80,7 +80,7 @@ abstract class IRFluidRecipe : IRRecipe {
             return factory(id, ingredients, output, fluidInput, fluidOutput, ticks)
         }
 
-        override fun write(buf: PacketByteBuf, recipe: T) {
+        override fun toNetwork(buf: FriendlyByteBuf, recipe: T) {
             buf.writeInt(recipe.ticks)
             buf.writeInt(recipe.fluidInput.size)
             recipe.fluidInput.forEach { fluidInput ->
@@ -92,12 +92,12 @@ abstract class IRFluidRecipe : IRRecipe {
             }
             buf.writeInt(recipe.input.size)
             recipe.input.forEach { (ingredient, count) ->
-                ingredient.write(buf)
+                ingredient.toNetwork(buf)
                 buf.writeInt(count)
             }
             buf.writeInt(recipe.outputs.size)
             recipe.outputs.forEach { (stack, chance) ->
-                buf.writeItemStack(stack)
+                buf.writeItem(stack)
                 buf.writeDouble(chance)
             }
         }

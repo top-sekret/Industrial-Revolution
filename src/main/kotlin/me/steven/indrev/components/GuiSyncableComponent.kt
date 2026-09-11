@@ -4,7 +4,7 @@ import me.steven.indrev.blockentities.BaseBlockEntity
 import me.steven.indrev.gui.properties.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.network.PacketByteBuf
+import net.minecraft.network.FriendlyByteBuf
 
 class GuiSyncableComponent  {
 
@@ -28,10 +28,10 @@ interface SyncableObject {
 
     fun markDirty(condition: () -> Boolean = { true })
 
-    fun toPacket(buf: PacketByteBuf)
+    fun toPacket(buf: FriendlyByteBuf)
 
     @Environment(EnvType.CLIENT)
-    fun fromPacket(buf: PacketByteBuf)
+    fun fromPacket(buf: FriendlyByteBuf)
 }
 
 open class DefaultSyncableObject : SyncableObject {
@@ -42,10 +42,10 @@ open class DefaultSyncableObject : SyncableObject {
         if (isDirty || condition()) isDirty = true
     }
 
-    override fun toPacket(buf: PacketByteBuf) {
+    override fun toPacket(buf: FriendlyByteBuf) {
     }
 
-    override fun fromPacket(buf: PacketByteBuf) {
+    override fun fromPacket(buf: FriendlyByteBuf) {
     }
 }
 
@@ -56,9 +56,9 @@ fun <T : SyncableObject> wrapTrackedObject(index: Int, obj: T): SyncableProperty
             get() = obj.isDirty
             set(value) { obj.isDirty = value }
 
-        override fun toPacket(buf: PacketByteBuf) = obj.toPacket(buf)
+        override fun toPacket(buf: FriendlyByteBuf) = obj.toPacket(buf)
 
-        override fun fromPacket(buf: PacketByteBuf) = obj.fromPacket(buf)
+        override fun fromPacket(buf: FriendlyByteBuf) = obj.fromPacket(buf)
     }
 }
 
@@ -72,7 +72,7 @@ fun BaseBlockEntity.trackInt(index: Int, provider: () -> Int) {
     val component = this.guiSyncableComponent ?: error("$this does not provide gui_syncable component")
     component.add(index, object : IntSyncableProperty(index, provider()) {
         override var value: Int
-            get() = if (world!!.isClient) clientValue else provider()
+            get() = if (level!!.isClientSide) clientValue else provider()
             set(value) {
                 clientValue = value
             }
@@ -97,7 +97,7 @@ fun BaseBlockEntity.trackLong(index: Int, provider: () -> Long) {
     val component = this.guiSyncableComponent ?: error("$this does not provide gui_syncable component")
     component.add(index, object : LongSyncableProperty(index, provider()) {
         override var value: Long
-            get() = if (world!!.isClient) clientValue else provider()
+            get() = if (level!!.isClientSide) clientValue else provider()
             set(value) {
                 clientValue = value
             }
@@ -122,7 +122,7 @@ fun BaseBlockEntity.trackDouble(index: Int, provider: () -> Double) {
     val component = this.guiSyncableComponent ?: error("$this does not provide gui_syncable component")
     component.add(index, object : DoubleSyncableProperty(index, provider()) {
         override var value: Double
-            get() = if (world!!.isClient) clientValue else provider()
+            get() = if (level!!.isClientSide) clientValue else provider()
             set(value) {
                 clientValue = value
             }
@@ -147,7 +147,7 @@ fun BaseBlockEntity.trackBoolean(index: Int, provider: () -> Boolean) {
     val component = this.guiSyncableComponent ?: error("$this does not provide gui_syncable component")
     component.add(index, object : BooleanSyncableProperty(index, provider()) {
         override var value: Boolean
-            get() = if (world!!.isClient) clientValue else provider()
+            get() = if (level!!.isClientSide) clientValue else provider()
             set(value) {
                 clientValue = value
             }
@@ -172,7 +172,7 @@ fun <T : Enum<T>> BaseBlockEntity.trackEnum(index: Int, values: Array<T>, provid
     val component = this.guiSyncableComponent ?: error("$this does not provide gui_syncable component")
     component.add(index, object : EnumSyncableProperty<T>(index, provider(), values) {
         override var value: T
-            get() = if (world!!.isClient) clientValue else provider()
+            get() = if (level!!.isClientSide) clientValue else provider()
             set(value) {
                 clientValue = value
             }

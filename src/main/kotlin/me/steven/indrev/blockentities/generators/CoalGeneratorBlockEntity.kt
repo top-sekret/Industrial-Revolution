@@ -4,10 +4,10 @@ import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.components.TemperatureComponent
 import me.steven.indrev.inventories.inventory
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.AbstractFurnaceBlockEntity
-import net.minecraft.item.Item
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
+import net.minecraft.world.item.Item
+import net.minecraft.core.BlockPos
 
 class CoalGeneratorBlockEntity(pos: BlockPos, state: BlockState) :
     SolidFuelGeneratorBlockEntity(Tier.MK1, MachineRegistry.COAL_GENERATOR_REGISTRY, pos, state) {
@@ -25,6 +25,6 @@ class CoalGeneratorBlockEntity(pos: BlockPos, state: BlockState) :
     override fun getFuelMap(): Map<Item, Int> = BURN_TIME_MAP
 
     companion object {
-        private val BURN_TIME_MAP = AbstractFurnaceBlockEntity.createFuelTimeMap()
+        private val BURN_TIME_MAP = AbstractFurnaceBlockEntity.getFuel()
     }
 }

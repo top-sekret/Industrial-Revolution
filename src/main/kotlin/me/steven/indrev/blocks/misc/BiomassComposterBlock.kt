@@ -9,34 +9,38 @@ import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
-import net.minecraft.block.*
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityTicker
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.BooleanProperty
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Hand
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.ComposterBlock
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.BooleanProperty
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
-class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)), BlockEntityProvider {
+class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)), EntityBlock {
 
     init {
-        this.defaultState = stateManager.defaultState.with(CLOSED, false)
+        this.registerDefaultState(stateDefinition.any().setValue(CLOSED, false))
     }
 
-    override fun createBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = BiomassComposterBlockEntity(pos, state)
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = BiomassComposterBlockEntity(pos, state)
 
     override fun <T : BlockEntity?> getTicker(
-        world: World,
+        world: Level,
         state: BlockState,
         type: BlockEntityType<T>
     ): BlockEntityTicker<T>? {
-        return if (world.isClient) null
+        return if (world.isClientSide) null
         else BlockEntityTicker { _, _, state, blockEntity ->
             BiomassComposterBlockEntity.tick(
                 state, blockEntity as? BiomassComposterBlockEntity ?: return@BlockEntityTicker
@@ -44,67 +48,67 @@ class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)
         }
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block, BlockState>?) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
         builder?.add(CLOSED)
     }
 
-    override fun onUse(
+    override fun use(
         state: BlockState,
-        world: World,
+        world: Level,
         pos: BlockPos,
-        player: PlayerEntity,
-        hand: Hand,
+        player: Player,
+        hand: InteractionHand,
         hit: BlockHitResult?
-    ): ActionResult {
-        val stack = player.getStackInHand(hand)
-        val blockEntity = world.getBlockEntity(pos) as? BiomassComposterBlockEntity ?: return ActionResult.PASS
+    ): InteractionResult {
+        val stack = player.getItemInHand(hand)
+        val blockEntity = world.getBlockEntity(pos) as? BiomassComposterBlockEntity ?: return InteractionResult.PASS
         val inHand = ContainerItemContext.ofPlayerHand(player, hand).find(FluidStorage.ITEM)
         val result = StorageUtil.move(inHand, blockEntity.fluidInv, { true }, bucket, null)
         if (result > 0) {
-            blockEntity.markDirty()
-            if (!world.isClient)
+            blockEntity.setChanged()
+            if (!world.isClientSide)
                 blockEntity.sync()
-            return ActionResult.success(world.isClient)
-        } else if (ComposterBlock.ITEM_TO_LEVEL_INCREASE_CHANCE.contains(stack.item) || stack.isEmpty) {
+            return InteractionResult.sidedSuccess(world.isClientSide)
+        } else if (ComposterBlock.COMPOSTABLES.contains(stack.item) || stack.isEmpty) {
             compost(stack, player, blockEntity, world)
-        } else if (state[CLOSED]) {
-            world.setBlockState(pos, state.with(CLOSED, false))
+        } else if (state.getValue(CLOSED)) {
+            world.setBlockAndUpdate(pos, state.setValue(CLOSED, false))
             if (!player.isCreative)
-                player.inventory.offerOrDrop(ItemStack(IRBlockRegistry.PLANKS))
-        } else if (stack.isOf(IRBlockRegistry.PLANKS.asItem())) {
-            world.setBlockState(pos, state.with(CLOSED, true))
+                player.inventory.placeItemBackInInventory(ItemStack(IRBlockRegistry.PLANKS))
+        } else if (stack.`is`(IRBlockRegistry.PLANKS.asItem())) {
+            world.setBlockAndUpdate(pos, state.setValue(CLOSED, true))
             if (!player.isCreative)
-                stack.decrement(1)
-        } else return ActionResult.FAIL
+                stack.shrink(1)
+        } else return InteractionResult.FAIL
 
-        return ActionResult.success(world.isClient)
+        return InteractionResult.sidedSuccess(world.isClientSide)
     }
 
-    private fun compost(stack: ItemStack, player: PlayerEntity, blockEntity: BiomassComposterBlockEntity, world: World) {
-        if (world.isClient) return
+    private fun compost(stack: ItemStack, player: Player, blockEntity: BiomassComposterBlockEntity, world: Level) {
+        if (world.isClientSide) return
         if (blockEntity.itemInv.variant.isOf(IRItemRegistry.BIOMASS)) {
-            player.inventory.offerOrDrop(ItemStack(IRItemRegistry.BIOMASS))
+            player.inventory.placeItemBackInInventory(ItemStack(IRItemRegistry.BIOMASS))
             blockEntity.itemInv.variant = ItemVariant.blank()
             blockEntity.itemInv.amount = 0
 
-            blockEntity.markDirty()
+            blockEntity.setChanged()
             blockEntity.sync()
-        } else if (blockEntity.level < 7 && !stack.isEmpty) {
-            val chance = ComposterBlock.ITEM_TO_LEVEL_INCREASE_CHANCE.getValue(stack.item)
+        } else if (blockEntity.biomassLevel < 7 && !stack.isEmpty) {
+            val chance = ComposterBlock.COMPOSTABLES.getValue(stack.item)
             if (!player.isCreative)
-                stack.decrement(1)
+                stack.shrink(1)
             var leveledUp = false
             if (world.random.nextInt() < chance) {
-                blockEntity.level++
-                blockEntity.markDirty()
+                blockEntity.biomassLevel++
+                blockEntity.setChanged()
                 blockEntity.sync()
                 leveledUp = true
             }
-            world.syncWorldEvent(1500, blockEntity.pos, if (leveledUp) 1 else 0)
+            world.levelEvent(1500, blockEntity.blockPos, if (leveledUp) 1 else 0)
         }
     }
 
     companion object {
-        val CLOSED: BooleanProperty = BooleanProperty.of("closed")
+        val CLOSED: BooleanProperty = BooleanProperty.create("closed")
     }
 }

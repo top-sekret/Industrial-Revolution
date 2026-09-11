@@ -16,11 +16,11 @@ import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.*
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction
-import net.minecraft.block.BlockState
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import java.util.EnumSet
 
 class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
@@ -34,14 +34,14 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         }
         trackLong(ENERGY_REQUIRED_ID) { getEnergyCost() }
         trackInt(MAX_SPEED_ID) {
-            OreDataCards.readNbt(inventoryComponent!!.inventory.getStack(0))?.speed ?: 0
+            OreDataCards.readNbt(inventoryComponent!!.inventory.getItem(0))?.speed ?: 0
         }
         VALID_DRILL_POSITIONS.forEachIndexed { index, offset ->
             val id = START_DRILL_ID + index
-            val drillPos = pos.add(offset)
+            val drillPos = pos.offset(offset)
             trackDouble(id) {
-                val block = world?.getBlockState(drillPos)?.block as? DrillBlock ?: return@trackDouble 0.0
-                val drillBlockEntity = world?.getBlockEntity(block.part.getBlockEntityPos(drillPos)) as? DrillBlockEntity ?: return@trackDouble 0.0
+                val block = level?.getBlockState(drillPos)?.block as? DrillBlock ?: return@trackDouble 0.0
+                val drillBlockEntity = level?.getBlockEntity(block.part.getBlockEntityPos(drillPos)) as? DrillBlockEntity ?: return@trackDouble 0.0
                 drillBlockEntity.miningProgress
             }
         }
@@ -70,7 +70,7 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
             return
         }
 
-        val cardStack = inventory.getStack(0)
+        val cardStack = inventory.getItem(0)
         val data = OreDataCards.readNbt(cardStack)
 
         if (data != null && data.isValid() && !data.isEmpty() && use(getEnergyCost())) {
@@ -92,7 +92,7 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         val variant = ItemVariant.of(stack)
         var count = stack.count.toLong()
         storageDirections.removeIf { dir ->
-            val itemStorage = itemStorageOf(world!!, pos.offset(dir), dir.opposite) ?: return@removeIf true
+            val itemStorage = itemStorageOf(level!!, worldPosition.relative(dir), dir.opposite) ?: return@removeIf true
             if (count > 0) {
                 transaction { tx ->
                     val inserted = itemStorage.insert(variant, count, tx)
@@ -111,11 +111,11 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     fun getActiveDrills(): List<DrillBlockEntity> {
-        return VALID_DRILL_POSITIONS.map { pos.add(it) }.mapNotNull { pos ->
-            val blockState = world?.getBlockState(pos)
+        return VALID_DRILL_POSITIONS.map { worldPosition.offset(it) }.mapNotNull { pos ->
+            val blockState = level?.getBlockState(pos)
             val block = blockState?.block
             if (block is DrillBlock) {
-                val blockEntity = world?.getBlockEntity(block.part.getBlockEntityPos(pos)) as? DrillBlockEntity ?: return@mapNotNull null
+                val blockEntity = level?.getBlockEntity(block.part.getBlockEntityPos(pos)) as? DrillBlockEntity ?: return@mapNotNull null
                 val itemStack = blockEntity.inventory[0]
                 if (!itemStack.isEmpty && DrillBlockEntity.isValidDrill(itemStack.item)) {
                     blockEntity
@@ -128,7 +128,7 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     override fun getEnergyCost(): Long {
-        return config.energyCost + (IRConfig.machines.drill * getActiveDrills().size) + (OreDataCards.readNbt(inventoryComponent!!.inventory.getStack(0))?.energyRequired ?: 0)
+        return config.energyCost + (IRConfig.machines.drill * getActiveDrills().size) + (OreDataCards.readNbt(inventoryComponent!!.inventory.getItem(0))?.energyRequired ?: 0)
     }
 
     override fun applyDefault(
@@ -139,7 +139,7 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         val direction = (state.block as MachineBlock).getFacing(state)
         when (type) {
             ConfigurationType.ITEM -> {
-                configuration[direction.rotateYCounterclockwise()] = TransferMode.OUTPUT
+                configuration[direction.getCounterClockWise()] = TransferMode.OUTPUT
             }
             else -> super.applyDefault(state, type, configuration)
         }
@@ -152,12 +152,12 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         }
     }
 
-    override fun toClientTag(tag: NbtCompound) {
-        tag.put("LastMinedBlock", lastMinedItem.writeNbt(NbtCompound()))
+    override fun toClientTag(tag: CompoundTag) {
+        tag.put("LastMinedBlock", lastMinedItem.save(CompoundTag()))
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
-        lastMinedItem = ItemStack.fromNbt(tag.getCompound("LastMinedBlock"))
+    override fun fromClientTag(tag: CompoundTag) {
+        lastMinedItem = ItemStack.of(tag.getCompound("LastMinedBlock"))
     }
 
     companion object {

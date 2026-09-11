@@ -4,8 +4,8 @@ import com.google.gson.GsonBuilder
 import me.steven.indrev.IndustrialRevolution
 import me.steven.indrev.api.machines.Tier
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.registry.tag.ItemTags
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.tags.ItemTags
 import java.io.File
 
 object IRConfig {
@@ -55,23 +55,23 @@ object IRConfig {
         }
     }
     
-    fun writeToClient(buf: PacketByteBuf) {
+    fun writeToClient(buf: FriendlyByteBuf) {
         val gson = GsonBuilder().create()
-        buf.writeString(gson.toJson(generators))
-        buf.writeString(gson.toJson(machines))
-        buf.writeString(gson.toJson(cables))
-        buf.writeString(gson.toJson(upgrades))
-        buf.writeString(gson.toJson(oregen))
-        buf.writeString(gson.toJson(miningRigConfig))
+        buf.writeUtf(gson.toJson(generators))
+        buf.writeUtf(gson.toJson(machines))
+        buf.writeUtf(gson.toJson(cables))
+        buf.writeUtf(gson.toJson(upgrades))
+        buf.writeUtf(gson.toJson(oregen))
+        buf.writeUtf(gson.toJson(miningRigConfig))
     }
     
-    fun readFromServer(buf: PacketByteBuf) {
-        generators = gson.fromJson(buf.readString(), Generators::class.java)
-        machines = gson.fromJson(buf.readString(), Machines::class.java)
-        cables = gson.fromJson(buf.readString(), Cables::class.java)
-        upgrades = gson.fromJson(buf.readString(), Upgrades::class.java)
-        oregen = gson.fromJson(buf.readString(), OreGen::class.java)
-        miningRigConfig = gson.fromJson(buf.readString(), MiningRigConfig::class.java)
+    fun readFromServer(buf: FriendlyByteBuf) {
+        generators = gson.fromJson(buf.readUtf(), Generators::class.java)
+        machines = gson.fromJson(buf.readUtf(), Machines::class.java)
+        cables = gson.fromJson(buf.readUtf(), Cables::class.java)
+        upgrades = gson.fromJson(buf.readUtf(), Upgrades::class.java)
+        oregen = gson.fromJson(buf.readUtf(), OreGen::class.java)
+        miningRigConfig = gson.fromJson(buf.readUtf(), MiningRigConfig::class.java)
     }
 }
 
@@ -303,19 +303,19 @@ class OreGen  {
 
 class MiningRigConfig {
     val allowedTags = mutableMapOf(
-        ItemTags.COPPER_ORES.id.toString() to 1,
-        ItemTags.COAL_ORES.id.toString() to 1,
-        ItemTags.GOLD_ORES.id.toString() to 2,
-        ItemTags.IRON_ORES.id.toString() to 2,
-        IndustrialRevolution.NIKOLITE_ORES.id.toString() to 2,
-        IndustrialRevolution.TIN_ORES.id.toString() to 2,
-        ItemTags.REDSTONE_ORES.id.toString() to 2,
-        IndustrialRevolution.LEAD_ORES.id.toString() to 3,
-        IndustrialRevolution.SILVER_ORES.id.toString() to 3,
-        IndustrialRevolution.TUNGSTEN_ORES.id.toString() to 3,
-        ItemTags.DIAMOND_ORES.id.toString() to 4,
-        ItemTags.EMERALD_ORES.id.toString() to 4,
-        IndustrialRevolution.ANCIENT_DEBRIS_ORES.id.toString() to 4
+        ItemTags.COPPER_ORES.location.toString() to 1,
+        ItemTags.COAL_ORES.location.toString() to 1,
+        ItemTags.GOLD_ORES.location.toString() to 2,
+        ItemTags.IRON_ORES.location.toString() to 2,
+        IndustrialRevolution.NIKOLITE_ORES.location.toString() to 2,
+        IndustrialRevolution.TIN_ORES.location.toString() to 2,
+        ItemTags.REDSTONE_ORES.location.toString() to 2,
+        IndustrialRevolution.LEAD_ORES.location.toString() to 3,
+        IndustrialRevolution.SILVER_ORES.location.toString() to 3,
+        IndustrialRevolution.TUNGSTEN_ORES.location.toString() to 3,
+        ItemTags.DIAMOND_ORES.location.toString() to 4,
+        ItemTags.EMERALD_ORES.location.toString() to 4,
+        IndustrialRevolution.ANCIENT_DEBRIS_ORES.location.toString() to 4
     )
 }
 

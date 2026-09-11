@@ -1,20 +1,20 @@
 package me.steven.indrev.blocks.misc
 
-import net.minecraft.block.BlockState
-import net.minecraft.block.ShapeContext
-import net.minecraft.block.SnowBlock
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.world.BlockView
-import net.minecraft.world.WorldView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.world.level.block.SnowLayerBlock
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.LevelReader
 
-class PlankBlock(settings: Settings) : SnowBlock(settings) {
-    override fun canPlaceAt(state: BlockState, world: WorldView?, pos: BlockPos): Boolean = true
+class PlankBlock(settings: Properties) : SnowLayerBlock(settings) {
+    override fun canSurvive(state: BlockState, world: LevelReader?, pos: BlockPos): Boolean = true
 
     override fun getCollisionShape(
         state: BlockState,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
-    ): VoxelShape = LAYERS_TO_SHAPE[state.get(LAYERS)]
+        context: CollisionContext?
+    ): VoxelShape = SHAPE_BY_LAYER[state.getValue(LAYERS)]
 }

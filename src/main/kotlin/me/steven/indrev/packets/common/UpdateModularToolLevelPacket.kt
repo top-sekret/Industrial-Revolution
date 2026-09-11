@@ -9,13 +9,13 @@ object UpdateModularToolLevelPacket  {
 
      fun register() {
         ServerPlayNetworking.registerGlobalReceiver(UPDATE_MODULAR_TOOL_LEVEL) { server, player, _, buf, _ ->
-            val key = buf.readString(32767)
+            val key = buf.readUtf(32767)
             val value = buf.readInt()
             val slot = buf.readInt()
             server.execute {
-                val stack = player.inventory.getStack(slot)
+                val stack = player.inventory.getItem(slot)
                 if (!stack.isEmpty) {
-                    val tag = stack.getOrCreateSubNbt("selected")
+                    val tag = stack.getOrCreateTagElement("selected")
                     tag.putInt(key, value)
                 }
             }

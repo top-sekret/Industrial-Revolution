@@ -11,9 +11,9 @@ object ClientItemPipePackets {
      fun register() {
         ClientPlayNetworking.registerGlobalReceiver(UPDATE_FILTER_SLOT_S2C_PACKET) { client, _, buf, _ ->
             val slotIndex = buf.readInt()
-            val stack = buf.readItemStack()
+            val stack = buf.readItem()
             client.execute {
-                val screen = client.currentScreen as? PipeFilterScreen ?: return@execute
+                val screen = client.screen as? PipeFilterScreen ?: return@execute
                 val controller = screen.screenHandler
                 controller.backingList[slotIndex] = stack
             }

@@ -15,17 +15,22 @@ import me.steven.indrev.tools.modular.DrillModule
 import me.steven.indrev.tools.modular.GamerAxeModule
 import me.steven.indrev.tools.modular.MiningToolModule
 import me.steven.indrev.utils.*
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.item.*
-import net.minecraft.text.Text
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Tiers
+import net.minecraft.world.item.context.UseOnContext
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
-import net.minecraft.registry.Registries
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Formatting
-import net.minecraft.util.Rarity
-import net.minecraft.world.World
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.InteractionResult
+import net.minecraft.ChatFormatting
+import net.minecraft.world.item.Rarity
+import net.minecraft.world.level.Level
 import team.reborn.energy.api.EnergyStorage
 import team.reborn.energy.impl.SimpleItemEnergyStorageImpl
 
@@ -292,30 +297,30 @@ object IRItemRegistry {
 
     val BATTERY = IRBatteryItem(itemSettings(), 4096)
 
-    val HAMMER = IRCraftingToolItem(itemSettings().maxDamage(32))
+    val HAMMER = IRCraftingToolItem(itemSettings().durability(32))
 
-    val STEEL_INGOT = { Registries.ITEM.get(identifier("steel_ingot")) }
-    val STEEL_PLATE = { Registries.ITEM.get(identifier("steel_plate")) }
-    val COPPER_INGOT = { Registries.ITEM.get(identifier("copper_ingot")) }
-    val TIN_INGOT = { Registries.ITEM.get(identifier("tin_ingot")) }
-    val LEAD_INGOT = { Registries.ITEM.get(identifier("lead_ingot")) }
-    val BRONZE_INGOT = { Registries.ITEM.get(identifier("bronze_ingot")) }
-    val SILVER_INGOT = { Registries.ITEM.get(identifier("silver_ingot")) }
-    val ENRICHED_NIKOLITE_DUST = { Registries.ITEM.get(identifier("enriched_nikolite_dust")) }
+    val STEEL_INGOT = { BuiltInRegistries.ITEM.get(identifier("steel_ingot")) }
+    val STEEL_PLATE = { BuiltInRegistries.ITEM.get(identifier("steel_plate")) }
+    val COPPER_INGOT = { BuiltInRegistries.ITEM.get(identifier("copper_ingot")) }
+    val TIN_INGOT = { BuiltInRegistries.ITEM.get(identifier("tin_ingot")) }
+    val LEAD_INGOT = { BuiltInRegistries.ITEM.get(identifier("lead_ingot")) }
+    val BRONZE_INGOT = { BuiltInRegistries.ITEM.get(identifier("bronze_ingot")) }
+    val SILVER_INGOT = { BuiltInRegistries.ITEM.get(identifier("silver_ingot")) }
+    val ENRICHED_NIKOLITE_DUST = { BuiltInRegistries.ITEM.get(identifier("enriched_nikolite_dust")) }
 
     val BIOMASS = DEFAULT_ITEM()
 
-    val FAN = Item(itemSettings().maxDamage(128))
-    val COOLER_CELL = Item(itemSettings().maxDamage(512))
-    val HEATSINK = Item(itemSettings().maxDamage(1536))
-    val HEAT_COIL = object : Item(itemSettings().maxDamage(128)) {
-        override fun appendTooltip(
+    val FAN = Item(itemSettings().durability(128))
+    val COOLER_CELL = Item(itemSettings().durability(512))
+    val HEATSINK = Item(itemSettings().durability(1536))
+    val HEAT_COIL = object : Item(itemSettings().durability(128)) {
+        override fun appendHoverText(
             stack: ItemStack?,
-            world: World?,
-            tooltip: MutableList<Text>?,
-            context: TooltipContext?
+            world: Level?,
+            tooltip: MutableList<Component>?,
+            context: TooltipFlag?
         ) {
-            tooltip?.add(translatable("item.indrev.heat_coil.tooltip").formatted(Formatting.BLUE))
+            tooltip?.add(translatable("item.indrev.heat_coil.tooltip").withStyle(ChatFormatting.BLUE))
         }
     }
 
@@ -324,13 +329,13 @@ object IRItemRegistry {
     val TIER_UPGRADE_MK4 = IRMachineUpgradeItem(itemSettings(), Tier.MK3, Tier.MK4)
 
     val MINING_DRILL_MK1 =
-        IRMiningDrillItem(ToolMaterials.STONE, Tier.MK1, 4000.0, 6f, itemSettings())
+        IRMiningDrillItem(Tiers.STONE, Tier.MK1, 4000.0, 6f, itemSettings())
     val MINING_DRILL_MK2 =
-        IRMiningDrillItem(ToolMaterials.IRON, Tier.MK2, 8000.0, 10f, itemSettings())
+        IRMiningDrillItem(Tiers.IRON, Tier.MK2, 8000.0, 10f, itemSettings())
     val MINING_DRILL_MK3 =
-        IRMiningDrillItem(ToolMaterials.DIAMOND, Tier.MK3, 16000.0, 14f, itemSettings())
+        IRMiningDrillItem(Tiers.DIAMOND, Tier.MK3, 16000.0, 14f, itemSettings())
     val MINING_DRILL_MK4 = IRModularDrillItem(
-        ToolMaterials.NETHERITE, Tier.MK4, 32000.0, 16f, itemSettings().fireproof()
+        Tiers.NETHERITE, Tier.MK4, 32000.0, 16f, itemSettings().fireResistant()
     )
 
     val ORE_DATA_CARD = OreDataCardItem()
@@ -341,29 +346,29 @@ object IRItemRegistry {
 
     val SULFUR_CRYSTAL_ITEM = DEFAULT_ITEM()
 
-    val STONE_DRILL_HEAD = Item(itemSettings().maxDamage(256))
-    val IRON_DRILL_HEAD = Item(itemSettings().maxDamage(1024))
-    val DIAMOND_DRILL_HEAD = Item(itemSettings().maxDamage(2048))
-    val NETHERITE_DRILL_HEAD = Item(itemSettings().maxDamage(4096))
+    val STONE_DRILL_HEAD = Item(itemSettings().durability(256))
+    val IRON_DRILL_HEAD = Item(itemSettings().durability(1024))
+    val DIAMOND_DRILL_HEAD = Item(itemSettings().durability(2048))
+    val NETHERITE_DRILL_HEAD = Item(itemSettings().durability(4096))
 
-    val BUFFER_ENHANCER = IREnhancerItem(itemSettings().maxCount(32), Enhancer.BUFFER)
-    val SPEED_UPGRADE = IREnhancerItem(itemSettings().maxCount(32), Enhancer.SPEED)
-    val BLAST_FURNACE_UPGRADE = IREnhancerItem(itemSettings().maxCount(1), Enhancer.BLAST_FURNACE)
-    val SMOKER_UPGRADE = IREnhancerItem(itemSettings().maxCount(1), Enhancer.SMOKER)
-    val DAMAGE_UPGRADE = IREnhancerItem(itemSettings().maxCount(1), Enhancer.DAMAGE)
+    val BUFFER_ENHANCER = IREnhancerItem(itemSettings().stacksTo(32), Enhancer.BUFFER)
+    val SPEED_UPGRADE = IREnhancerItem(itemSettings().stacksTo(32), Enhancer.SPEED)
+    val BLAST_FURNACE_UPGRADE = IREnhancerItem(itemSettings().stacksTo(1), Enhancer.BLAST_FURNACE)
+    val SMOKER_UPGRADE = IREnhancerItem(itemSettings().stacksTo(1), Enhancer.SMOKER)
+    val DAMAGE_UPGRADE = IREnhancerItem(itemSettings().stacksTo(1), Enhancer.DAMAGE)
 
-    val WRENCH = object : Item(itemSettings().maxCount(1)) {
-        override fun useOnBlock(context: ItemUsageContext): ActionResult {
-            val state = context.world.getBlockState(context.blockPos)
-            val blockEntity = context.world.getBlockEntity(context.blockPos)
-            return wrench(context.world, context.blockPos, state, blockEntity, context.player, context.stack)
+    val WRENCH = object : Item(itemSettings().stacksTo(1)) {
+        override fun useOn(context: UseOnContext): InteractionResult {
+            val state = context.level.getBlockState(context.clickedPos)
+            val blockEntity = context.level.getBlockEntity(context.clickedPos)
+            return wrench(context.level, context.clickedPos, state, blockEntity, context.player, context.itemInHand)
         }
     }
-    val SCREWDRIVER = object : Item(itemSettings().maxCount(1)) {
-        override fun useOnBlock(context: ItemUsageContext): ActionResult {
-            val blockEntity = context.world.getBlockEntity(context.blockPos)
-            val state = context.world.getBlockState(context.blockPos)
-            return screwdriver(context.world, context.blockPos, state, blockEntity, context.player, context.stack)
+    val SCREWDRIVER = object : Item(itemSettings().stacksTo(1)) {
+        override fun useOn(context: UseOnContext): InteractionResult {
+            val blockEntity = context.level.getBlockEntity(context.clickedPos)
+            val state = context.level.getBlockState(context.clickedPos)
+            return screwdriver(context.level, context.clickedPos, state, blockEntity, context.player, context.itemInHand)
         }
     }
 
@@ -377,64 +382,64 @@ object IRItemRegistry {
     val MODULAR_ARMOR_LEGGINGS = IRModularArmorItem(ArmorItem.Type.LEGGINGS, 250000, itemSettings().rarity(Rarity.EPIC).customDamage(EnergyDamageHandler))
     val MODULAR_ARMOR_BOOTS = IRModularArmorItem(ArmorItem.Type.BOOTS, 250000, itemSettings().rarity(Rarity.EPIC).customDamage(EnergyDamageHandler))
 
-    val PROTECTION_MODULE_ITEM = IRModuleItem(ArmorModule.PROTECTION, itemSettings().maxCount(1))
-    val SPEED_MODULE_ITEM = IRModuleItem(ArmorModule.SPEED, itemSettings().maxCount(1))
-    val JUMP_BOOST_MODULE_ITEM = IRModuleItem(ArmorModule.JUMP_BOOST, itemSettings().maxCount(1))
-    val BREATHING_MODULE_ITEM = IRModuleItem(ArmorModule.BREATHING, itemSettings().maxCount(1))
-    val NIGHT_VISION_MODULE_ITEM = IRModuleItem(ArmorModule.NIGHT_VISION, itemSettings().maxCount(1))
-    val FEATHER_FALLING_MODULE_ITEM = IRModuleItem(ArmorModule.FEATHER_FALLING, itemSettings().maxCount(1))
-    val AUTO_FEEDER_MODULE_ITEM = IRModuleItem(ArmorModule.AUTO_FEEDER, itemSettings().maxCount(1))
-    val CHARGER_MODULE_ITEM = IRModuleItem(ArmorModule.CHARGER, itemSettings().maxCount(1))
-    val SOLAR_PANEL_MODULE_ITEM = IRModuleItem(ArmorModule.SOLAR_PANEL, itemSettings().maxCount(1))
-    val PIGLIN_TRICKER_MODULE_ITEM = IRModuleItem(ArmorModule.PIGLIN_TRICKER, itemSettings().maxCount(1))
-    val ELYTRA_MODULE_ITEM = IRModuleItem(ArmorModule.ELYTRA, itemSettings().maxCount(1))
-    val JETPACK_MODULE_ITEM = IRModuleItem(ArmorModule.JETPACK, itemSettings().maxCount(1))
-    val MAGNET_MODULE = IRModuleItem(ArmorModule.MAGNET, itemSettings().maxCount(1))
-    val WATER_AFFINITY_MODULE = IRModuleItem(ArmorModule.WATER_AFFINITY, itemSettings().maxCount(1))
-    val FIRE_RESISTANCE_MODULE_ITEM = IRModuleItem(ArmorModule.FIRE_RESISTANCE, itemSettings().maxCount(1))
-    val SILK_TOUCH_MODULE_ITEM = IRModuleItem(DrillModule.SILK_TOUCH, itemSettings().maxCount(1))
-    val CONTROLLED_DESTRUCTION_MODULE_ITEM = IRModuleItem(DrillModule.CONTROLLED_DESTRUCTION, itemSettings().maxCount(1))
-    val MATTER_PROJECTOR_MODULE_ITEM = IRModuleItem(DrillModule.MATTER_PROJECTOR, itemSettings().maxCount(1))
-    val FORTUNE_MODULE_ITEM = IRModuleItem(DrillModule.FORTUNE, itemSettings().maxCount(1))
-    val RANGE_MODULE_ITEM = IRModuleItem(DrillModule.RANGE, itemSettings().maxCount(1))
+    val PROTECTION_MODULE_ITEM = IRModuleItem(ArmorModule.PROTECTION, itemSettings().stacksTo(1))
+    val SPEED_MODULE_ITEM = IRModuleItem(ArmorModule.SPEED, itemSettings().stacksTo(1))
+    val JUMP_BOOST_MODULE_ITEM = IRModuleItem(ArmorModule.JUMP_BOOST, itemSettings().stacksTo(1))
+    val BREATHING_MODULE_ITEM = IRModuleItem(ArmorModule.BREATHING, itemSettings().stacksTo(1))
+    val NIGHT_VISION_MODULE_ITEM = IRModuleItem(ArmorModule.NIGHT_VISION, itemSettings().stacksTo(1))
+    val FEATHER_FALLING_MODULE_ITEM = IRModuleItem(ArmorModule.FEATHER_FALLING, itemSettings().stacksTo(1))
+    val AUTO_FEEDER_MODULE_ITEM = IRModuleItem(ArmorModule.AUTO_FEEDER, itemSettings().stacksTo(1))
+    val CHARGER_MODULE_ITEM = IRModuleItem(ArmorModule.CHARGER, itemSettings().stacksTo(1))
+    val SOLAR_PANEL_MODULE_ITEM = IRModuleItem(ArmorModule.SOLAR_PANEL, itemSettings().stacksTo(1))
+    val PIGLIN_TRICKER_MODULE_ITEM = IRModuleItem(ArmorModule.PIGLIN_TRICKER, itemSettings().stacksTo(1))
+    val ELYTRA_MODULE_ITEM = IRModuleItem(ArmorModule.ELYTRA, itemSettings().stacksTo(1))
+    val JETPACK_MODULE_ITEM = IRModuleItem(ArmorModule.JETPACK, itemSettings().stacksTo(1))
+    val MAGNET_MODULE = IRModuleItem(ArmorModule.MAGNET, itemSettings().stacksTo(1))
+    val WATER_AFFINITY_MODULE = IRModuleItem(ArmorModule.WATER_AFFINITY, itemSettings().stacksTo(1))
+    val FIRE_RESISTANCE_MODULE_ITEM = IRModuleItem(ArmorModule.FIRE_RESISTANCE, itemSettings().stacksTo(1))
+    val SILK_TOUCH_MODULE_ITEM = IRModuleItem(DrillModule.SILK_TOUCH, itemSettings().stacksTo(1))
+    val CONTROLLED_DESTRUCTION_MODULE_ITEM = IRModuleItem(DrillModule.CONTROLLED_DESTRUCTION, itemSettings().stacksTo(1))
+    val MATTER_PROJECTOR_MODULE_ITEM = IRModuleItem(DrillModule.MATTER_PROJECTOR, itemSettings().stacksTo(1))
+    val FORTUNE_MODULE_ITEM = IRModuleItem(DrillModule.FORTUNE, itemSettings().stacksTo(1))
+    val RANGE_MODULE_ITEM = IRModuleItem(DrillModule.RANGE, itemSettings().stacksTo(1))
  //   val REACH_MODULE_ITEM = IRModuleItem(GamerAxeModule.REACH, itemSettings().maxCount(1))
-    val EFFICIENCY_MODULE_ITEM = IRModuleItem(MiningToolModule.EFFICIENCY, itemSettings().maxCount(1))
-    val LOOTING_MODULE_ITEM = IRModuleItem(GamerAxeModule.LOOTING, itemSettings().maxCount(1))
-    val FIRE_ASPECT_MODULE_ITEM = IRModuleItem(GamerAxeModule.FIRE_ASPECT, itemSettings().maxCount(1))
-    val SHARPNESS_MODULE_ITEM = IRModuleItem(GamerAxeModule.SHARPNESS, itemSettings().maxCount(1))
+    val EFFICIENCY_MODULE_ITEM = IRModuleItem(MiningToolModule.EFFICIENCY, itemSettings().stacksTo(1))
+    val LOOTING_MODULE_ITEM = IRModuleItem(GamerAxeModule.LOOTING, itemSettings().stacksTo(1))
+    val FIRE_ASPECT_MODULE_ITEM = IRModuleItem(GamerAxeModule.FIRE_ASPECT, itemSettings().stacksTo(1))
+    val SHARPNESS_MODULE_ITEM = IRModuleItem(GamerAxeModule.SHARPNESS, itemSettings().stacksTo(1))
 
-    val PINK_MODULE_ITEM = IRColorModuleItem(0xFF74DD, itemSettings().maxCount(1))
-    val RED_MODULE_ITEM = IRColorModuleItem(0xFF747C, itemSettings().maxCount(1))
-    val PURPLE_MODULE_ITEM = IRColorModuleItem(0xD174FF, itemSettings().maxCount(1))
-    val BLUE_MODULE_ITEM = IRColorModuleItem(0x7974FF, itemSettings().maxCount(1))
-    val CYAN_MODULE_ITEM = IRColorModuleItem(0x74FFFC, itemSettings().maxCount(1))
-    val GREEN_MODULE_ITEM = IRColorModuleItem(0x7BFF74, itemSettings().maxCount(1))
-    val YELLOW_MODULE_ITEM = IRColorModuleItem(0xF7FF74, itemSettings().maxCount(1))
-    val ORANGE_MODULE_ITEM = IRColorModuleItem(0xFFA674, itemSettings().maxCount(1))
-    val BLACK_MODULE_ITEM = IRColorModuleItem(0x424242, itemSettings().maxCount(1))
-    val BROWN_MODULE_ITEM = IRColorModuleItem(0x935F42, itemSettings().maxCount(1))
+    val PINK_MODULE_ITEM = IRColorModuleItem(0xFF74DD, itemSettings().stacksTo(1))
+    val RED_MODULE_ITEM = IRColorModuleItem(0xFF747C, itemSettings().stacksTo(1))
+    val PURPLE_MODULE_ITEM = IRColorModuleItem(0xD174FF, itemSettings().stacksTo(1))
+    val BLUE_MODULE_ITEM = IRColorModuleItem(0x7974FF, itemSettings().stacksTo(1))
+    val CYAN_MODULE_ITEM = IRColorModuleItem(0x74FFFC, itemSettings().stacksTo(1))
+    val GREEN_MODULE_ITEM = IRColorModuleItem(0x7BFF74, itemSettings().stacksTo(1))
+    val YELLOW_MODULE_ITEM = IRColorModuleItem(0xF7FF74, itemSettings().stacksTo(1))
+    val ORANGE_MODULE_ITEM = IRColorModuleItem(0xFFA674, itemSettings().stacksTo(1))
+    val BLACK_MODULE_ITEM = IRColorModuleItem(0x424242, itemSettings().stacksTo(1))
+    val BROWN_MODULE_ITEM = IRColorModuleItem(0x935F42, itemSettings().stacksTo(1))
 
     val PORTABLE_CHARGER_ITEM = IRPortableChargerItem(itemSettings(), 250000)
 
     val GAMER_AXE_ITEM =
-        IRGamerAxeItem(ToolMaterials.NETHERITE, 10000, Tier.MK4, 4f, -2f, itemSettings().rarity(Rarity.EPIC).customDamage(EnergyDamageHandler))
+        IRGamerAxeItem(Tiers.NETHERITE, 10000, Tier.MK4, 4f, -2f, itemSettings().rarity(Rarity.EPIC).customDamage(EnergyDamageHandler))
 
     val TANK_BLOCK_ITEM = BlockItem(IRBlockRegistry.TANK_BLOCK, itemSettings())
 
-    val CAPSULE_BLOCK_ITEM = BlockItem(IRBlockRegistry.CAPSULE_BLOCK, itemSettings().maxCount(1))
+    val CAPSULE_BLOCK_ITEM = BlockItem(IRBlockRegistry.CAPSULE_BLOCK, itemSettings().stacksTo(1))
 
-    val MODULAR_CORE: Item = object : Item(itemSettings().maxCount(1)), IREnergyItem {
-        override fun appendTooltip(
+    val MODULAR_CORE: Item = object : Item(itemSettings().stacksTo(1)), IREnergyItem {
+        override fun appendHoverText(
             stack: ItemStack?,
-            world: World?,
-            tooltip: MutableList<Text>?,
-            context: TooltipContext?
+            world: Level?,
+            tooltip: MutableList<Component>?,
+            context: TooltipFlag?
         ) {
             buildEnergyTooltip(stack, tooltip)
         }
     }
-    val MODULAR_CORE_ACTIVATED = object : Item(itemSettings().maxCount(1)) {
-        override fun hasGlint(stack: ItemStack?): Boolean = true
+    val MODULAR_CORE_ACTIVATED = object : Item(itemSettings().stacksTo(1)) {
+        override fun isFoil(stack: ItemStack?): Boolean = true
     }
 
     val FLUID_PIPE_ITEM_MK1 = BlockItem(IRBlockRegistry.FLUID_PIPE_MK1, itemSettings())
@@ -452,8 +457,8 @@ object IRItemRegistry {
     val CABLE_ITEM_MK3 = BlockItem(IRBlockRegistry.CABLE_MK3, itemSettings())
     val CABLE_ITEM_MK4 = BlockItem(IRBlockRegistry.CABLE_MK4, itemSettings())
 
-    val SERVO_RETRIEVER = IRServoItem(itemSettings().maxCount(16), EndpointData.Type.RETRIEVER)
-    val SERVO_OUTPUT = IRServoItem(itemSettings().maxCount(16), EndpointData.Type.OUTPUT)
+    val SERVO_RETRIEVER = IRServoItem(itemSettings().stacksTo(16), EndpointData.Type.RETRIEVER)
+    val SERVO_OUTPUT = IRServoItem(itemSettings().stacksTo(16), EndpointData.Type.OUTPUT)
 
     val REINFORCED_ELYTRA = ReinforcedElytraItem()
 }

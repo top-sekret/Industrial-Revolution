@@ -16,16 +16,16 @@ import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.bucket
 import me.steven.indrev.utils.drainFluid
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.block.BlockState
-import net.minecraft.block.FluidBlock
-import net.minecraft.block.FluidDrainable
-import net.minecraft.fluid.FlowableFluid
-import net.minecraft.fluid.Fluid
-import net.minecraft.fluid.FluidState
-import net.minecraft.fluid.Fluids
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.LiquidBlock
+import net.minecraft.world.level.block.BucketPickup
+import net.minecraft.world.level.material.FlowingFluid
+import net.minecraft.world.level.material.Fluid
+import net.minecraft.world.level.material.FluidState
+import net.minecraft.world.level.material.Fluids
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -63,7 +63,7 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
             isSearchingDown = true
         }
 
-        if (!isSearchingDown && currentTarget == pos) {
+        if (!isSearchingDown && currentTarget == worldPosition) {
             searchFluid()
         }
 
@@ -71,7 +71,7 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
             isSearchingDown = true
         }
 
-        if (currentTarget != pos) {
+        if (currentTarget != worldPosition) {
             cooldown--
             if (cooldown <= 0) {
                 drainTargetFluid()
@@ -85,32 +85,32 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     private fun searchFluid() {
         val currentLevel = floor(pipePosition).toInt()
-        val lookLevel = pos.offset(Direction.DOWN, currentLevel)
-        val currentFluid = world!!.getFluidState(lookLevel)
-        val targetFluid = world!!.getFluidState(currentTarget)
+        val lookLevel = worldPosition.relative(Direction.DOWN, currentLevel)
+        val currentFluid = level!!.getFluidState(lookLevel)
+        val targetFluid = level!!.getFluidState(currentTarget)
 
         if (currentFluid.isEmpty) {
             isSearchingDown = true
             return
         }
 
-        if ((targetFluid.isEmpty || !targetFluid.isStill) && !currentFluid.isEmpty) {
+        if ((targetFluid.isEmpty || !targetFluid.isSource) && !currentFluid.isEmpty) {
             scanned.clear()
-            val searching = BlockPos.Mutable()
-            val neighbor = BlockPos.Mutable()
+            val searching = BlockPos.MutableBlockPos()
+            val neighbor = BlockPos.MutableBlockPos()
             while (!queue.isEmpty) {
                 val packedPos = queue.dequeue()
-                searching.set(BlockPos.unpackLongX(packedPos), BlockPos.unpackLongY(packedPos), BlockPos.unpackLongZ(packedPos))
+                searching.set(BlockPos.getX(packedPos), BlockPos.getY(packedPos), BlockPos.getZ(packedPos))
                 SEARCH_DIRECTIONS.forEach { dir ->
-                    neighbor.set(searching.x + dir.offsetX, searching.y + dir.offsetY, searching.z + dir.offsetZ)
-                    if (neighbor.getSquaredDistance(lookLevel) < IRConfig.machines.pumpMaxRange * IRConfig.machines.pumpMaxRange
+                    neighbor.set(searching.x + dir.stepX, searching.y + dir.stepY, searching.z + dir.stepZ)
+                    if (neighbor.distSqr(lookLevel) < IRConfig.machines.pumpMaxRange * IRConfig.machines.pumpMaxRange
                         && scanned.add(neighbor.asLong())
-                        && getStill(world!!.getFluidState(neighbor).fluid) == getStill(currentFluid.fluid)) {
+                        && getStill(level!!.getFluidState(neighbor).type) == getStill(currentFluid.type)) {
                         queue.enqueue(neighbor.asLong())
                     }
                 }
-                val fluidState = world!!.getFluidState(searching)
-                if (fluidState.isStill && !fluidState.isEmpty && fluidState.fluid == getStill(currentFluid.fluid)) {
+                val fluidState = level!!.getFluidState(searching)
+                if (fluidState.isSource && !fluidState.isEmpty && fluidState.type == getStill(currentFluid.type)) {
                     currentTarget = searching
                     break
                 }
@@ -120,23 +120,23 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     private fun getFluidTouchingPipe(): FluidState {
         val currentLevel = floor(pipePosition).toInt()
-        val lookLevel = pos.offset(Direction.DOWN, currentLevel)
-        return world!!.getFluidState(lookLevel)
+        val lookLevel = worldPosition.relative(Direction.DOWN, currentLevel)
+        return level!!.getFluidState(lookLevel)
     }
 
     private fun drainTargetFluid() {
-        val fluidToPump = world!!.getFluidState(currentTarget)
+        val fluidToPump = level!!.getFluidState(currentTarget)
         if (!fluidToPump.isEmpty && canUse(config.energyCost) && fluidComponent!![0].isEmpty) {
-            val blockState = world!!.getBlockState(currentTarget)
+            val blockState = level!!.getBlockState(currentTarget)
             val block = blockState?.block
-            if (block is FluidDrainable && block is FluidBlock) {
-                val drained = block.drainFluid(world!!, currentTarget, blockState)
+            if (block is BucketPickup && block is LiquidBlock) {
+                val drained = block.drainFluid(level!!, currentTarget, blockState)
                 if (drained != Fluids.EMPTY) {
                     fluidComponent!![0].insert(FluidVariant.of(drained), bucket, true)
                     use(getEnergyCost())
                     cooldown = config.processSpeed - enhancerComponent!!.getCount(Enhancer.SPEED) * 10
                 }
-                currentTarget = pos
+                currentTarget = worldPosition
             }
         }
     }
@@ -155,12 +155,12 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                 pipePosition = pipePosition.roundToInt().toDouble()
                 queue = LongArrayFIFOQueue()
                 val currentLevel = floor(pipePosition).toInt()
-                queue.enqueue(pos.offset(Direction.DOWN, currentLevel).asLong())
+                queue.enqueue(worldPosition.relative(Direction.DOWN, currentLevel).asLong())
             }
         }
     }
 
-    private fun getStill(fluid: Fluid): Fluid = if (fluid is FlowableFluid) fluid.still else fluid
+    private fun getStill(fluid: Fluid): Fluid = if (fluid is FlowingFluid) fluid.source else fluid
 
     override fun applyDefault(
         state: BlockState,
@@ -168,7 +168,7 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         configuration: MutableMap<Direction, TransferMode>
     ) {
         assert(type == ConfigurationType.FLUID)
-        val facing = state[HorizontalFacingMachineBlock.HORIZONTAL_FACING]
+        val facing = state.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING)
         configuration[facing] = TransferMode.OUTPUT
     }
 
@@ -182,21 +182,21 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         tag.putDouble("MovingTicks", pipePosition)
         super.toTag(tag)
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         pipePosition = tag.getDouble("MovingTicks")
         super.fromTag(tag)
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         pipePosition = tag.getDouble("MovingTicks")
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         tag.putDouble("MovingTicks", pipePosition)
     }
 

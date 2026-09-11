@@ -1,30 +1,30 @@
 package me.steven.indrev.components.multiblock
 
-import net.minecraft.block.BlockState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
 open class MultiBlockComponent(
-    val structureDecider: (BlockState, World, BlockPos) -> StructureDefinition
+    val structureDecider: (BlockState, Level, BlockPos) -> StructureDefinition
 ) {
     var shouldRenderHologram = false
     var variant = 0
     private var ticks = 0
     private var cachedMatchers: MutableMap<String, MultiblockMatcher> = hashMapOf()
 
-    open fun tick(world: World, pos: BlockPos, blockState: BlockState) {
+    open fun tick(world: Level, pos: BlockPos, blockState: BlockState) {
         ticks++
         if (ticks % 15 != 0) return
         getSelectedMatcher(world, pos, blockState).update(world, pos, blockState)
     }
 
-    fun getSelectedMatcher(world: World, pos: BlockPos, blockState: BlockState): MultiblockMatcher {
+    fun getSelectedMatcher(world: Level, pos: BlockPos, blockState: BlockState): MultiblockMatcher {
         val selected = structureDecider(blockState, world, pos)
         return cachedMatchers.computeIfAbsent(selected.identifier) { selected.toMatcher() }
     }
 
-    fun isBuilt(world: World, pos: BlockPos, blockState: BlockState, forceUpdate: Boolean = false): Boolean {
+    fun isBuilt(world: Level, pos: BlockPos, blockState: BlockState, forceUpdate: Boolean = false): Boolean {
         if (forceUpdate) {
             getSelectedMatcher(world, pos, blockState).update(world, pos, blockState)
         }
@@ -38,12 +38,12 @@ open class MultiBlockComponent(
             variant++
     }
 
-    fun readNbt(tag: NbtCompound?) {
+    fun readNbt(tag: CompoundTag?) {
         shouldRenderHologram = tag?.getBoolean("ShouldRenderHologram") ?: false
         variant = tag?.getInt("Variant") ?: 0
     }
 
-    fun writeNbt(tag: NbtCompound): NbtCompound {
+    fun writeNbt(tag: CompoundTag): CompoundTag {
         tag.putBoolean("ShouldRenderHologram", shouldRenderHologram)
         tag.putInt("Variant", variant)
         return tag

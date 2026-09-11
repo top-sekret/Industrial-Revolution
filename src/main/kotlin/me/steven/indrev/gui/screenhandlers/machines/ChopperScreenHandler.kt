@@ -10,16 +10,16 @@ import me.steven.indrev.gui.screenhandlers.CHOPPER_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.widgets.misc.WText
 import me.steven.indrev.gui.widgets.misc.WTooltipedItemSlot
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import me.steven.indrev.utils.setIcon
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import me.steven.indrev.gui.setIcon
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
 
-class ChopperScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class ChopperScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         CHOPPER_HANDLER,
         syncId,
@@ -63,8 +63,8 @@ class ChopperScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: S
         val slider = WSlider(1, 9, Axis.HORIZONTAL)
         root.add(slider, 1.6, 3.6)
         slider.setSize(50, 20)
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@execute
             slider.value = blockEntity.range
         }
         slider.setValueChangeListener { newValue -> this.value = newValue }
@@ -78,12 +78,12 @@ class ChopperScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: S
     }
 
 
-    override fun onClosed(player: PlayerEntity?) {
-        super.onClosed(player)
+    override fun removed(player: Player?) {
+        super.removed(player)
         AOEMachineBlockEntity.sendValueUpdatePacket(value, ctx)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("chopper_controller")

@@ -11,11 +11,11 @@ import me.steven.indrev.items.misc.IRMachineUpgradeItem
 import me.steven.indrev.registry.IRBlockRegistry
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.item.BlockItem
-import net.minecraft.item.Items
-import net.minecraft.registry.Registries
-import net.minecraft.util.DyeColor
-import net.minecraft.util.Identifier
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.Items
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.item.DyeColor
+import net.minecraft.resources.ResourceLocation
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -84,7 +84,7 @@ class DataGeneratorManager(namespace: String) {
         MachineRegistry.MAP.values.distinct().forEach { registry ->
             if (registry.upgradeable) {
                 arrayOf(Tier.MK1, Tier.MK2, Tier.MK3).forEach { tier ->
-                    materialRecipeGenerator.register("${Registries.ITEM.getId(registry.block(Tier.MK1).asItem()).toString().replace("_mk1", "")}_${tier.id}_to_${tier.next().id}", upgradeMachineRecipe(registry, tier, tier.next()))
+                    materialRecipeGenerator.register("${BuiltInRegistries.ITEM.getKey(registry.block(Tier.MK1).asItem()).toString().replace("_mk1", "")}_${tier.id}_to_${tier.next().id}", upgradeMachineRecipe(registry, tier, tier.next()))
                 }
             }
         }
@@ -92,23 +92,23 @@ class DataGeneratorManager(namespace: String) {
         itemModelGenerator.register(IRItemRegistry.GAMER_AXE_ITEM, JsonFactory.nullFactory())
         itemModelGenerator.register(IRBlockRegistry.DRILL_BOTTOM.asItem(), JsonFactory.nullFactory())
 
-        Registries.BLOCK.forEach { block ->
-            val id = Registries.BLOCK.getId(block)
+        BuiltInRegistries.BLOCK.forEach { block ->
+            val id = BuiltInRegistries.BLOCK.getKey(block)
             if (id.namespace == namespace && id.path.contains("ore") && !id.path.contains("purified"))
                 lootTableGenerator.register(block, LootTableGenerator.ORE_DROP(block))
         }
 
         MetalSpriteRegistry.MATERIAL_PROVIDERS.forEach { (id, model) ->
-            val itemId = Identifier(id.namespace, id.path)
-            val item = Registries.ITEM.get(itemId)
+            val itemId = ResourceLocation(id.namespace, id.path)
+            val item = BuiltInRegistries.ITEM.get(itemId)
             if (item != Items.AIR) {
                 if (item is BlockItem) {
                     blockModelGenerator.register(item.block, BlockModelGenerator.CUBE_ALL(item.block))
                 }
                 if (id.toString().contains("sword"))
-                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory0<Identifier>()(id))
+                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory0<ResourceLocation>()(id))
                 else
-                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory<Identifier>()(id))
+                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory<ResourceLocation>()(id))
                 val factory =
                     if (model.type == MetalModel.TransformationType.HANDHELD) ItemModelGenerator.HANDHELD
                     else ItemModelGenerator.DEFAULT_ITEM
@@ -155,7 +155,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: Identifier): String {
+            override fun getFileName(t: String, id: ResourceLocation): String {
                 var fileName = super.getFileName(t, id)
                 val index = fileName.indexOf("_")
                 if (index != -1) fileName = fileName.substring(0, index)
@@ -180,7 +180,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: Identifier): String = "pulverizer/${super.getFileName(t, id)}_$fileSuffix"
+            override fun getFileName(t: String, id: ResourceLocation): String = "pulverizer/${super.getFileName(t, id)}_$fileSuffix"
         }
     }
 
@@ -209,7 +209,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: Identifier): String = "shaped/raw_${ore}_block"
+            override fun getFileName(t: String, id: ResourceLocation): String = "shaped/raw_${ore}_block"
         }
     }
 
@@ -228,7 +228,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: Identifier): String = "shapeless/raw_${ore}"
+            override fun getFileName(t: String, id: ResourceLocation): String = "shapeless/raw_${ore}"
         }
     }
     private fun createTag(item: String): JsonFactory<String> {
@@ -242,7 +242,7 @@ class DataGeneratorManager(namespace: String) {
                 return obj
             }
 
-            override fun getFileName(t: String, id: Identifier): String = "${super.getFileName(t, id)}s"
+            override fun getFileName(t: String, id: ResourceLocation): String = "${super.getFileName(t, id)}s"
         }
     }
 
@@ -270,7 +270,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: Identifier): String = "fluid_infusing/harden_${color}_concrete_powder"
+            override fun getFileName(t: String, id: ResourceLocation): String = "fluid_infusing/harden_${color}_concrete_powder"
         }
     }
 
@@ -280,16 +280,16 @@ class DataGeneratorManager(namespace: String) {
                 val json = JsonObject()
                 json.addProperty("type", "crafting_shapeless")
                 val ingredients = JsonArray()
-                ingredients.add(JsonObject().also { it.addProperty("item", Registries.ITEM.getId(registry.block(from).asItem()).toString()) })
-                ingredients.add(JsonObject().also { it.addProperty("item", Registries.ITEM.getId(IRMachineUpgradeItem.fromTier(from)).toString()) })
+                ingredients.add(JsonObject().also { it.addProperty("item", BuiltInRegistries.ITEM.getKey(registry.block(from).asItem()).toString()) })
+                ingredients.add(JsonObject().also { it.addProperty("item", BuiltInRegistries.ITEM.getKey(IRMachineUpgradeItem.fromTier(from)).toString()) })
                 json.add("ingredients", ingredients)
                 val output = JsonObject()
-                output.addProperty("item", Registries.ITEM.getId(registry.block(to).asItem()).toString())
+                output.addProperty("item", BuiltInRegistries.ITEM.getKey(registry.block(to).asItem()).toString())
                 json.add("result", output)
                 return json
             }
 
-            override fun getFileName(t: String, id: Identifier): String = "upgrade/${super.getFileName(t, id)}"
+            override fun getFileName(t: String, id: ResourceLocation): String = "upgrade/${super.getFileName(t, id)}"
         }
     }
 }

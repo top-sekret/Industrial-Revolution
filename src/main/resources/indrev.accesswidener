@@ -1,28 +1,28 @@
 accessWidener	v1	named
 
 # Used for compat between cooking recipes and IR machines
-accessible field net/minecraft/recipe/AbstractCookingRecipe input Lnet/minecraft/recipe/Ingredient;
+accessible field net/minecraft/world/item/crafting/AbstractCookingRecipe ingredient Lnet/minecraft/world/item/crafting/Ingredient;
 
 # Used to simulate enchantments
-accessible field net/minecraft/predicate/item/EnchantmentPredicate enchantment Lnet/minecraft/enchantment/Enchantment;
-accessible field net/minecraft/predicate/item/EnchantmentPredicate levels Lnet/minecraft/predicate/NumberRange$IntRange;
+accessible field net/minecraft/advancements/critereon/EnchantmentPredicate enchantment Lnet/minecraft/world/item/enchantment/Enchantment;
+accessible field net/minecraft/advancements/critereon/EnchantmentPredicate level Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;
 
 # Used to get the fluid when draining it
-accessible field net/minecraft/block/FluidBlock fluid Lnet/minecraft/fluid/FlowableFluid;
+accessible field net/minecraft/world/level/block/LiquidBlock fluid Lnet/minecraft/world/level/material/FlowingFluid;
 
 # Used by the jetpack
-accessible field net/minecraft/entity/LivingEntity jumping Z
+accessible field net/minecraft/world/entity/LivingEntity jumping Z
 
 # Used by crafting machines
-accessible field net/minecraft/recipe/RecipeManager recipes Ljava/util/Map;
-accessible method net/minecraft/recipe/RecipeManager getAllOfType (Lnet/minecraft/recipe/RecipeType;)Ljava/util/Map;
+accessible field net/minecraft/world/item/crafting/RecipeManager recipes Ljava/util/Map;
+accessible method net/minecraft/world/item/crafting/RecipeManager byType (Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/Map;
 
 # Used to override vanilla's property syncing
-accessible field net/minecraft/screen/ScreenHandler properties Ljava/util/List;
-accessible field net/minecraft/screen/ScreenHandler trackedPropertyValues Lit/unimi/dsi/fastutil/ints/IntList;
+accessible field net/minecraft/world/inventory/AbstractContainerMenu dataSlots Ljava/util/List;
+accessible field net/minecraft/world/inventory/AbstractContainerMenu remoteDataSlots Lit/unimi/dsi/fastutil/ints/IntList;
 
 # Used to calculate random results
-accessible field net/minecraft/util/collection/WeightedList entries Ljava/util/List;
+accessible field net/minecraft/world/entity/ai/behavior/ShufflingList entries Ljava/util/List;
 
 # Used by the rancher
-accessible method net/minecraft/entity/passive/AnimalEntity eat (Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/util/Hand;Lnet/minecraft/item/ItemStack;)V
+accessible method net/minecraft/world/entity/animal/Animal usePlayerItem (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;)V

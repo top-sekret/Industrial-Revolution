@@ -5,53 +5,53 @@ import me.steven.indrev.components.multiblock.MultiblockBlockEntityRenderer
 import me.steven.indrev.items.armor.IRModularArmorItem
 import me.steven.indrev.tools.modular.IRModularItem
 import me.steven.indrev.utils.identifier
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.model.Dilation
-import net.minecraft.client.model.TexturedModelData
-import net.minecraft.client.network.AbstractClientPlayerEntity
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.WorldRenderer
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.render.entity.model.BipedEntityModel
-import net.minecraft.client.render.entity.model.ElytraEntityModel
-import net.minecraft.client.render.entity.model.PlayerEntityModel
-import net.minecraft.client.render.item.ItemRenderer
-import net.minecraft.client.render.model.json.ModelTransformation
-import net.minecraft.client.render.model.json.ModelTransformationMode
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.item.ArmorItem
-import net.minecraft.item.ItemStack
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.RotationAxis
+import net.minecraft.client.Minecraft
+import net.minecraft.client.model.geom.builders.CubeDeformation
+import net.minecraft.client.model.geom.builders.LayerDefinition
+import net.minecraft.client.player.AbstractClientPlayer
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.LevelRenderer
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import net.minecraft.client.model.HumanoidModel
+import net.minecraft.client.model.ElytraModel
+import net.minecraft.client.model.PlayerModel
+import net.minecraft.client.renderer.entity.ItemRenderer
+import net.minecraft.client.renderer.block.model.ItemTransforms
+import net.minecraft.world.item.ItemDisplayContext
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.resources.ResourceLocation
+import com.mojang.math.Axis
 
 class ModularWorkbenchBlockEntityRenderer : BlockEntityRenderer<ModularWorkbenchBlockEntity> {
 
-    private val bodyModel = BipedEntityModel<AbstractClientPlayerEntity>(TexturedModelData.of(PlayerEntityModel.getTexturedModelData(Dilation.NONE, false), 64, 64).createModel())
-    private val leggingsModel = BipedEntityModel<AbstractClientPlayerEntity>(TexturedModelData.of(PlayerEntityModel.getTexturedModelData(Dilation.NONE, false), 64, 64).createModel())
+    private val bodyModel = HumanoidModel<AbstractClientPlayer>(LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot())
+    private val leggingsModel = HumanoidModel<AbstractClientPlayer>(LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot())
 
     init {
-        bodyModel.setVisible(false)
-        leggingsModel.setVisible(false)
+        bodyModel.setAllVisible(false)
+        leggingsModel.setAllVisible(false)
     }
 
     override fun render(
         entity: ModularWorkbenchBlockEntity,
         tickDelta: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
         overlay: Int
     ) {
-        ElytraEntityModel.getTexturedModelData().createModel()
-        val itemStack = entity.inventoryComponent?.inventory?.getStack(2)
+        ElytraModel.createLayer().bakeRoot()
+        val itemStack = entity.inventoryComponent?.inventory?.getItem(2)
         if (itemStack?.item is IRModularArmorItem) {
             matrices.run {
-                push()
+                pushPose()
                 val yOffset = if (itemStack.item is IRModularArmorItem) {
-                    when ((itemStack.item as IRModularArmorItem).slotType) {
+                    when ((itemStack.item as IRModularArmorItem).equipmentSlot) {
                         EquipmentSlot.HEAD -> 1.0
                         EquipmentSlot.CHEST -> 1.5
                         EquipmentSlot.LEGS -> 1.7
@@ -59,35 +59,35 @@ class ModularWorkbenchBlockEntityRenderer : BlockEntityRenderer<ModularWorkbench
                         else -> -1.0
                     }
                 } else 0.0
-                val time = entity.world?.time ?: 1
+                val time = entity.level?.gameTime ?: 1
                 translate(0.5, yOffset, 0.5)
-                multiply(RotationAxis.POSITIVE_Y.rotationDegrees((time + tickDelta) * 4))
-                multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180f))
-                val lightMapCoords = WorldRenderer.getLightmapCoordinates(entity.world, entity.pos)
+                mulPose(Axis.YP.rotationDegrees((time + tickDelta) * 4))
+                mulPose(Axis.ZP.rotationDegrees(180f))
+                val lightMapCoords = LevelRenderer.getLightColor(entity.level, entity.blockPos)
                 renderArmor(this, vertexConsumers, itemStack, lightMapCoords)
-                pop()
+                popPose()
             }
         } else if (itemStack?.item is IRModularItem<*>) {
-            val lightCoord = WorldRenderer.getLightmapCoordinates(entity.world, entity.pos)
+            val lightCoord = LevelRenderer.getLightColor(entity.level, entity.blockPos)
             matrices.run {
-                push()
-                val time = entity.world?.time ?: 1
+                pushPose()
+                val time = entity.level?.gameTime ?: 1
                 translate(0.5, 0.35, 0.5)
-                multiply(RotationAxis.POSITIVE_Y.rotationDegrees((time + tickDelta) * 4))
-                MinecraftClient.getInstance().itemRenderer.renderItem(itemStack, ModelTransformationMode.GROUND, lightCoord, overlay, matrices, vertexConsumers, entity.world, 0)
-                pop()
+                mulPose(Axis.YP.rotationDegrees((time + tickDelta) * 4))
+                Minecraft.getInstance().itemRenderer.renderStatic(itemStack, ItemDisplayContext.GROUND, lightCoord, overlay, matrices, vertexConsumers, entity.level, 0)
+                popPose()
             }
         }
     }
 
     private fun renderArmor(
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         itemStack: ItemStack,
         light: Int
     ) {
         val item = itemStack.item as? IRModularArmorItem ?: return
-        val slotType = item.slotType
+        val slotType = item.equipmentSlot
         val bipedEntityModel = getArmor(slotType)
         setVisible(slotType)
         val rgb = item.getColor(itemStack)
@@ -95,16 +95,16 @@ class ModularWorkbenchBlockEntityRenderer : BlockEntityRenderer<ModularWorkbench
         val g = (rgb and 0xFF00 shr 8) / 255f
         val b = (rgb and 0xFF) / 255f
         renderArmorParts(
-            matrices, vertexConsumers, light, item, itemStack.hasGlint(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, null
+            matrices, vertexConsumers, light, item, itemStack.hasFoil(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, null
         )
         item.getInstalled(itemStack).filter { it.slots.contains(slotType) }.forEach { module ->
             if (module.hasTexture) {
                 renderArmorParts(
-                    matrices, vertexConsumers, light, item, itemStack.hasGlint(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, module.key
+                    matrices, vertexConsumers, light, item, itemStack.hasFoil(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, module.key
                 )
                 if (module.hasOverlay) {
                     renderArmorParts(
-                        matrices, vertexConsumers, 15728880, item, itemStack.hasGlint(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, "${module.key}_overlay"
+                        matrices, vertexConsumers, 15728880, item, itemStack.hasFoil(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, "${module.key}_overlay"
                     )
                 }
             }
@@ -112,26 +112,26 @@ class ModularWorkbenchBlockEntityRenderer : BlockEntityRenderer<ModularWorkbench
     }
 
     private fun renderArmorParts(
-        matrixStack: MatrixStack,
-        vertexConsumerProvider: VertexConsumerProvider,
+        matrixStack: PoseStack,
+        vertexConsumerProvider: MultiBufferSource,
         light: Int,
         armorItem: ArmorItem,
         hasGlint: Boolean,
-        bipedEntityModel: BipedEntityModel<AbstractClientPlayerEntity>,
+        bipedEntityModel: HumanoidModel<AbstractClientPlayer>,
         secondLayer: Boolean,
         r: Float, g: Float, b: Float,
         overlay: String?
     ) {
-        val vertexConsumer = ItemRenderer.getArmorGlintConsumer(
+        val vertexConsumer = ItemRenderer.getArmorFoilBuffer(
             vertexConsumerProvider,
-            RenderLayer.getArmorCutoutNoCull(getArmorTexture(armorItem, secondLayer, overlay)),
+            RenderType.armorCutoutNoCull(getArmorTexture(armorItem, secondLayer, overlay)),
             false,
             hasGlint
         )
-        bipedEntityModel.render(matrixStack, vertexConsumer, light, OverlayTexture.DEFAULT_UV, r, g, b, 1.0f)
+        bipedEntityModel.renderToBuffer(matrixStack, vertexConsumer, light, OverlayTexture.NO_OVERLAY, r, g, b, 1.0f)
     }
 
-    private fun getArmor(slot: EquipmentSlot): BipedEntityModel<AbstractClientPlayerEntity> {
+    private fun getArmor(slot: EquipmentSlot): HumanoidModel<AbstractClientPlayer> {
         return if (usesSecondLayer(slot)) leggingsModel else bodyModel
     }
 
@@ -155,10 +155,10 @@ class ModularWorkbenchBlockEntityRenderer : BlockEntityRenderer<ModularWorkbench
         bodyModel.leftLeg.visible = slot == EquipmentSlot.FEET
     }
 
-    private fun getArmorTexture(armorItem: ArmorItem, bl: Boolean, string: String?): Identifier {
+    private fun getArmorTexture(armorItem: ArmorItem, bl: Boolean, string: String?): ResourceLocation {
         val path = "textures/models/armor/" + armorItem.material.name + "_layer_" + (if (bl) 2 else 1) + (if (string == null) "" else "_$string") + ".png"
         return ModuleFeatureRenderer.MODULAR_ARMOR_TEXTURE_CACHE.computeIfAbsent(path) { id ->
-            if (string == null) Identifier(id) else identifier(id)
+            if (string == null) ResourceLocation(id) else identifier(id)
         }
     }
 }

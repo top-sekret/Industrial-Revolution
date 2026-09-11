@@ -3,8 +3,8 @@ package me.steven.indrev.networks.energy
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import team.reborn.energy.api.EnergyStorage
 
 class CableEnergyIo(private val network: EnergyNetwork?, val pos: BlockPos, val direction: Direction?) : EnergyStorage, SnapshotParticipant<Long>() {
@@ -40,6 +40,6 @@ class CableEnergyIo(private val network: EnergyNetwork?, val pos: BlockPos, val 
     }
 
     companion object {
-        val NO_NETWORK = CableEnergyIo(null, BlockPos.ORIGIN, null)
+        val NO_NETWORK = CableEnergyIo(null, BlockPos.ZERO, null)
     }
 }

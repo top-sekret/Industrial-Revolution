@@ -11,15 +11,15 @@ import me.steven.indrev.utils.bucket
 import me.steven.indrev.utils.contains
 import me.steven.indrev.utils.drainFluid
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.block.BlockState
-import net.minecraft.block.FluidBlock
-import net.minecraft.block.FluidDrainable
-import net.minecraft.fluid.FlowableFluid
-import net.minecraft.fluid.Fluid
-import net.minecraft.fluid.Fluids
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.LiquidBlock
+import net.minecraft.world.level.block.BucketPickup
+import net.minecraft.world.level.material.FlowingFluid
+import net.minecraft.world.level.material.Fluid
+import net.minecraft.world.level.material.Fluids
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.core.Direction
 
 class DrainBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : MachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.DRAIN_REGISTRY, pos, state) {
 
@@ -34,25 +34,25 @@ class DrainBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : MachineBl
     override val maxInput: Long = config.maxInput
 
     override fun machineTick() {
-        val world = world ?: return
+        val world = level ?: return
         val fluidComponent = fluidComponent ?: return
         if (ticks % 20 == 0 || !fluidComponent[0].isEmpty) return
 
-        val fluidState = world.getFluidState(pos.up())
+        val fluidState = world.getFluidState(worldPosition.above())
         if (fluidState?.isEmpty == false) {
             val range = getWorkingArea()
             // DOWN is intentionally excluded
             val directions = arrayOf(Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST)
-            val mutablePos = pos.mutableCopy()
-            val fluid = getStill(fluidState.fluid)
-            val bfs = mutableListOf(pos.up())
+            val mutablePos = worldPosition.mutable()
+            val fluid = getStill(fluidState.type)
+            val bfs = mutableListOf(worldPosition.above())
             var i = 0
             while (i < bfs.size) {
                 val current = bfs[i++]
                 for (dir in directions) {
-                    mutablePos.set(current, dir)
-                    if (mutablePos !in bfs && mutablePos in range && getStill(world.getFluidState(mutablePos).fluid) === fluid) {
-                        bfs.add(mutablePos.toImmutable())
+                    mutablePos.setWithOffset(current, dir)
+                    if (mutablePos !in bfs && mutablePos in range && getStill(world.getFluidState(mutablePos).type) === fluid) {
+                        bfs.add(mutablePos.immutable())
                     }
                 }
             }
@@ -61,7 +61,7 @@ class DrainBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : MachineBl
             for (pos in bfs) {
                 val blockState = world.getBlockState(pos)
                 val block = blockState?.block
-                if (block is FluidDrainable && block is FluidBlock) {
+                if (block is BucketPickup && block is LiquidBlock) {
                     val drained = block.drainFluid(world, pos, blockState)
                     if (drained != Fluids.EMPTY) {
                         fluidComponent[0].insert(FluidVariant.of(drained), bucket, true)
@@ -72,9 +72,9 @@ class DrainBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : MachineBl
         }
     }
 
-    private fun getStill(fluid: Fluid): Fluid = if (fluid is FlowableFluid) fluid.still else fluid
+    private fun getStill(fluid: Fluid): Fluid = if (fluid is FlowingFluid) fluid.source else fluid
 
-    fun getWorkingArea(): Box = Box(pos.up()).expand(8.0, 0.0, 8.0).stretch(0.0, 4.0, 0.0)
+    fun getWorkingArea(): AABB = AABB(worldPosition.above()).inflate(8.0, 0.0, 8.0).expandTowards(0.0, 4.0, 0.0)
 
     override fun applyDefault(
         state: BlockState,

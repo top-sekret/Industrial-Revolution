@@ -12,34 +12,34 @@ import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.render.GameRenderer
-import net.minecraft.client.render.Tessellator
-import net.minecraft.client.render.VertexFormat
-import net.minecraft.client.render.VertexFormats
-import net.minecraft.client.texture.Sprite
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.EquipmentSlot.*
-import net.minecraft.item.ArmorItem
-import net.minecraft.item.ItemStack
-import net.minecraft.screen.PlayerScreenHandler
-import net.minecraft.util.hit.BlockHitResult
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.renderer.GameRenderer
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.EquipmentSlot.*
+import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.world.phys.BlockHitResult
 
 object IRHudRenderCallback : HudRenderCallback {
 
-    override fun onHudRender(ctx: DrawContext, tickDelta: Float) {
+    override fun onHudRender(ctx: GuiGraphics, tickDelta: Float) {
         renderModularArmorHud(ctx)
         renderTierUpgrade(ctx)
     }
 
-    private fun renderModularArmorHud(ctx: DrawContext) {
-        val client = MinecraftClient.getInstance()
+    private fun renderModularArmorHud(ctx: GuiGraphics) {
+        val client = Minecraft.getInstance()
         val player = client.player
         if (player is IRPlayerEntityExtension && player.getMaxShieldDurability() > 0) {
 
-            val color = player.inventory.getArmorStack(HEAD.entitySlotId).let { (stack, item) ->
-                if ((item as? IRModularArmorItem)?.slotType != HEAD) -1
+            val color = player.inventory.getArmor(HEAD.index).let { (stack, item) ->
+                if ((item as? IRModularArmorItem)?.equipmentSlot != HEAD) -1
                 else item.getColor(stack)
             }
             val x = IRConfig.hud.renderPosX + 2
@@ -51,60 +51,60 @@ object IRHudRenderCallback : HudRenderCallback {
                 player.shieldDurability <= player.getMaxShieldDurability() * 0.25 -> WARNING
                 else -> DAMAGED
             }
-            val sprite = client.getSpriteAtlas(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE).apply(spriteId)
+            val sprite = client.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(spriteId)
             texturedRect(x + 5, y + 50, 16, 16, sprite, color, 0.8f)
 
             ScreenDrawing.texturedRect(ctx, x, y, 90, 62, HUD_MAIN, color, 0.8f)
             ScreenDrawing.texturedRect(ctx, x + 7, y + 33, 83, 20, HOLDER, color, 0.3f)
             val shieldText = "${player.shieldDurability.toInt()}/${player.getMaxShieldDurability().toInt()}"
-            ScreenDrawing.drawStringWithShadow(ctx, shieldText, HorizontalAlignment.CENTER, x + 20, y + 56, client.textRenderer.getWidth(shieldText), color)
-            player.armorItems.forEach { stack ->
+            ScreenDrawing.drawStringWithShadow(ctx, shieldText, HorizontalAlignment.CENTER, x + 20, y + 56, client.font.width(shieldText), color)
+            player.armorSlots.forEach { stack ->
                 val item = stack.item as? ArmorItem ?: return@forEach
-                val xOffset = 21 * when (item.slotType) {
+                val xOffset = 21 * when (item.equipmentSlot) {
                     FEET -> 3
                     LEGS -> 2
                     CHEST -> 1
                     HEAD -> 0
                     else -> return@forEach
                 }
-                ctx.drawItem(stack, x + 9 + xOffset, y + 35)
+                ctx.renderItem(stack, x + 9 + xOffset, y + 35)
                 //client.itemRenderer.renderGuiItemOverlay(client.textRenderer, stack, x + 9 + xOffset, y + 35)
             }
         }
     }
 
-    private fun renderTierUpgrade(ctx: DrawContext) {
-        val matrices = ctx.matrices
-        val client = MinecraftClient.getInstance()
-        val world = client.world ?: return
+    private fun renderTierUpgrade(ctx: GuiGraphics) {
+        val matrices = ctx.pose()
+        val client = Minecraft.getInstance()
+        val world = client.level ?: return
         val player = client.player ?: return
-        val hit = MinecraftClient.getInstance().crosshairTarget as? BlockHitResult ?: return
-        val x = client.window.scaledWidth / 2
-        val y = (client.window.scaledHeight / 2) + 8
+        val hit = Minecraft.getInstance().hitResult as? BlockHitResult ?: return
+        val x = client.window.guiScaledWidth / 2
+        val y = (client.window.guiScaledHeight / 2) + 8
 
-        val stack = player.mainHandStack
+        val stack = player.mainHandItem
         val item = stack.item as? IRMachineUpgradeItem ?: return
         val state = world.getBlockState(hit.blockPos)
         val block = state?.block as? MachineBlock
 
-        ctx.drawItem(stack, x, y)
+        ctx.renderItem(stack, x, y)
 
         if (block != null && block.registry.upgradeable && block.tier == item.from) {
-            matrices.push()
+            matrices.pushPose()
             matrices.scale(0.5f, 0.5f, 0.5f)
-            ctx.drawText(client.textRenderer, "Right Click to upgrade machine", x + 16 + 64 + 64 + 64 + 42, y + 64 + 64 + 13, -1, true)
-            matrices.pop()
+            ctx.drawString(client.font, "Right Click to upgrade machine", x + 16 + 64 + 64 + 64 + 42, y + 64 + 64 + 13, -1, true)
+            matrices.popPose()
 
-            ctx.drawItem(ItemStack(block), x + 8, y + 16)
+            ctx.renderItem(ItemStack(block), x + 8, y + 16)
             RenderSystem.disableDepthTest()
             ScreenDrawing.texturedRect(ctx, x + 8 + 16 + 2, y + 16, 16, 16, ARROW, -1)
             ScreenDrawing.texturedRect(ctx, x + 8 + 16 + 6, y + 18, 16, 16, CHECKMARK, -1)
-            ctx.drawItem(ItemStack(block.registry.block(item.to)), x + 8 + 32 + 4, y + 16)
+            ctx.renderItem(ItemStack(block.registry.block(item.to)), x + 8 + 32 + 4, y + 16)
         } else {
             RenderSystem.disableDepthTest()
             ScreenDrawing.texturedRect(ctx, x + 5, y + 5, 16, 16, X, -1)
             RenderSystem.enableDepthTest()
-            matrices.push()
+            matrices.pushPose()
             matrices.scale(0.5f, 0.5f, 0.5f)
 
             val txt = when {
@@ -114,8 +114,8 @@ object IRHudRenderCallback : HudRenderCallback {
                 else -> "This should not happen!"
             }
 
-            ctx.drawText(client.textRenderer, txt,  x + 16 + 64 + 64 + 64 + 42, y+ 64 + 64 + 13, -1, true)
-            matrices.pop()
+            ctx.drawString(client.font, txt,  x + 16 + 64 + 64 + 64 + 42, y+ 64 + 64 + 13, -1, true)
+            matrices.popPose()
         }
 
     }
@@ -126,7 +126,7 @@ object IRHudRenderCallback : HudRenderCallback {
         y: Int,
         width: Int,
         height: Int,
-        sprite: Sprite,
+        sprite: TextureAtlasSprite,
         color: Int,
         opacity: Float
     ) {
@@ -137,18 +137,18 @@ object IRHudRenderCallback : HudRenderCallback {
         RenderSystem.depthMask(false)
         RenderSystem.enableBlend()
         RenderSystem.defaultBlendFunc()
-        RenderSystem.setShader { GameRenderer.getPositionTexProgram() }
+        RenderSystem.setShader { GameRenderer.getPositionTexShader() }
         RenderSystem.setShaderColor(r, g, b, opacity)
-        RenderSystem.setShaderTexture(0, PlayerScreenHandler.BLOCK_ATLAS_TEXTURE)
-        Tessellator.getInstance().run {
-            buffer.run {
-                begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE)
-                vertex(x.toDouble(), y + height.toDouble(), -90.0).texture(sprite.minU, sprite.maxV).next()
-                vertex(x + width.toDouble(), y + height.toDouble(), -90.0).texture(sprite.maxU, sprite.maxV).next()
-                vertex(x + width.toDouble(), y.toDouble(), -90.0).texture(sprite.maxU, sprite.minV).next()
-                vertex(x.toDouble(), y.toDouble(), -90.0).texture(sprite.minU, sprite.minV).next()
+        RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS)
+        Tesselator.getInstance().run {
+            builder.run {
+                begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX)
+                vertex(x.toDouble(), y + height.toDouble(), -90.0).uv(sprite.u0, sprite.v1).endVertex()
+                vertex(x + width.toDouble(), y + height.toDouble(), -90.0).uv(sprite.u1, sprite.v1).endVertex()
+                vertex(x + width.toDouble(), y.toDouble(), -90.0).uv(sprite.u1, sprite.v0).endVertex()
+                vertex(x.toDouble(), y.toDouble(), -90.0).uv(sprite.u0, sprite.v0).endVertex()
             }
-            draw()
+            end()
         }
         RenderSystem.depthMask(true)
         RenderSystem.enableDepthTest()

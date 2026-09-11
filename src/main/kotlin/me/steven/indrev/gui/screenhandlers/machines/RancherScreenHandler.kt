@@ -10,6 +10,8 @@ import me.steven.indrev.WCustomTabPanel
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.blockentities.farms.AOEMachineBlockEntity
 import me.steven.indrev.blockentities.farms.RancherBlockEntity
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.gui.properties.SyncableProperty
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.screenhandlers.RANCHER_HANDLER
@@ -21,13 +23,13 @@ import me.steven.indrev.utils.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.util.Identifier
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.resources.ResourceLocation
 
-class RancherScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class RancherScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         RANCHER_HANDLER,
         syncId,
@@ -88,8 +90,8 @@ class RancherScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: S
         val slider = WSlider(1, 9, Axis.HORIZONTAL)
         mainPanel.add(slider, 1.6, 3.6)
         slider.setSize(50, 20)
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@execute
             slider.value = blockEntity.range
         }
         slider.setValueChangeListener { newValue -> this.value = newValue }
@@ -163,20 +165,20 @@ class RancherScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: S
         val offset = 178 - rootPanel.width
         (rootPanel as WCustomTabPanel).setForceBackgroundPainter(
             BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(Identifier("libgui", "textures/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
+                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
                     .setRightPadding(offset).setTopPadding(-25),
-                BackgroundPainter.createNinePatch(Identifier("libgui", "textures/widget/panel_dark.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_dark.png")).setPadding(8)
                     .setRightPadding(offset)
             ))
     }
 
-    override fun onClosed(player: PlayerEntity?) {
-        super.onClosed(player)
+    override fun removed(player: Player?) {
+        super.removed(player)
         AOEMachineBlockEntity.sendValueUpdatePacket(value, ctx)
 
-        ctx.run { world, pos ->
-            if (world.isClient) {
-                val buf = PacketByteBuf(Unpooled.buffer())
+        ctx.execute { world, pos ->
+            if (world.isClientSide) {
+                val buf = FriendlyByteBuf(Unpooled.buffer())
                 buf.writeBlockPos(pos)
                 buf.writeBoolean(feedBabies)
                 buf.writeBoolean(mateAdults)
@@ -187,7 +189,7 @@ class RancherScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: S
         }
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("rancher_screen")

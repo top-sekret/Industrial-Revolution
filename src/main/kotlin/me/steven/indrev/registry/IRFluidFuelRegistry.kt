@@ -1,7 +1,7 @@
 package me.steven.indrev.registry
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
-import net.minecraft.fluid.Fluid
+import net.minecraft.world.level.material.Fluid
 
 object IRFluidFuelRegistry {
     private val registry = Object2ObjectOpenHashMap<Fluid, FluidFuelInfo>()

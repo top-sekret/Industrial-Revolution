@@ -1,7 +1,7 @@
 package me.steven.indrev.items.energy
 
 import me.steven.indrev.utils.energyOf
-import net.minecraft.item.ItemStack
+import net.minecraft.world.item.ItemStack
 import kotlin.math.roundToInt
 
 interface IREnergyItem {

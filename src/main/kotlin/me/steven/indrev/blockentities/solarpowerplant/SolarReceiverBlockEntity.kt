@@ -1,21 +1,21 @@
 package me.steven.indrev.blockentities.solarpowerplant
 
 import me.steven.indrev.registry.IRBlockRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
 
 class SolarReceiverBlockEntity(pos: BlockPos, state: BlockState) : BlockEntity(IRBlockRegistry.SOLAR_RECEIVER_BLOCK_ENTITY, pos, state) {
-    var controllerPos: BlockPos = BlockPos.ORIGIN
+    var controllerPos: BlockPos = BlockPos.ZERO
 
-    override fun writeNbt(tag: NbtCompound?) {
+    override fun saveAdditional(tag: CompoundTag?) {
         tag?.putLong("controller", controllerPos.asLong())
-        return super.writeNbt(tag)
+        return super.saveAdditional(tag)
     }
 
-    override fun readNbt(tag: NbtCompound) {
-        super.readNbt(tag)
-        controllerPos = BlockPos.fromLong(tag.getLong("controller"))
+    override fun load(tag: CompoundTag) {
+        super.load(tag)
+        controllerPos = BlockPos.of(tag.getLong("controller"))
     }
 }

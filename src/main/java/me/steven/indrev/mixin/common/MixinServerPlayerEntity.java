@@ -13,28 +13,27 @@ import me.steven.indrev.utils.AccessorextensionsKt;
 import me.steven.indrev.utils.EnergyutilsKt;
 import me.steven.indrev.utils.HelperextensionsKt;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.entity.ExperienceOrbEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.damage.DamageTypes;
-import net.minecraft.entity.player.HungerManager;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.FoodComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.encryption.PlayerPublicKey;
-import net.minecraft.registry.tag.DamageTypeTags;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodData;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,16 +45,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 import java.util.Map;
 
-@Mixin(ServerPlayerEntity.class)
-public abstract class MixinServerPlayerEntity extends PlayerEntity implements IRServerPlayerEntityExtension {
+@Mixin(ServerPlayer.class)
+public abstract class MixinServerPlayerEntity extends Player implements IRServerPlayerEntityExtension {
 
-    public MixinServerPlayerEntity(World world, BlockPos pos, float yaw, GameProfile gameProfile) {
+    public MixinServerPlayerEntity(Level world, BlockPos pos, float yaw, GameProfile gameProfile) {
         super(world, pos, yaw, gameProfile);
     }
 
     @Shadow public abstract boolean isInvulnerableTo(DamageSource damageSource);
 
-    @Shadow public abstract void playSound(SoundEvent event, SoundCategory category, float volume, float pitch);
+    @Shadow public abstract void playNotifySound(SoundEvent event, SoundSource category, float volume, float pitch);
 
     private int ticks = 0;
     private int lastDamageTick = 0;
@@ -74,7 +73,7 @@ public abstract class MixinServerPlayerEntity extends PlayerEntity implements IR
         setShieldDurability(Math.min(getShieldDurability(), getMaxShieldDurability()));
     }
 
-    @ModifyVariable(method = "damage(Lnet/minecraft/entity/damage/DamageSource;F)Z", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At("HEAD"), argsOnly = true)
     private float indrev_absorbDamage(float amount, DamageSource source) {
         final float initial = amount;
         if (isInvulnerableTo(source)) return amount;
@@ -88,33 +87,33 @@ public abstract class MixinServerPlayerEntity extends PlayerEntity implements IR
         if (shouldApplyToShield(source)) {
             float leftover = (float) applyDamageToShield(amount);
             if (amount > leftover)
-                getWorld().playSoundFromEntity(null, this, SoundEvents.BLOCK_CHAIN_BREAK, SoundCategory.PLAYERS, 1f, 0.0001f);
+                level().playSound(null, this, SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1f, 0.0001f);
             return leftover;
         } else
             return amount;
     }
 
-    @Inject(method = "worldChanged", at = @At("TAIL"))
-    private void indrev_syncOnDimChange(ServerWorld origin, CallbackInfo ci) {
+    @Inject(method = "triggerDimensionChangeTriggers", at = @At("TAIL"))
+    private void indrev_syncOnDimChange(ServerLevel origin, CallbackInfo ci) {
         indrev_sync();
         AccessorextensionsKt.getFluidNetworkState(origin).onDimChange(this);
         AccessorextensionsKt.getItemNetworkState(origin).onDimChange(this);
     }
 
     private boolean shouldApplyToShield(DamageSource source) {
-        if (source.isIn(DamageTypeTags.IS_FALL)) return isApplied(ArmorModule.FEATHER_FALLING);
-        else if (source.isIn(DamageTypeTags.IS_FIRE)) return isApplied(ArmorModule.FIRE_RESISTANCE);
-        else return !source.isOf(DamageTypes.STARVE )&& !source.isIn(DamageTypeTags.IS_DROWNING);
+        if (source.is(DamageTypeTags.IS_FALL)) return isApplied(ArmorModule.FEATHER_FALLING);
+        else if (source.is(DamageTypeTags.IS_FIRE)) return isApplied(ArmorModule.FIRE_RESISTANCE);
+        else return !source.is(DamageTypes.STARVE )&& !source.is(DamageTypeTags.IS_DROWNING);
     }
 
     private void applyArmorEffects() {
-        ServerPlayerEntity player = (ServerPlayerEntity) (Object) this;
-        PlayerInventory inventory = player.getInventory();
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        Inventory inventory = player.getInventory();
         getAppliedModules().clear();
 
         for (int i = 0; i < inventory.armor.size(); i++) {
             int cSlot = 36+i;
-            ItemStack itemStack = inventory.getStack(cSlot);
+            ItemStack itemStack = inventory.getItem(cSlot);
             if (itemStack.getItem() instanceof IRModularArmorItem) {
                 List<ArmorModule> modules = ((IRModularArmorItem) itemStack.getItem()).getInstalled(itemStack);
                 for (ArmorModule module : modules) {
@@ -133,16 +132,16 @@ public abstract class MixinServerPlayerEntity extends PlayerEntity implements IR
                                 applyModule(module, level);
                             break;
                         case AUTO_FEEDER:
-                            HungerManager hunger = player.getHungerManager();
-                            if (hunger.isNotFull()) {
-                                for (int slot = 0; slot <= inventory.size(); slot++) {
-                                    ItemStack stack = inventory.getStack(slot);
-                                    FoodComponent food = stack.getItem().getFoodComponent();
-                                    if (food != null && !food.isAlwaysEdible() && !HelperextensionsKt.hasNegativeEffects(food) && food.getHunger() <= 20 - hunger.getFoodLevel() && EnergyutilsKt.extract(inventory, cSlot, 30)) {
-                                        stack.finishUsing(getWorld(), player);
-                                        player.eatFood(getWorld(), stack);
+                            FoodData hunger = player.getFoodData();
+                            if (hunger.needsFood()) {
+                                for (int slot = 0; slot <= inventory.getContainerSize(); slot++) {
+                                    ItemStack stack = inventory.getItem(slot);
+                                    FoodProperties food = stack.getItem().getFoodProperties();
+                                    if (food != null && !food.canAlwaysEat() && !HelperextensionsKt.hasNegativeEffects(food) && food.getNutrition() <= 20 - hunger.getFoodLevel() && EnergyutilsKt.extract(inventory, cSlot, 30)) {
+                                        stack.finishUsingItem(level(), player);
+                                        player.eat(level(), stack);
                                     }
-                                    if (!hungerManager.isNotFull()) break;
+                                    if (!foodData.needsFood()) break;
                                 }
                             }
                             break;
@@ -150,7 +149,7 @@ public abstract class MixinServerPlayerEntity extends PlayerEntity implements IR
                                 IRPortableChargerItem.Companion.chargeItemsInInv(cSlot, player.getInventory());
                             break;
                         case SOLAR_PANEL:
-                            if (getWorld().isDay() && getWorld().isSkyVisible(player.getBlockPos().up(2))) {
+                            if (level().isDay() && level().canSeeSky(player.blockPosition().above(2))) {
                                 for (int x = 0; x < 4; x++) {
                                     EnergyutilsKt.insert(inventory, cSlot - x, 75L * level);
                                 }
@@ -170,20 +169,20 @@ public abstract class MixinServerPlayerEntity extends PlayerEntity implements IR
     }
 
     private void indrev_tickMagnet() {
-        ServerPlayerEntity player = (ServerPlayerEntity) (Object) this;
-        PlayerInventory inventory = player.getInventory();
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        Inventory inventory = player.getInventory();
         for (ItemStack itemStack : inventory.armor) {
             if (itemStack.getItem() instanceof IRModularArmorItem) {
                 int level = ArmorModule.MAGNET.getLevel(itemStack);
                 if (level > 0) {
                     Vec3i offset = new Vec3i(8, 8, 8);
-                    Box area = new Box(getBlockPos().subtract(offset), getBlockPos().add(offset));
-                    Vec3d blockCenter = HelperextensionsKt.toVec3d(getBlockPos()).add(0.5, 0.5, 0.5);
-                    getWorld().getOtherEntities(this, area, (entity) -> entity instanceof ItemEntity || entity instanceof ExperienceOrbEntity).forEach(entity -> {
-                        if ((entity instanceof ItemEntity itemEntity && !itemEntity.cannotPickup())
-                                || (entity instanceof ExperienceOrbEntity xpEntity && xpEntity.age > 40)) {
-                            Vec3d v = entity.getPos().relativize(blockCenter).normalize().multiply(0.2);
-                            entity.addVelocity(v.x, v.y, v.z);
+                    AABB area = new AABB(blockPosition().subtract(offset), blockPosition().offset(offset));
+                    Vec3 blockCenter = HelperextensionsKt.toVec3d(blockPosition()).add(0.5, 0.5, 0.5);
+                    level().getEntities(this, area, (entity) -> entity instanceof ItemEntity || entity instanceof ExperienceOrb).forEach(entity -> {
+                        if ((entity instanceof ItemEntity itemEntity && !itemEntity.hasPickUpDelay())
+                                || (entity instanceof ExperienceOrb xpEntity && xpEntity.tickCount > 40)) {
+                            Vec3 v = entity.position().vectorTo(blockCenter).normalize().scale(0.2);
+                            entity.push(v.x, v.y, v.z);
                             //applyModule(ArmorModule.MAGNET, 1);
                         }
                     });
@@ -214,7 +213,7 @@ public abstract class MixinServerPlayerEntity extends PlayerEntity implements IR
         lastShield = getShieldDurability();
         oldAppliedModules.clear();
         oldAppliedModules.putAll(getAppliedModules());
-        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         Map<ArmorModule, Integer> appliedModules = getAppliedModules();
         buf.writeInt(appliedModules.size());
         appliedModules.forEach((module, level) -> {
@@ -223,7 +222,7 @@ public abstract class MixinServerPlayerEntity extends PlayerEntity implements IR
         });
         buf.writeDouble(getShieldDurability());
         buf.writeBoolean(ticks - 120 > lastDamageTick);
-        ServerPlayNetworking.send((ServerPlayerEntity) (Object) this, SyncAppliedModulesPacket.INSTANCE.getSYNC_MODULE_PACKET(), buf);
+        ServerPlayNetworking.send((ServerPlayer) (Object) this, SyncAppliedModulesPacket.INSTANCE.getSYNC_MODULE_PACKET(), buf);
     }
 
     @Override

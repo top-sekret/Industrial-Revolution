@@ -10,8 +10,8 @@ import me.steven.indrev.networks.EndpointData
 import me.steven.indrev.utils.registerScreenHandler
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType
 import net.fabricmc.fabric.api.screenhandler.v1.ScreenHandlerRegistry
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.util.math.Direction
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.core.Direction
 import java.util.*
 
 val COAL_GENERATOR_HANDLER = CoalGeneratorScreenHandler.SCREEN_ID.registerScreenHandler(::CoalGeneratorScreenHandler)
@@ -51,15 +51,15 @@ val STEAM_TURBINE_HANDLER = SteamTurbineScreenHandler.SCREEN_ID.registerScreenHa
 val SOLAR_POWER_PLANT_TOWER_HANDLER = SolarPowerPlantTowerScreenHandler.SCREEN_ID.registerScreenHandler(::SolarPowerPlantTowerScreenHandler)
 
 val PIPE_FILTER_HANDLER = ScreenHandlerRegistry.registerExtended(PipeFilterScreenHandler.SCREEN_ID) { syncId, inv, buf ->
-    val dir = buf.readEnumConstant(Direction::class.java)
+    val dir = buf.readEnum(Direction::class.java)
     val pos = buf.readBlockPos()
-    val list = (0 until 9).map { buf.readItemStack() }
+    val list = (0 until 9).map { buf.readItem() }
     val whitelist = buf.readBoolean()
     val matchDurability = buf.readBoolean()
     val matchTag = buf.readBoolean()
     val hasServo = buf.readBoolean()
-    val type = if (hasServo) buf.readEnumConstant(EndpointData.Type::class.java) else null
-    val mode = if (hasServo) buf.readEnumConstant(EndpointData.Mode::class.java) else null
+    val type = if (hasServo) buf.readEnum(EndpointData.Type::class.java) else null
+    val mode = if (hasServo) buf.readEnum(EndpointData.Mode::class.java) else null
 
     val controller = PipeFilterScreenHandler(syncId, inv, whitelist, matchDurability, matchTag, mode, type)
     controller.direction = dir
@@ -86,7 +86,7 @@ val SCREWDRIVER_HANDLER = ScreenHandlerRegistry.registerExtended(ScrewdriverScre
     map[ConfigurationType.ITEM] = itemConfig
     map[ConfigurationType.FLUID] = fluidConfig
     map[ConfigurationType.ENERGY] = energyConfig
-    ScrewdriverScreenHandler(syncId, inv, ScreenHandlerContext.create(inv.player.world, pos), map)
+    ScrewdriverScreenHandler(syncId, inv, ContainerLevelAccess.create(inv.player.level(), pos), map)
 } as ExtendedScreenHandlerType<ScrewdriverScreenHandler>
 
 val CABINET_HANDLER = CabinetScreenHandler.SCREEN_ID.registerScreenHandler(::CabinetScreenHandler)

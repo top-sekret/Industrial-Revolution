@@ -19,15 +19,15 @@ import me.steven.indrev.networks.item.ItemNetworkState
 import me.steven.indrev.utils.energyNetworkState
 import me.steven.indrev.utils.fluidNetworkState
 import me.steven.indrev.utils.itemNetworkState
-import net.minecraft.block.Block
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.Block
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import java.util.*
 
 abstract class Network(
     val type: Type<*>,
-    val world: ServerWorld,
+    val world: ServerLevel,
     val pipes: MutableSet<BlockPos> = ObjectOpenHashSet(),
     val containers: MutableMap<BlockPos, EnumSet<Direction>> = Object2ObjectOpenHashMap()
 ) {
@@ -52,7 +52,7 @@ abstract class Network(
 
     protected fun find(source: BlockPos, blockPos: BlockPos, count: Int, s: LongOpenHashSet) {
         DIRECTIONS.forEach { dir ->
-            val offset = blockPos.offset(dir.opposite)
+            val offset = blockPos.relative(dir.opposite)
             if (pipes.contains(offset) && s.add(offset.asLong())) {
                 find(source, offset, count + 1, s)
             }
@@ -62,7 +62,7 @@ abstract class Network(
         }
     }
 
-    abstract fun tick(world: ServerWorld)
+    abstract fun tick(world: ServerLevel)
 
     open fun remove() {
         state.remove(this)
@@ -87,7 +87,7 @@ abstract class Network(
         fun <T : Network> handleBreak(state: NetworkState<T>, pos: BlockPos) {
             state.networksByPos[pos.asLong()]?.remove()
             DIRECTIONS.forEach {
-                val offset = pos.offset(it)
+                val offset = pos.relative(it)
                 handleUpdate(state, offset)
             }
         }
@@ -101,11 +101,11 @@ abstract class Network(
 
         abstract val factory: NetworkFactory<T>
 
-        abstract fun createEmpty(world: ServerWorld): T
+        abstract fun createEmpty(world: ServerLevel): T
 
-        abstract fun getNetworkState(world: ServerWorld): NetworkState<T>
+        abstract fun getNetworkState(world: ServerLevel): NetworkState<T>
 
-        open fun createClientNetworkInfo(world: ServerWorld): ClientNetworkInfo<*>? {
+        open fun createClientNetworkInfo(world: ServerLevel): ClientNetworkInfo<*>? {
             val state = getNetworkState(world)
             if (state !is ServoNetworkState<*>) return null
             return ClientServoNetworkInfo().also {
@@ -124,25 +124,25 @@ abstract class Network(
 
                 override val factory: NetworkFactory<EnergyNetwork> = ENERGY_NET_FACTORY
 
-                override fun createEmpty(world: ServerWorld): EnergyNetwork = EnergyNetwork(world)
+                override fun createEmpty(world: ServerLevel): EnergyNetwork = EnergyNetwork(world)
 
-                override fun getNetworkState(world: ServerWorld): NetworkState<EnergyNetwork> = world.energyNetworkState
+                override fun getNetworkState(world: ServerLevel): NetworkState<EnergyNetwork> = world.energyNetworkState
             }
             val FLUID = object : Type<FluidNetwork>(NetworkState.FLUID_KEY) {
 
                 override val factory: NetworkFactory<FluidNetwork> = FLUID_NET_FACTORY
 
-                override fun createEmpty(world: ServerWorld): FluidNetwork = FluidNetwork(world)
+                override fun createEmpty(world: ServerLevel): FluidNetwork = FluidNetwork(world)
 
-                override fun getNetworkState(world: ServerWorld): FluidNetworkState = world.fluidNetworkState
+                override fun getNetworkState(world: ServerLevel): FluidNetworkState = world.fluidNetworkState
             }
             val ITEM = object : Type<ItemNetwork>(NetworkState.ITEM_KEY) {
 
                 override val factory: NetworkFactory<ItemNetwork> = ITEM_NET_FACTORY
 
-                override fun createEmpty(world: ServerWorld): ItemNetwork = ItemNetwork(world)
+                override fun createEmpty(world: ServerLevel): ItemNetwork = ItemNetwork(world)
 
-                override fun getNetworkState(world: ServerWorld): ItemNetworkState = world.itemNetworkState
+                override fun getNetworkState(world: ServerLevel): ItemNetworkState = world.itemNetworkState
             }
 
             fun valueOf(string: String): Type<*> {

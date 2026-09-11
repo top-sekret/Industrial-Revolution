@@ -15,112 +15,111 @@ import me.steven.indrev.tools.modular.IRModularItem
 import me.steven.indrev.tools.modular.MiningToolModule
 import me.steven.indrev.tools.modular.Module
 import me.steven.indrev.utils.energyOf
-import net.minecraft.block.BlockState
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.client.item.TooltipData
-import net.minecraft.enchantment.Enchantment
-import net.minecraft.enchantment.Enchantments
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.item.ItemUsageContext
-import net.minecraft.item.ToolMaterial
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.inventory.tooltip.TooltipComponent
+import net.minecraft.world.item.enchantment.Enchantment
+import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.context.UseOnContext
 import me.steven.indrev.utils.literal
-import net.minecraft.text.Text
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Formatting
-import net.minecraft.util.Hand
-import net.minecraft.util.TypedActionResult
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.RaycastContext
-import net.minecraft.world.World
+import net.minecraft.world.InteractionResult
+import net.minecraft.ChatFormatting
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.Level
 import java.util.*
 
 class IRModularDrillItem(
-    toolMaterial: ToolMaterial,
+    toolMaterial: net.minecraft.world.item.Tier,
     tier: Tier,
     maxStored: Double,
     baseMiningSpeed: Float,
-    settings: Settings
+    settings: Properties
 ) : IRMiningDrillItem(toolMaterial, tier, maxStored, baseMiningSpeed, settings), MagnaTool, IRModularItem<Module>, CustomEnchantmentProvider {
 
 
-    override fun getMiningSpeedMultiplier(stack: ItemStack, state: BlockState): Float {
+    override fun getDestroySpeed(stack: ItemStack, state: BlockState): Float {
         val hasEnergy = (energyOf(stack)?.amount ?: 0) > 0
         val level = MiningToolModule.EFFICIENCY.getLevel(stack)
         var speedMultiplier = (level + 1) * 2
         if (level == 5) speedMultiplier *= 50
         return when {
-            state.isIn(SUPPORTED_MATERIALS) && hasEnergy -> baseMiningSpeed + speedMultiplier.toFloat()
+            state.`is`(SUPPORTED_MATERIALS) && hasEnergy -> baseMiningSpeed + speedMultiplier.toFloat()
             !hasEnergy -> 0F
-            else -> super.getMiningSpeedMultiplier(stack, state)
+            else -> super.getDestroySpeed(stack, state)
         }
     }
 
-    override fun appendTooltip(stack: ItemStack, world: World?, tooltip: MutableList<Text>?, context: TooltipContext?) {
+    override fun appendHoverText(stack: ItemStack, world: Level?, tooltip: MutableList<Component>?, context: TooltipFlag?) {
         if (Screen.hasShiftDown())
             getInstalledTooltip(getInstalled(stack), stack, tooltip)
         tooltip?.add(
             translatable("item.indrev.modular_item.tooltip", literal("").append(
-                IndustrialRevolutionClient.MODULAR_CONTROLLER_KEYBINDING.boundKeyLocalizedText).formatted(Formatting.AQUA)).formatted(
-                Formatting.GRAY))
+                IndustrialRevolutionClient.MODULAR_CONTROLLER_KEYBINDING.translatedKeyMessage).withStyle(ChatFormatting.AQUA)).withStyle(
+                ChatFormatting.GRAY))
     }
 
-    override fun use(world: World?, user: PlayerEntity, hand: Hand): TypedActionResult<ItemStack> {
-        val stack = user.getStackInHand(hand)
-        if (world!!.isClient && (DrillModule.CONTROLLED_DESTRUCTION.getLevel(stack) > 0 || DrillModule.MATTER_PROJECTOR.getLevel(stack) > 0)) {
-            MinecraftClient.getInstance().setScreen(object : CottonClientScreen(BlockBlacklisterScreenHandler()) {
-                override fun shouldPause(): Boolean = false
+    override fun use(world: Level?, user: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
+        val stack = user.getItemInHand(hand)
+        if (world!!.isClientSide && (DrillModule.CONTROLLED_DESTRUCTION.getLevel(stack) > 0 || DrillModule.MATTER_PROJECTOR.getLevel(stack) > 0)) {
+            Minecraft.getInstance().setScreen(object : CottonClientScreen(BlockBlacklisterScreenHandler()) {
+                override fun isPauseScreen(): Boolean = false
             })
-            return TypedActionResult.success(stack)
+            return InteractionResultHolder.success(stack)
         }
-        return TypedActionResult.pass(stack)
+        return InteractionResultHolder.pass(stack)
     }
 
-    override fun useOnBlock(context: ItemUsageContext): ActionResult {
-        if (DrillModule.MATTER_PROJECTOR.getLevel(context.stack) <= 0) return ActionResult.PASS
+    override fun useOn(context: UseOnContext): InteractionResult {
+        if (DrillModule.MATTER_PROJECTOR.getLevel(context.itemInHand) <= 0) return InteractionResult.PASS
 
-        val world = context.world
+        val world = context.level
         val player = context.player!!
-        val blockState = world.getBlockState(context.blockPos)
-        blockFinder.findPositions(world, context.player, getRadius(context.stack)).forEach { pos ->
+        val blockState = world.getBlockState(context.clickedPos)
+        blockFinder.findPositions(world, context.player, getRadius(context.itemInHand)).forEach { pos ->
 
-            val offset = pos.offset(context.side)
-            if (world.getBlockState(offset).isReplaceable) {
+            val offset = pos.relative(context.clickedFace)
+            if (world.getBlockState(offset).canBeReplaced()) {
                 val stackToRemove = ItemStack(blockState.block)
-                val slot = player.inventory.getSlotWithStack(stackToRemove)
+                val slot = player.inventory.findSlotMatchingItem(stackToRemove)
                 if (slot >= 0) {
-                    val removed = player.inventory.removeStack(slot, 1)
+                    val removed = player.inventory.removeItem(slot, 1)
                     if (removed.item == stackToRemove.item && removed.count == 1) {
-                        world.setBlockState(offset, blockState)
+                        world.setBlockAndUpdate(offset, blockState)
                     }
                 } else if (player.isCreative) {
-                    world.setBlockState(offset, blockState)
+                    world.setBlockAndUpdate(offset, blockState)
                 }
             }
         }
-        return ActionResult.success(world.isClient)
+        return InteractionResult.sidedSuccess(world.isClientSide)
     }
 
     override fun getBlockFinder(): BlockFinder {
         return object : BlockFinder {
             override fun findPositions(
-                world: World,
-                playerEntity: PlayerEntity,
+                world: Level,
+                playerEntity: Player,
                 radius: Int,
                 depth: Int
             ): MutableList<BlockPos> {
-                val cameraPos = playerEntity.getCameraPosVec(1f)
-                val rotation = playerEntity.getRotationVec(1f)
+                val cameraPos = playerEntity.getEyePosition(1f)
+                val rotation = playerEntity.getViewVector(1f)
                 val reachDistance = ReachDistanceHelper.getReachDistance(playerEntity)
                 val combined = cameraPos.add(rotation.x * reachDistance, rotation.y * reachDistance, rotation.z * reachDistance)
-                val blockHitResult = world.raycast(RaycastContext(cameraPos, combined, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, playerEntity))
+                val blockHitResult = world.clip(ClipContext(cameraPos, combined, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, playerEntity))
 
-                val handStack = playerEntity.getStackInHand(Hand.MAIN_HAND)
+                val handStack = playerEntity.getItemInHand(InteractionHand.MAIN_HAND)
 
                 val blocks = super.findPositions(world, playerEntity, radius, depth)
 
@@ -138,7 +137,7 @@ class IRModularDrillItem(
     override fun getLevel(enchantment: Enchantment, itemStack: ItemStack): Int {
         val module =
             when {
-                Enchantments.FORTUNE == enchantment -> DrillModule.FORTUNE
+                Enchantments.BLOCK_FORTUNE == enchantment -> DrillModule.FORTUNE
                 Enchantments.SILK_TOUCH == enchantment -> DrillModule.SILK_TOUCH
                 else -> return -1
             }
@@ -150,54 +149,54 @@ class IRModularDrillItem(
     override fun playBreakEffects(): Boolean = false
 
     override fun getCenterPosition(
-        world: World,
-        player: PlayerEntity,
+        world: Level,
+        player: Player,
         blockHitResult: BlockHitResult,
         toolStack: ItemStack
     ): BlockPos {
         val pos = blockHitResult.blockPos
         val radius = getRadius(toolStack)
-        return if (blockHitResult.side.axis == Direction.Axis.Y || radius < 1) pos
-        else pos.up(radius - 1)
+        return if (blockHitResult.direction.axis == Direction.Axis.Y || radius < 1) pos
+        else pos.above(radius - 1)
     }
 
     override fun attemptBreak(
-        world: World?,
+        world: Level?,
         pos: BlockPos?,
-        player: PlayerEntity,
+        player: Player,
         breakRadius: Int,
         processor: BlockProcessor?
     ): Boolean {
-        val mainHandStack = player.mainHandStack
+        val mainHandStack = player.mainHandItem
         return if (getRadius(mainHandStack) > 0)
             super.attemptBreak(world, pos, player, breakRadius, processor)
         else false
     }
 
-    override fun getTooltipData(stack: ItemStack): Optional<TooltipData> {
+    override fun getTooltipImage(stack: ItemStack): Optional<TooltipComponent> {
         val handler = energyOf(stack) ?: return Optional.empty()
         val modules = getInstalled(stack)
         return Optional.of(ModularTooltipData(handler.amount, handler.capacity, modules) { it.getLevel(stack) })
     }
 
     companion object {
-        fun filterBlacklistedBlocks(center: BlockPos, blockHitResult: BlockHitResult, playerEntity: PlayerEntity, stack: ItemStack, blocks: MutableList<BlockPos>) {
+        fun filterBlacklistedBlocks(center: BlockPos, blockHitResult: BlockHitResult, playerEntity: Player, stack: ItemStack, blocks: MutableList<BlockPos>) {
             val blacklistedPositions = DrillModule.getBlacklistedPositions(stack)
             blocks.removeIf { pos ->
 
                 var offset = pos.subtract(center)
-                if (blockHitResult.side.axis.isVertical) {
+                if (blockHitResult.direction.axis.isVertical) {
                     offset = BlockPos(offset.x, offset.z, offset.y)
-                    if (playerEntity.horizontalFacing.axis == Direction.Axis.Z) {
-                        offset = BlockPos(offset.x * -playerEntity.horizontalFacing.offsetZ, offset.y * playerEntity.horizontalFacing.offsetZ, offset.z)
+                    if (playerEntity.direction.axis == Direction.Axis.Z) {
+                        offset = BlockPos(offset.x * -playerEntity.direction.stepZ, offset.y * playerEntity.direction.stepZ, offset.z)
                     }
-                    else if (playerEntity.horizontalFacing.axis == Direction.Axis.X) {
-                        offset = BlockPos(offset.y * playerEntity.horizontalFacing.offsetX, offset.x * playerEntity.horizontalFacing.offsetX, offset.z)
+                    else if (playerEntity.direction.axis == Direction.Axis.X) {
+                        offset = BlockPos(offset.y * playerEntity.direction.stepX, offset.x * playerEntity.direction.stepX, offset.z)
                     }
-                } else if (blockHitResult.side.axis == Direction.Axis.X) {
-                    offset = BlockPos(offset.z * -blockHitResult.side.offsetX, offset.y, offset.x)
-                } else if (blockHitResult.side.axis == Direction.Axis.Z) {
-                    offset = BlockPos(offset.x * blockHitResult.side.offsetZ, offset.y, offset.z)
+                } else if (blockHitResult.direction.axis == Direction.Axis.X) {
+                    offset = BlockPos(offset.z * -blockHitResult.direction.stepX, offset.y, offset.x)
+                } else if (blockHitResult.direction.axis == Direction.Axis.Z) {
+                    offset = BlockPos(offset.x * blockHitResult.direction.stepZ, offset.y, offset.z)
                 }
 
                 blacklistedPositions.contains(offset)

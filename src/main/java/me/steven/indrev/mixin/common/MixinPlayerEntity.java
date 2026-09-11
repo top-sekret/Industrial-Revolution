@@ -7,15 +7,15 @@ import me.steven.indrev.items.energy.IREnergyItem;
 import me.steven.indrev.items.energy.IRGamerAxeItem;
 import me.steven.indrev.tools.modular.ArmorModule;
 import me.steven.indrev.utils.EnergyutilsKt;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,28 +27,28 @@ import team.reborn.energy.api.EnergyStorage;
 import java.util.Iterator;
 import java.util.Map;
 
-@Mixin(PlayerEntity.class)
+@Mixin(Player.class)
 public abstract class MixinPlayerEntity extends LivingEntity implements IRPlayerEntityExtension {
 
     private boolean indrev_regenerating = false;
     private double indrev_shield = 0.0;
     private final Object2IntMap<ArmorModule> appliedEffects = new Object2IntOpenHashMap<>();
 
-    protected MixinPlayerEntity(EntityType<? extends LivingEntity> entityType, World world) {
+    protected MixinPlayerEntity(EntityType<? extends LivingEntity> entityType, Level world) {
         super(entityType, world);
     }
 
-    @Inject(method = "getBlockBreakingSpeed", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getDestroySpeed", at = @At("HEAD"), cancellable = true)
     private void indrev_checkEnergyTool(BlockState block, CallbackInfoReturnable<Float> cir) {
-        PlayerEntity player = (PlayerEntity) (Object) this;
-        PlayerInventory inventory = player.getInventory();
-        ItemStack itemStack = inventory.main.get(inventory.selectedSlot);
+        Player player = (Player) (Object) this;
+        Inventory inventory = player.getInventory();
+        ItemStack itemStack = inventory.items.get(inventory.selected);
         Item item = itemStack.getItem();
         EnergyStorage itemIo = EnergyutilsKt.energyOf(itemStack);
         if (itemIo != null && item instanceof IREnergyItem) {
             long amount = itemIo.getAmount();
             if (item instanceof IRGamerAxeItem) {
-                NbtCompound tag = itemStack.getOrCreateNbt();
+                CompoundTag tag = itemStack.getOrCreateTag();
                 if (tag.contains("Active") && !tag.getBoolean("Active")) {
                     cir.setReturnValue(0.2F);
                     return;
@@ -58,13 +58,13 @@ public abstract class MixinPlayerEntity extends LivingEntity implements IRPlayer
         }
     }
 
-    @Inject(method = "writeCustomDataToNbt", at = @At("RETURN"))
-    private void indrev_writeShieldToPlayerTag(NbtCompound tag, CallbackInfo ci) {
+    @Inject(method = "addAdditionalSaveData", at = @At("RETURN"))
+    private void indrev_writeShieldToPlayerTag(CompoundTag tag, CallbackInfo ci) {
         tag.putDouble("indrev:shield", indrev_shield);
     }
 
-    @Inject(method = "readCustomDataFromNbt", at = @At("RETURN"))
-    private void indrev_readShieldToPlayerTag(NbtCompound tag, CallbackInfo ci) {
+    @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
+    private void indrev_readShieldToPlayerTag(CompoundTag tag, CallbackInfo ci) {
         indrev_shield = tag.getDouble("indrev:shield");
     }
 
@@ -80,7 +80,7 @@ public abstract class MixinPlayerEntity extends LivingEntity implements IRPlayer
 
     @Override
     public double getMaxShieldDurability() {
-        Iterator<ItemStack> iterator = getArmorItems().iterator();
+        Iterator<ItemStack> iterator = getArmorSlots().iterator();
         double shield = 0.0;
         while (iterator.hasNext()) {
             ItemStack next = iterator.next();

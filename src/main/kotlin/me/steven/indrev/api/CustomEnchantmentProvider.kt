@@ -1,7 +1,7 @@
 package me.steven.indrev.api
 
-import net.minecraft.enchantment.Enchantment
-import net.minecraft.item.ItemStack
+import net.minecraft.world.item.enchantment.Enchantment
+import net.minecraft.world.item.ItemStack
 
 interface CustomEnchantmentProvider {
     fun getLevel(enchantment: Enchantment, itemStack: ItemStack): Int

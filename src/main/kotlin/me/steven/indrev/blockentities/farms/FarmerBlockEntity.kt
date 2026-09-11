@@ -8,19 +8,29 @@ import me.steven.indrev.items.upgrade.Enhancer
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.map
 import me.steven.indrev.utils.toVec3d
-import net.minecraft.block.*
-import net.minecraft.item.BlockItem
-import net.minecraft.item.BoneMealItem
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.loot.context.LootContext
-import net.minecraft.loot.context.LootContextParameterSet
-import net.minecraft.loot.context.LootContextParameters
-import net.minecraft.loot.context.LootContextTypes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.AirBlock
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.BonemealableBlock
+import net.minecraft.world.level.block.CocoaBlock
+import net.minecraft.world.level.block.CropBlock
+import net.minecraft.world.level.block.NetherWartBlock
+import net.minecraft.world.level.block.StemBlock
+import net.minecraft.world.level.block.StemGrownBlock
+import net.minecraft.world.level.block.SweetBerryBushBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.BoneMealItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.storage.loot.LootContext
+import net.minecraft.world.level.storage.loot.LootParams
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.core.Direction
 
 class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     : AOEMachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.FARMER_REGISTRY, pos, state) {
@@ -44,7 +54,7 @@ class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     override fun machineTick() {
         cooldown += getProcessingSpeed()
         if (cooldown < config.processSpeed) return
-        val world = world as ServerWorld
+        val world = level as ServerLevel
         val energyCost = config.energyCost
         if (!canUse(energyCost)) return
         if (nextBlocks.hasNext()) {
@@ -55,7 +65,7 @@ class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                     tryHarvest(state, pos, world)
                 else {
                     for (i in 5 downTo 1) {
-                        val posToHarvest = pos.up(i)
+                        val posToHarvest = pos.above(i)
                         val toHarvest = world.getBlockState(posToHarvest)
                         if (toHarvest.block == Blocks.SUGAR_CANE) {
                             tryHarvest(state, posToHarvest, world)
@@ -69,49 +79,49 @@ class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         cooldown = 0.0
     }
 
-    private fun tryHarvest(state: BlockState, pos: BlockPos, world: ServerWorld): Boolean {
+    private fun tryHarvest(state: BlockState, pos: BlockPos, world: ServerLevel): Boolean {
         val block = state.block
 
         val inventory = inventoryComponent?.inventory
         val performedAction = inventory?.inputSlots?.any { slot ->
-            val stack = inventory.getStack(slot)
+            val stack = inventory.getItem(slot)
             val item = stack.item
             val isCropBlock = block is CropBlock || block is StemBlock || block is SweetBerryBushBlock || block is CocoaBlock || block is NetherWartBlock
             when {
-                item is BoneMealItem && isCropBlock && (block as? Fertilizable)?.isFertilizable(world, pos, state, false) == true && block.canGrow(world, world.random, pos, state) -> {
-                    stack.decrement(1)
-                    block.grow(world, world.random, pos, state)
-                    world.syncWorldEvent(2005, pos, 0)
+                item is BoneMealItem && isCropBlock && (block as? BonemealableBlock)?.isValidBonemealTarget(world, pos, state, false) == true && block.isBonemealSuccess(world, world.random, pos, state) -> {
+                    stack.shrink(1)
+                    block.performBonemeal(world, world.random, pos, state)
+                    world.levelEvent(2005, pos, 0)
                     true
                 }
                 canHarvest(slot, state, block, item) -> {
                     if ((block is CropBlock || block is SweetBerryBushBlock) && stack.count > 1) {
-                        world.setBlockState(pos, block.defaultState)
-                        stack.decrement(1)
+                        world.setBlockAndUpdate(pos, block.defaultBlockState())
+                        stack.shrink(1)
                     } else {
-                        world.setBlockState(pos, Blocks.AIR.defaultState)
+                        world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())
                     }
-                    val droppedStacks = state.getDroppedStacks(
-                        LootContextParameterSet.Builder(world)
-                            .add(LootContextParameters.ORIGIN, pos.toVec3d())
-                            .add(LootContextParameters.BLOCK_STATE, state)
-                            .add(LootContextParameters.TOOL, ItemStack.EMPTY))
+                    val droppedStacks = state.getDrops(
+                        LootParams.Builder(world)
+                            .withParameter(LootContextParams.ORIGIN, pos.toVec3d())
+                            .withParameter(LootContextParams.BLOCK_STATE, state)
+                            .withParameter(LootContextParams.TOOL, ItemStack.EMPTY))
 
                     droppedStacks.forEach { inventory.output(it) }
                     true
                 }
                 block is AirBlock && canPlant(item) && stack.count > 1 -> {
-                    var cropState = (item as BlockItem).block.defaultState
+                    var cropState = (item as BlockItem).block.defaultBlockState()
 
                     if (item.block is CocoaBlock) {
                         arrayOf(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST).firstOrNull {
-                            cropState = cropState.with(CocoaBlock.FACING, it)
-                            cropState.canPlaceAt(world, pos)
+                            cropState = cropState.setValue(CocoaBlock.FACING, it)
+                            cropState.canSurvive(world, pos)
                         } ?: return@any false
                     }
 
-                    if (cropState.canPlaceAt(world, pos) && world.isAir(pos)) {
-                        world.setBlockState(pos, cropState)
+                    if (cropState.canSurvive(world, pos) && world.isEmptyBlock(pos)) {
+                        world.setBlockAndUpdate(pos, cropState)
                         stack.count--
                         true
                     } else false
@@ -140,15 +150,15 @@ class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                 )
 
     private fun canHarvest(slot: Int, state: BlockState, block: Block, item: Item): Boolean =
-        (((block is CropBlock && block.isMature(state))
-                || (block is SweetBerryBushBlock && state[SweetBerryBushBlock.AGE] == 2))
+        (((block is CropBlock && block.isMaxAge(state))
+                || (block is SweetBerryBushBlock && state.getValue(SweetBerryBushBlock.AGE) == 2))
                 && (item is BlockItem && item.block == block || slot == 4))
-                || block is GourdBlock
+                || block is StemGrownBlock
                 || block == Blocks.SUGAR_CANE
-                || (block is CocoaBlock && state[CocoaBlock.AGE] == 2)
-                || (block is NetherWartBlock && state[NetherWartBlock.AGE] == 3)
+                || (block is CocoaBlock && state.getValue(CocoaBlock.AGE) == 2)
+                || (block is NetherWartBlock && state.getValue(NetherWartBlock.AGE) == 3)
 
-    override fun getWorkingArea(): Box = Box(pos).expand(range.toDouble(), 0.0, range.toDouble())
+    override fun getWorkingArea(): AABB = AABB(worldPosition).inflate(range.toDouble(), 0.0, range.toDouble())
 
     fun getMaxCount(enhancer: Enhancer): Int {
         return when (enhancer) {

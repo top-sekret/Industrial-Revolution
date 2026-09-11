@@ -7,33 +7,33 @@ import me.steven.indrev.packets.common.UpdateKnobValue.UPDATE_EFFICIENCY_PACKET
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.RotationAxis
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphics
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.core.BlockPos
+import com.mojang.math.Axis
 import kotlin.math.atan2
 
 class WKnob(var angle: Float = 30.0f, val pos: BlockPos) : WWidget() {
 
-    override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
-        val matrices = ctx.matrices
+    override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        val matrices = ctx.pose()
         matrices?.run {
-            push()
+            pushPose()
             translate(x.toDouble() + width / 2.0, y.toDouble() + width / 2.0, 0.0)
-            multiply(RotationAxis.POSITIVE_Z.rotationDegrees(angle))
+            mulPose(Axis.ZP.rotationDegrees(angle))
             translate(-x.toDouble() - width / 2.0, -y.toDouble() - width / 2.0, 0.0)
             ScreenDrawing.texturedRect(ctx, x, y, width, height, KNOB_TEXTURE_ID, -1)
-            pop()
+            popPose()
         }
 
-        val textRenderer = MinecraftClient.getInstance().textRenderer
+        val textRenderer = Minecraft.getInstance().font
         val text = String.format("%.1f", ((angle - 30) / 300f) * 100) + "%"
-        ctx.drawText(
-            MinecraftClient.getInstance().textRenderer,
+        ctx.drawString(
+            Minecraft.getInstance().font,
             text,
-            (x - textRenderer.getWidth(text) / 2) + width / 2,
-            (y - textRenderer.fontHeight / 2) + height / 2,
+            (x - textRenderer.width(text) / 2) + width / 2,
+            (y - textRenderer.lineHeight / 2) + height / 2,
             -1,
             true
         )

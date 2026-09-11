@@ -8,17 +8,17 @@ import me.steven.indrev.gui.screenhandlers.ELECTRIC_FURNACE_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.widgets.machines.WCustomBar
 import me.steven.indrev.gui.widgets.machines.processBar
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
 class ElectricFurnaceScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         ELECTRIC_FURNACE_HANDLER,
@@ -40,9 +40,9 @@ class ElectricFurnaceScreenHandler(
         val outputSlot = WItemSlot.outputOf(blockInventory, 3)
         outputSlot.addChangeListener { _, _, _, _ ->
             val player = playerInventory.player
-            if (!player.world.isClient) {
-                ctx.run { world, pos ->
-                    val blockEntity = world.getBlockEntity(pos) as? CraftingMachineBlockEntity<*> ?: return@run
+            if (!player.level().isClientSide) {
+                ctx.execute { world, pos ->
+                    val blockEntity = world.getBlockEntity(pos) as? CraftingMachineBlockEntity<*> ?: return@execute
                     blockEntity.dropExperience(player)
                 }
             }
@@ -53,7 +53,7 @@ class ElectricFurnaceScreenHandler(
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("electric_furnace_screen")

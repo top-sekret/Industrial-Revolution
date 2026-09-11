@@ -6,89 +6,93 @@ import me.steven.indrev.networks.EndpointData
 import me.steven.indrev.networks.ServoNetworkState
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.*
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.item.ItemUsageContext
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.text.Text
-import net.minecraft.util.*
-import net.minecraft.world.World
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.context.UseOnContext
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.world.Containers
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.level.Level
 
-class IRServoItem(settings: Settings, val type: EndpointData.Type) : Item(settings) {
+class IRServoItem(settings: Properties, val type: EndpointData.Type) : Item(settings) {
 
-    override fun appendTooltip(
+    override fun appendHoverText(
         stack: ItemStack,
-        world: World?,
-        tooltip: MutableList<Text>,
-        context: TooltipContext?
+        world: Level?,
+        tooltip: MutableList<Component>,
+        context: TooltipFlag?
     ) {
-        tooltip.add(translatable("$translationKey.tooltip"))
+        tooltip.add(translatable("$descriptionId.tooltip"))
         tooltip.add(EMPTY)
         val modeString = getMode(stack).toString().lowercase()
         tooltip.add(translatable("item.indrev.servo.mode")
-            .append(translatable("item.indrev.servo.mode.$modeString").formatted(Formatting.BLUE)))
-        tooltip.add(translatable("item.indrev.servo.mode.$modeString.tooltip").formatted(Formatting.DARK_GRAY))
+            .append(translatable("item.indrev.servo.mode.$modeString").withStyle(ChatFormatting.BLUE)))
+        tooltip.add(translatable("item.indrev.servo.mode.$modeString.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
-    override fun use(world: World?, user: PlayerEntity, hand: Hand?): TypedActionResult<ItemStack> {
-        if (world?.isClient == true) return TypedActionResult.pass(user.getStackInHand(hand))
-        val stack = user.getStackInHand(hand)
+    override fun use(world: Level?, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack> {
+        if (world?.isClientSide == true) return InteractionResultHolder.pass(user.getItemInHand(hand))
+        val stack = user.getItemInHand(hand)
         val newMode = getMode(stack).next()
-        stack.orCreateNbt.putString("mode", newMode.toString())
-        user.sendMessage(translatable("item.indrev.servo.mode")
-            .append(translatable("item.indrev.servo.mode.${newMode.toString().lowercase()}").formatted(Formatting.BLUE)), true)
-        return TypedActionResult.consume(stack)
+        stack.orCreateTag.putString("mode", newMode.toString())
+        user.displayClientMessage(translatable("item.indrev.servo.mode")
+            .append(translatable("item.indrev.servo.mode.${newMode.toString().lowercase()}").withStyle(ChatFormatting.BLUE)), true)
+        return InteractionResultHolder.consume(stack)
     }
 
-    override fun useOnBlock(context: ItemUsageContext): ActionResult {
-        val world = context.world
-        if (world.isClient) return ActionResult.CONSUME
+    override fun useOn(context: UseOnContext): InteractionResult {
+        val world = context.level
+        if (world.isClientSide) return InteractionResult.CONSUME
         val hand = context.hand
-        val stack = context.stack
-        val hit = context.hitPos
-        val pos = context.blockPos
+        val stack = context.itemInHand
+        val hit = context.clickLocation
+        val pos = context.clickedPos
 
         val state = world.getBlockState(pos)
         val block = state.block
-        if (block !is BasePipeBlock) return ActionResult.PASS
+        if (block !is BasePipeBlock) return InteractionResult.PASS
 
-        if (world is ServerWorld && hand == Hand.MAIN_HAND) {
+        if (world is ServerLevel && hand == InteractionHand.MAIN_HAND) {
             val dir = BasePipeBlock.getSideFromHit(hit, pos!!)
-            val blockEntity = world.getBlockEntity(pos) as? BasePipeBlockEntity ?: return ActionResult.PASS
+            val blockEntity = world.getBlockEntity(pos) as? BasePipeBlockEntity ?: return InteractionResult.PASS
             if (dir != null && blockEntity.connections[dir]!!.isConnected()) {
                 val network = block.type.getNetworkState(world) as? ServoNetworkState?
                 network?.also { networkState ->
-                    if (networkState.networksByPos.get(pos.asLong())?.containers?.containsKey(pos.offset(dir)) == true) {
+                    if (networkState.networksByPos.get(pos.asLong())?.containers?.containsKey(pos.relative(dir)) == true) {
                         val (x, y, z) = hit
                         if (networkState.hasServo(pos, dir)) {
                             when (networkState.getEndpointData(pos, dir)?.type) {
                                 EndpointData.Type.OUTPUT ->
-                                    ItemScatterer.spawn(world, x, y, z, ItemStack(IRItemRegistry.SERVO_OUTPUT))
+                                    Containers.dropItemStack(world, x, y, z, ItemStack(IRItemRegistry.SERVO_OUTPUT))
                                 EndpointData.Type.RETRIEVER ->
-                                    ItemScatterer.spawn(world, x, y, z, ItemStack(IRItemRegistry.SERVO_RETRIEVER))
+                                    Containers.dropItemStack(world, x, y, z, ItemStack(IRItemRegistry.SERVO_RETRIEVER))
                                 else -> {}
                             }
                         }
-                        val data = networkState.getEndpointData(pos, dir, true) ?: return@also context.player!!.sendMessage(literal("Failed to put servo"), true)
+                        val data = networkState.getEndpointData(pos, dir, true) ?: return@also context.player!!.displayClientMessage(literal("Failed to put servo"), true)
                         data.type = type
                         data.mode = getMode(stack)
                         networkState.version++
-                        stack.decrement(1)
+                        stack.shrink(1)
 
-                        networkState.markDirty()
-                        return ActionResult.SUCCESS
+                        networkState.setDirty()
+                        return InteractionResult.SUCCESS
                     }
                 }
             }
         }
-        return ActionResult.PASS
+        return InteractionResult.PASS
     }
 
     companion object {
         fun getMode(itemStack: ItemStack): EndpointData.Mode {
-            val m = itemStack.orCreateNbt.getString("mode")
+            val m = itemStack.orCreateTag.getString("mode")
             if (m.isNullOrEmpty()) return EndpointData.Mode.NEAREST_FIRST
             return EndpointData.Mode.valueOf(m.uppercase())
         }

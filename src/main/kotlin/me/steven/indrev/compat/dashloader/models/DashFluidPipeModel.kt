@@ -4,7 +4,7 @@ import io.activej.serializer.annotations.Deserialize
 import io.activej.serializer.annotations.Serialize
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.blocks.models.pipes.FluidPipeModel
-import net.minecraft.client.render.model.BakedModel
+import net.minecraft.client.resources.model.BakedModel
 import net.oskarstrom.dashloader.DashRegistry
 import net.oskarstrom.dashloader.api.annotation.DashObject
 import net.oskarstrom.dashloader.model.DashModel
@@ -45,7 +45,7 @@ import net.oskarstrom.dashloader.model.DashModel
         this.sprites.forEachIndexed { index, pointer -> model.spriteArray[index] = registry.getSprite(pointer) }
         this.retrieverServos.forEachIndexed { index, pointer -> model.retrieverServoModels[index] = registry.getModel(pointer) }
         this.outputServos.forEachIndexed { index, pointer -> model.outputServoModels[index] = registry.getModel(pointer) }
-        model.transform = model.modelArray[0]!!.transformation
+        model.transform = model.modelArray[0]!!.transforms
         model.buildMeshes()
         return model
     }

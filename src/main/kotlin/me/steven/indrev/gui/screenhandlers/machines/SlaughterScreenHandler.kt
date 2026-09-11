@@ -11,19 +11,19 @@ import me.steven.indrev.gui.screenhandlers.SLAUGHTER_HANDLER
 import me.steven.indrev.gui.widgets.misc.WText
 import me.steven.indrev.gui.widgets.misc.WTooltipedItemSlot
 import me.steven.indrev.inventories.IRInventory
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import me.steven.indrev.utils.setIcon
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import me.steven.indrev.gui.setIcon
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
 
 class SlaughterScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         SLAUGHTER_HANDLER,
@@ -59,8 +59,8 @@ class SlaughterScreenHandler(
         val slider = WSlider(1, 10, Axis.HORIZONTAL)
         root.add(slider, 1.6, 3.1)
         slider.setSize(50, 20)
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@execute
             slider.value = blockEntity.range
         }
         slider.setValueChangeListener { newValue -> this.value = newValue }
@@ -73,8 +73,8 @@ class SlaughterScreenHandler(
         root.validate(this)
     }
 
-    override fun onClosed(player: PlayerEntity?) {
-        super.onClosed(player)
+    override fun removed(player: Player?) {
+        super.removed(player)
         AOEMachineBlockEntity.sendValueUpdatePacket(value, ctx)
     }
 

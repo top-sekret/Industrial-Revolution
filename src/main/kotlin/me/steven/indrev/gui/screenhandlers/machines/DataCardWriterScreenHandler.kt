@@ -10,18 +10,17 @@ import me.steven.indrev.blockentities.miningrig.DataCardWriterBlockEntity
 import me.steven.indrev.gui.screenhandlers.DATA_CARD_WRITER_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.packets.common.DataCardWriteStartPacket
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
-import net.minecraft.client.MinecraftClient
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.literal
 
-class DataCardWriterScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class DataCardWriterScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         DATA_CARD_WRITER_HANDLER,
         syncId,
@@ -51,7 +50,7 @@ class DataCardWriterScreenHandler(syncId: Int, playerInventory: PlayerInventory,
         startButton.onClick = Runnable {
 
             val buf = PacketByteBufs.create()
-            ctx.run { _, pos -> buf.writeBlockPos(pos) }
+            ctx.execute { _, pos -> buf.writeBlockPos(pos) }
             ClientPlayNetworking.send(DataCardWriteStartPacket.START_PACKET, buf)
         }
         root.add(startButton, 7.65, 4.5)
@@ -72,7 +71,7 @@ class DataCardWriterScreenHandler(syncId: Int, playerInventory: PlayerInventory,
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("data_card_writer_screen")

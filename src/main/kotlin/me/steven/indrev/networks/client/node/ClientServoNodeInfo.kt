@@ -2,7 +2,7 @@ package me.steven.indrev.networks.client.node
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import me.steven.indrev.networks.EndpointData
-import net.minecraft.util.math.Direction
+import net.minecraft.core.Direction
 
 open class ClientServoNodeInfo(override val pos: Long, val servos: Object2ObjectOpenHashMap<Direction, EndpointData.Type>) :
     ClientNodeInfo {

@@ -6,13 +6,13 @@ import me.steven.indrev.blockentities.generators.SteamTurbineBlockEntity
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.screenhandlers.STEAM_TURBINE_HANDLER
 import me.steven.indrev.gui.widgets.misc.WKnob
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
-class SteamTurbineScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class SteamTurbineScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         STEAM_TURBINE_HANDLER,
         syncId,
@@ -24,8 +24,8 @@ class SteamTurbineScreenHandler(syncId: Int, playerInventory: PlayerInventory, c
         setRootPanel(root)
         configure("block.indrev.steam_turbine_mk4", ctx, playerInventory, blockInventory)
 
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? SteamTurbineBlockEntity ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? SteamTurbineBlockEntity ?: return@execute
 
             root.add(WDynamicLabel { "  Efficiency: " + String.format("%.2f", blockEntity.efficiency) }, 1, 1)
             root.add(WDynamicLabel {
@@ -48,7 +48,7 @@ class SteamTurbineScreenHandler(syncId: Int, playerInventory: PlayerInventory, c
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("steam_turbine")

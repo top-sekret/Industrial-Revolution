@@ -12,18 +12,17 @@ import me.steven.indrev.gui.widgets.misc.WCircleProgressBar
 import me.steven.indrev.gui.widgets.misc.WStaticTooltip
 import me.steven.indrev.gui.widgets.misc.WText
 import me.steven.indrev.gui.widgets.misc.WTooltipedItemSlot
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
+import net.minecraft.ChatFormatting
 
-class MiningRigComputerScreenHandler(syncId: Int, playerInventory: PlayerInventory, ctx: ScreenHandlerContext) :
+class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
         MINING_RIG_HANDLER,
         syncId,
@@ -36,8 +35,8 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: PlayerInvento
         configure("block.indrev.mining_rig", ctx, playerInventory, blockInventory, invPos = 6.0, widgetPos = 1.5)
 
 
-        ctx.run { world, pos ->
-            val blockEntity = world.getBlockEntity(pos) as? MiningRigBlockEntity ?: return@run
+        ctx.execute { world, pos ->
+            val blockEntity = world.getBlockEntity(pos) as? MiningRigBlockEntity ?: return@execute
             val activeDrills = blockEntity.getActiveDrills()
             val bg = WStaticTooltip()
             root.add(bg, 1.0, 0.9)
@@ -56,9 +55,9 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: PlayerInvento
                     val sprite = object : WSprite(identifier("textures/gui/not_enough_power.png")) {
                         override fun addTooltip(tooltip: TooltipBuilder?) {
                             tooltip?.add(
-                                translatable("block.indrev.drill.not_enough_power").formatted(Formatting.DARK_RED),
+                                translatable("block.indrev.drill.not_enough_power").withStyle(ChatFormatting.DARK_RED),
                                 translatable("block.indrev.drill.power_required", requiredPower)
-                                    .formatted(Formatting.DARK_RED)
+                                    .withStyle(ChatFormatting.DARK_RED)
                             )
                         }
                     }
@@ -78,7 +77,7 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: PlayerInvento
             }
         }
         root.add(WText({
-            val data = OreDataCards.readNbt(blockInventory.getStack(0)) ?: return@WText literal("")
+            val data = OreDataCards.readNbt(blockInventory.getItem(0)) ?: return@WText literal("")
             val remaining = data.maxCycles - data.used
             literal("$remaining")
         }, HorizontalAlignment.CENTER, 0x8080), 3.35, 4.4)
@@ -93,20 +92,20 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: PlayerInvento
 
         panel.add(WItem(itemStack), 0, 0)
 
-        ctx.run { world, pos ->
-            val miningRig = world.getBlockEntity(pos) as? MiningRigBlockEntity ?: return@run
-            val tmpPos = miningRig.pos.mutableCopy()
-            tmpPos.y = blockEntity.pos.y
-            val offset = blockEntity.pos.subtract(tmpPos)
+        ctx.execute { world, pos ->
+            val miningRig = world.getBlockEntity(pos) as? MiningRigBlockEntity ?: return@execute
+            val tmpPos = miningRig.blockPos.mutable()
+            tmpPos.y = blockEntity.blockPos.y
+            val offset = blockEntity.blockPos.subtract(tmpPos)
 
             val index = MiningRigBlockEntity.VALID_DRILL_POSITIONS.indexOf(offset)
             val progress = object : WCircleProgressBar({ component!!.get<Double>(MiningRigBlockEntity.START_DRILL_ID + index).toInt() }, { component!![MiningRigBlockEntity.MAX_SPEED_ID] }, { _, _ -> 0xFF007E7E.toInt()}) {
                 override fun addTooltip(tooltip: TooltipBuilder?) {
-                    tooltip?.add(itemStack.name)
+                    tooltip?.add(itemStack.hoverName)
                     val seconds = blockEntity.getSpeedMultiplier()
-                    tooltip?.add(translatable("block.indrev.drill.faster", seconds).formatted(Formatting.DARK_GRAY))
+                    tooltip?.add(translatable("block.indrev.drill.faster", seconds).withStyle(ChatFormatting.DARK_GRAY))
                     if (blockEntity.position > 0)
-                        tooltip?.add(translatable("block.indrev.drill.activating").formatted(Formatting.DARK_GRAY))
+                        tooltip?.add(translatable("block.indrev.drill.activating").withStyle(ChatFormatting.DARK_GRAY))
                 }
             }
             panel.add(progress, 0, 0)
@@ -115,7 +114,7 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: PlayerInvento
         return panel
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("mining_rig")

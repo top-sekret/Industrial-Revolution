@@ -4,7 +4,7 @@ import io.activej.serializer.annotations.Deserialize
 import io.activej.serializer.annotations.Serialize
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.blocks.models.pipes.CableModel
-import net.minecraft.client.render.model.BakedModel
+import net.minecraft.client.resources.model.BakedModel
 import net.oskarstrom.dashloader.DashRegistry
 import net.oskarstrom.dashloader.api.annotation.DashObject
 import net.oskarstrom.dashloader.model.DashModel
@@ -37,7 +37,7 @@ import net.oskarstrom.dashloader.model.DashModel
         val model = CableModel(Tier.ALL_VALUES[tier])
         this.models.forEachIndexed { index, pointer -> model.modelArray[index] = registry.getModel(pointer) }
         this.sprites.forEachIndexed { index, pointer -> model.spriteArray[index] = registry.getSprite(pointer) }
-        model.transform = model.modelArray[0]!!.transformation
+        model.transform = model.modelArray[0]!!.transforms
         model.buildMeshes()
         return model
     }

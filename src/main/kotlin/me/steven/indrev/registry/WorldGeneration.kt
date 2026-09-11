@@ -6,23 +6,27 @@ import me.steven.indrev.utils.identifier
 import me.steven.indrev.world.features.IRConfiguredFeature
 import me.steven.indrev.world.features.SulfurCrystalFeature
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications
-import net.minecraft.block.Blocks
-import net.minecraft.registry.Registries
-import net.minecraft.registry.Registry
-import net.minecraft.registry.entry.RegistryEntry
-import net.minecraft.registry.tag.BlockTags
-import net.minecraft.structure.rule.BlockMatchRuleTest
-import net.minecraft.structure.rule.RuleTest
-import net.minecraft.structure.rule.TagMatchRuleTest
-import net.minecraft.util.math.intprovider.UniformIntProvider
-import net.minecraft.world.biome.BiomeKeys
-import net.minecraft.world.gen.GenerationStep
-import net.minecraft.world.gen.YOffset
-import net.minecraft.world.gen.feature.*
-import net.minecraft.world.gen.placementmodifier.CountPlacementModifier
-import net.minecraft.world.gen.placementmodifier.HeightRangePlacementModifier
-import net.minecraft.world.gen.placementmodifier.SquarePlacementModifier
-import net.minecraft.world.gen.stateprovider.BlockStateProvider
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
+import net.minecraft.core.Holder
+import net.minecraft.tags.BlockTags
+import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest
+import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest
+import net.minecraft.util.valueproviders.UniformInt
+import net.minecraft.world.level.biome.Biomes
+import net.minecraft.world.level.levelgen.GenerationStep
+import net.minecraft.world.level.levelgen.VerticalAnchor
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature
+import net.minecraft.world.level.levelgen.feature.Feature
+import net.minecraft.world.level.levelgen.feature.LakeFeature
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration
+import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration
+import net.minecraft.world.level.levelgen.placement.CountPlacement
+import net.minecraft.world.level.levelgen.placement.HeightRangePlacement
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider
 
 object WorldGeneration {
     fun init() {
@@ -52,8 +56,8 @@ object WorldGeneration {
         }
     }
 
-    private var STONE_ORE_REPLACEABLES: RuleTest = TagMatchRuleTest(BlockTags.STONE_ORE_REPLACEABLES)
-    private var DEEPSLATE_ORE_REPLACEABLES: RuleTest = TagMatchRuleTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES)
+    private var STONE_ORE_REPLACEABLES: RuleTest = TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES)
+    private var DEEPSLATE_ORE_REPLACEABLES: RuleTest = TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES)
 
     val configuredFeatures = mutableListOf<IRConfiguredFeature>()
 
@@ -68,141 +72,141 @@ object WorldGeneration {
     }
 
     private val tinTargets = ImmutableList.of(
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.TIN_ORE().defaultState
+            IRBlockRegistry.TIN_ORE().defaultBlockState()
         ),
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_TIN_ORE().defaultState
+            IRBlockRegistry.DEEPSLATE_TIN_ORE().defaultBlockState()
         )
     )
 
     private val tinFeature =
         IRConfiguredFeature(
             identifier("tin_ore"),
-            GenerationStep.Feature.UNDERGROUND_ORES,
-            ConfiguredFeature(Feature.ORE, OreFeatureConfig(tinTargets, 10)),
+            GenerationStep.Decoration.UNDERGROUND_ORES,
+            ConfiguredFeature(Feature.ORE, OreConfiguration(tinTargets, 10)),
 
             listOf(
-                CountPlacementModifier.of(14),
-                SquarePlacementModifier.of(),
-                HeightRangePlacementModifier.trapezoid(YOffset.aboveBottom(-48), YOffset.fixed(48))
+                CountPlacement.of(14),
+                InSquarePlacement.spread(),
+                HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-48), VerticalAnchor.absolute(48))
             ),
             IRConfiguredFeature.IS_OVERWORLD
         )
 
     private val leadTargets = ImmutableList.of(
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.LEAD_ORE().defaultState
+            IRBlockRegistry.LEAD_ORE().defaultBlockState()
         ),
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_LEAD_ORE().defaultState
+            IRBlockRegistry.DEEPSLATE_LEAD_ORE().defaultBlockState()
         )
     )
 
     private val leadFeature =
         IRConfiguredFeature(
             identifier("lead_ore"),
-            GenerationStep.Feature.UNDERGROUND_ORES,
-            ConfiguredFeature(Feature.ORE, OreFeatureConfig(leadTargets, 6)),
+            GenerationStep.Decoration.UNDERGROUND_ORES,
+            ConfiguredFeature(Feature.ORE, OreConfiguration(leadTargets, 6)),
 
             listOf(
-                CountPlacementModifier.of(11),
-                SquarePlacementModifier.of(),
-                HeightRangePlacementModifier.trapezoid(YOffset.aboveBottom(-32), YOffset.fixed(32))
+                CountPlacement.of(11),
+                InSquarePlacement.spread(),
+                HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-32), VerticalAnchor.absolute(32))
             ),
             IRConfiguredFeature.IS_OVERWORLD
         )
 
     private val silverTargets = ImmutableList.of(
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.SILVER_ORE().defaultState
+            IRBlockRegistry.SILVER_ORE().defaultBlockState()
         ),
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_SILVER_ORE().defaultState
+            IRBlockRegistry.DEEPSLATE_SILVER_ORE().defaultBlockState()
         )
     )
 
     private val silverFeature =
         IRConfiguredFeature(
             identifier("silver_ore"),
-            GenerationStep.Feature.UNDERGROUND_ORES,
-            ConfiguredFeature(Feature.ORE, OreFeatureConfig(silverTargets, 8)),
+            GenerationStep.Decoration.UNDERGROUND_ORES,
+            ConfiguredFeature(Feature.ORE, OreConfiguration(silverTargets, 8)),
 
             listOf(
-                CountPlacementModifier.of(9),
-                SquarePlacementModifier.of(),
-                HeightRangePlacementModifier.trapezoid(YOffset.aboveBottom(-32), YOffset.fixed(32))
+                CountPlacement.of(9),
+                InSquarePlacement.spread(),
+                HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-32), VerticalAnchor.absolute(32))
             ),
             IRConfiguredFeature.IS_OVERWORLD
         )
 
     private val tungstenTargets = ImmutableList.of(
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_TUNGSTEN_ORE().defaultState
+            IRBlockRegistry.DEEPSLATE_TUNGSTEN_ORE().defaultBlockState()
         )
     )
 
     private val tungstenFeature =
         IRConfiguredFeature(
             identifier("tungsten_ore"),
-            GenerationStep.Feature.UNDERGROUND_ORES,
-            ConfiguredFeature(Feature.ORE, OreFeatureConfig(tungstenTargets, 5)),
+            GenerationStep.Decoration.UNDERGROUND_ORES,
+            ConfiguredFeature(Feature.ORE, OreConfiguration(tungstenTargets, 5)),
 
             listOf(
-                CountPlacementModifier.of(8),
-                SquarePlacementModifier.of(),
-                HeightRangePlacementModifier.trapezoid(YOffset.aboveBottom(-16), YOffset.fixed(16))
+                CountPlacement.of(8),
+                InSquarePlacement.spread(),
+                HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-16), VerticalAnchor.absolute(16))
             ),
             IRConfiguredFeature.IS_OVERWORLD
         )
 
     private val nikoliteTargets = ImmutableList.of(
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.NIKOLITE_ORE().defaultState
+            IRBlockRegistry.NIKOLITE_ORE().defaultBlockState()
         ),
-        OreFeatureConfig.createTarget(
+        OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_NIKOLITE_ORE().defaultState
+            IRBlockRegistry.DEEPSLATE_NIKOLITE_ORE().defaultBlockState()
         )
     )
 
     private val nikoliteFeature =
         IRConfiguredFeature(
             identifier("nikolite_ore"),
-            GenerationStep.Feature.UNDERGROUND_ORES,
-            ConfiguredFeature(Feature.ORE, OreFeatureConfig(nikoliteTargets, 7)),
+            GenerationStep.Decoration.UNDERGROUND_ORES,
+            ConfiguredFeature(Feature.ORE, OreConfiguration(nikoliteTargets, 7)),
 
             listOf(
-                CountPlacementModifier.of(8),
-                SquarePlacementModifier.of(),
-                HeightRangePlacementModifier.trapezoid(YOffset.aboveBottom(-16), YOffset.fixed(16))
+                CountPlacement.of(8),
+                InSquarePlacement.spread(),
+                HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-16), VerticalAnchor.absolute(16))
             ),
             IRConfiguredFeature.IS_OVERWORLD
         )
 
     private val sulfurCrystalFeature: SulfurCrystalFeature = Registry.register(
-        Registries.FEATURE,
+        BuiltInRegistries.FEATURE,
         identifier("sulfur_crystal"),
-        SulfurCrystalFeature(DefaultFeatureConfig.CODEC)
+        SulfurCrystalFeature(NoneFeatureConfiguration.CODEC)
     )
 
     private val sulfurFeatureOverworld =
         IRConfiguredFeature(
             identifier("sulfur_crystal_overworld"),
-            GenerationStep.Feature.UNDERGROUND_DECORATION,
-            ConfiguredFeature(sulfurCrystalFeature, DefaultFeatureConfig.INSTANCE),
+            GenerationStep.Decoration.UNDERGROUND_DECORATION,
+            ConfiguredFeature(sulfurCrystalFeature, NoneFeatureConfiguration.INSTANCE),
 
             listOf(
-                CountPlacementModifier.of(12),
-                HeightRangePlacementModifier.uniform(YOffset.getBottom(), YOffset.fixed(16))
+                CountPlacement.of(12),
+                HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(16))
             ),
             IRConfiguredFeature.IS_OVERWORLD
         )
@@ -210,30 +214,30 @@ object WorldGeneration {
     private val sulfurFeatureNether =
         IRConfiguredFeature(
             identifier("sulfur_crystal_nether"),
-            GenerationStep.Feature.UNDERGROUND_DECORATION,
-            ConfiguredFeature(sulfurCrystalFeature, DefaultFeatureConfig.INSTANCE),
+            GenerationStep.Decoration.UNDERGROUND_DECORATION,
+            ConfiguredFeature(sulfurCrystalFeature, NoneFeatureConfiguration.INSTANCE),
 
             listOf(
-                CountPlacementModifier.of(20),
-                HeightRangePlacementModifier.uniform(YOffset.getBottom(), YOffset.getTop())
+                CountPlacement.of(20),
+                HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.top())
             ),
             IRConfiguredFeature.IS_NETHER
         )
 
     private val acidLakesFeature = IRConfiguredFeature(
         identifier("sulfuric_acid_lake"),
-        GenerationStep.Feature.LAKES,
+        GenerationStep.Decoration.LAKES,
         ConfiguredFeature(
             Feature.LAKE,
-            LakeFeature.Config(
-                BlockStateProvider.of(IRFluidRegistry.SULFURIC_ACID.defaultState),
-                BlockStateProvider.of(Blocks.COARSE_DIRT.defaultState)
+            LakeFeature.Configuration(
+                BlockStateProvider.simple(IRFluidRegistry.SULFURIC_ACID.defaultBlockState()),
+                BlockStateProvider.simple(Blocks.COARSE_DIRT.defaultBlockState())
             )
         ),
 
         listOf(
-            CountPlacementModifier.of(UniformIntProvider.create(0, 60))
+            CountPlacement.of(UniformInt.of(0, 60))
         )
 
-    ) { ctx -> ctx.biomeKey == BiomeKeys.SWAMP }
+    ) { ctx -> ctx.biomeKey == Biomes.SWAMP }
 }

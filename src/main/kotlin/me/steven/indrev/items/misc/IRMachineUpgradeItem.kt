@@ -6,46 +6,46 @@ import me.steven.indrev.blocks.machine.FacingMachineBlock
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
 import me.steven.indrev.blocks.machine.MachineBlock
 import me.steven.indrev.registry.IRItemRegistry
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.item.ItemUsageContext
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.text.Text
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.context.UseOnContext
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Formatting
-import net.minecraft.world.World
+import net.minecraft.world.InteractionResult
+import net.minecraft.ChatFormatting
+import net.minecraft.world.level.Level
 import java.util.*
 
-class IRMachineUpgradeItem(settings: Settings, val from: Tier, val to: Tier) : Item(settings) {
-    override fun appendTooltip(stack: ItemStack?, world: World?, tooltip: MutableList<Text>?, context: TooltipContext?) {
-        tooltip?.add(translatable("item.indrev.tier_upgrade_${to.toString().lowercase(Locale.getDefault())}.tooltip").formatted(Formatting.GREEN))
-        super.appendTooltip(stack, world, tooltip, context)
+class IRMachineUpgradeItem(settings: Properties, val from: Tier, val to: Tier) : Item(settings) {
+    override fun appendHoverText(stack: ItemStack?, world: Level?, tooltip: MutableList<Component>?, context: TooltipFlag?) {
+        tooltip?.add(translatable("item.indrev.tier_upgrade_${to.toString().lowercase(Locale.getDefault())}.tooltip").withStyle(ChatFormatting.GREEN))
+        super.appendHoverText(stack, world, tooltip, context)
     }
 
-    override fun useOnBlock(context: ItemUsageContext?): ActionResult {
-        val world = context?.world
-        if (world?.isClient == true) return ActionResult.PASS
-        val blockPos = context?.blockPos
+    override fun useOn(context: UseOnContext?): InteractionResult {
+        val world = context?.level
+        if (world?.isClientSide == true) return InteractionResult.PASS
+        val blockPos = context?.clickedPos
         val state = world?.getBlockState(blockPos)
-        val block = state?.block as? MachineBlock ?: return ActionResult.PASS
-        val blockEntity = world.getBlockEntity(blockPos) as? MachineBlockEntity<*> ?: return ActionResult.PASS
+        val block = state?.block as? MachineBlock ?: return InteractionResult.PASS
+        val blockEntity = world.getBlockEntity(blockPos) as? MachineBlockEntity<*> ?: return InteractionResult.PASS
         if (block.tier == from) {
-            if (!blockEntity.registry.upgradeable) return ActionResult.PASS
+            if (!blockEntity.registry.upgradeable) return InteractionResult.PASS
             
-            val inventoryTag = blockEntity.inventoryComponent?.writeNbt(NbtCompound())
-            blockEntity.inventoryComponent?.inventory?.clear()
-            val fluidTag = blockEntity.fluidComponent?.toTag(NbtCompound())
-            val temperatureTag = blockEntity.temperatureComponent?.writeNbt(NbtCompound())
+            val inventoryTag = blockEntity.inventoryComponent?.writeNbt(CompoundTag())
+            blockEntity.inventoryComponent?.inventory?.clearContent()
+            val fluidTag = blockEntity.fluidComponent?.toTag(CompoundTag())
+            val temperatureTag = blockEntity.temperatureComponent?.writeNbt(CompoundTag())
             val energy = blockEntity.energy
 
-            var newState = blockEntity.registry.block(to).defaultState
-            if (state.contains(FacingMachineBlock.FACING))
-                newState = newState.with(FacingMachineBlock.FACING, state[FacingMachineBlock.FACING])
-            else if (state.contains(HorizontalFacingMachineBlock.HORIZONTAL_FACING))
-                newState = newState.with(HorizontalFacingMachineBlock.HORIZONTAL_FACING, state[HorizontalFacingMachineBlock.HORIZONTAL_FACING])
-            world.setBlockState(blockPos, newState)
+            var newState = blockEntity.registry.block(to).defaultBlockState()
+            if (state.hasProperty(FacingMachineBlock.FACING))
+                newState = newState.setValue(FacingMachineBlock.FACING, state.getValue(FacingMachineBlock.FACING))
+            else if (state.hasProperty(HorizontalFacingMachineBlock.HORIZONTAL_FACING))
+                newState = newState.setValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING, state.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING))
+            world.setBlockAndUpdate(blockPos, newState)
 
             val upgradedBlockEntity = world.getBlockEntity(blockPos) as? MachineBlockEntity<*>
                 ?: throw RuntimeException("This should never happen, what the fuck")
@@ -54,10 +54,10 @@ class IRMachineUpgradeItem(settings: Settings, val from: Tier, val to: Tier) : I
             upgradedBlockEntity.fluidComponent?.fromTag(fluidTag)
             upgradedBlockEntity.temperatureComponent?.readNbt(temperatureTag)
 
-            context.player?.getStackInHand(context.hand)?.decrement(1)
-            return ActionResult.SUCCESS
+            context.player?.getItemInHand(context.hand)?.shrink(1)
+            return InteractionResult.SUCCESS
         }
-        return super.useOnBlock(context)
+        return super.useOn(context)
     }
 
     companion object {

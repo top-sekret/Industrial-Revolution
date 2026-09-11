@@ -1,30 +1,30 @@
 package me.steven.indrev.blocks.misc
 
 import me.steven.indrev.blockentities.storage.CabinetBlockEntity
-import net.minecraft.block.BlockEntityProvider
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.util.ActionResult
-import net.minecraft.util.Hand
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
-class CabinetBlock(settings: Settings) : HorizontalFacingBlock(settings), BlockEntityProvider {
-    override fun createBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = CabinetBlockEntity(pos, state)
-    override fun onUse(
+class CabinetBlock(settings: Properties) : HorizontalFacingBlock(settings), EntityBlock {
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = CabinetBlockEntity(pos, state)
+    override fun use(
         state: BlockState?,
-        world: World,
+        world: Level,
         pos: BlockPos?,
-        player: PlayerEntity,
-        hand: Hand?,
+        player: Player,
+        hand: InteractionHand?,
         hit: BlockHitResult?
-    ): ActionResult {
-        if (!world.isClient) {
-            val blockEntity = world.getBlockEntity(pos) as? CabinetBlockEntity ?: return ActionResult.PASS
-            player.openHandledScreen(blockEntity)
+    ): InteractionResult {
+        if (!world.isClientSide) {
+            val blockEntity = world.getBlockEntity(pos) as? CabinetBlockEntity ?: return InteractionResult.PASS
+            player.openMenu(blockEntity)
         }
-        return ActionResult.success(world.isClient)
+        return InteractionResult.sidedSuccess(world.isClientSide)
     }
 }

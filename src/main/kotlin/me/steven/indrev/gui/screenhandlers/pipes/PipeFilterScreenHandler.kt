@@ -12,26 +12,26 @@ import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.sound.PositionedSoundInstance
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.item.ItemStack
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.sound.SoundEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.sounds.SoundEvents
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.client.render.model.json.ModelTransformationMode
-import net.minecraft.util.Formatting
-import net.minecraft.util.collection.DefaultedList
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.ChatFormatting
+import net.minecraft.core.NonNullList
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import java.util.*
 import java.util.function.Consumer
 
 class PipeFilterScreenHandler(
-    syncId: Int, playerInventory: PlayerInventory,
+    syncId: Int, playerInventory: Inventory,
     whitelist: Boolean = false,
     matchDurability: Boolean = false,
     matchTag: Boolean = false,
@@ -39,7 +39,7 @@ class PipeFilterScreenHandler(
     val type: EndpointData.Type? = null
 ) : SyncedGuiDescription(PIPE_FILTER_HANDLER, syncId, playerInventory) {
 
-    val backingList = DefaultedList.ofSize(9, ItemStack.EMPTY)
+    val backingList = NonNullList.withSize(9, ItemStack.EMPTY)
     lateinit var direction: Direction
     lateinit var blockPos: BlockPos
 
@@ -55,7 +55,7 @@ class PipeFilterScreenHandler(
 
         val whitelistButton = object : WToggleButton(WHITELIST_ICON, BLACKLIST_ICON) {
 
-            override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+            override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                 WButton().also { it.setSize(20, 20) }.paint(ctx, x, y, mouseX, mouseY)
                 super.paint(ctx, x + 1, y + 1, mouseX, mouseY)
             }
@@ -77,7 +77,7 @@ class PipeFilterScreenHandler(
 
         val matchDurabilityButton = object : WToggleButton(MATCH_DURABILITY_ICON, IGNORE_DURABILITY_ICON) {
 
-            override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+            override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                 WButton().also { it.setSize(20, 20) }.paint(ctx, x, y, mouseX, mouseY)
                 super.paint(ctx, x + 1, y + 1, mouseX, mouseY)
             }
@@ -99,7 +99,7 @@ class PipeFilterScreenHandler(
 
         val matchTagButton = object : WToggleButton(MATCH_NBT_ICON, IGNORE_NBT_ICON) {
 
-            override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+            override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                 WButton().also { it.setSize(20, 20) }.paint(ctx, x, y, mouseX, mouseY)
                 super.paint(ctx, x + 1, y + 1, mouseX, mouseY)
             }
@@ -131,16 +131,16 @@ class PipeFilterScreenHandler(
         root.validate(this)
     }
 
-    private fun writeIdentifyingData(buf: PacketByteBuf) {
-        buf.writeEnumConstant(direction)
+    private fun writeIdentifyingData(buf: FriendlyByteBuf) {
+        buf.writeEnum(direction)
         buf.writeBlockPos(blockPos)
     }
 
     inner class WFilterSlot(val index: Int) : WWidget() {
 
-        override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             ScreenDrawing.drawBeveledPanel(ctx, x, y, height, width, -1207959552, 1275068416, -1191182337)
-            ctx.drawItem(backingList[index], x + 1, y + 1)
+            ctx.renderItem(backingList[index], x + 1, y + 1)
         //    MinecraftClient.getInstance().itemRenderer.renderGuiItemOverlay(MinecraftClient.getInstance().textRenderer, backingList[index], x + 1, y + 1)
             if (mouseX >= 0 && mouseY >= 0 && mouseX < width && mouseY < height)
                 ctx.fill(x + 1, y + 1, x + 17, y + 17, -2130706433)
@@ -158,25 +158,25 @@ class PipeFilterScreenHandler(
         override fun addTooltip(tooltip: TooltipBuilder?) {
             val itemStack = backingList[index]
             if (!itemStack.isEmpty)
-                tooltip?.add(*itemStack.getTooltip(playerInventory.player, if (MinecraftClient.getInstance().options.advancedItemTooltips ) TooltipContext.ADVANCED else TooltipContext.BASIC).toTypedArray())
+                tooltip?.add(*itemStack.getTooltipLines(playerInventory.player, if (Minecraft.getInstance().options.advancedItemTooltips ) TooltipFlag.ADVANCED else TooltipFlag.NORMAL).toTypedArray())
         }
     }
 
     inner class WServoMode : WWidget() {
 
-        override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             if (type == EndpointData.Type.OUTPUT)
-                ctx.drawItem(ItemStack(IRItemRegistry.SERVO_OUTPUT), x + 1, y - 2)
+                ctx.renderItem(ItemStack(IRItemRegistry.SERVO_OUTPUT), x + 1, y - 2)
             else if (type == EndpointData.Type.RETRIEVER)
-                ctx.drawItem(ItemStack(IRItemRegistry.SERVO_RETRIEVER), x + 1, y - 2)
+                ctx.renderItem(ItemStack(IRItemRegistry.SERVO_RETRIEVER), x + 1, y - 2)
         }
 
         override fun onClick(x: Int, y: Int, button: Int): InputResult {
             mode = mode?.next() ?: return InputResult.IGNORED
-            MinecraftClient.getInstance().soundManager.play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f))
+            Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f))
             val buf = PacketByteBufs.create()
             writeIdentifyingData(buf)
-            buf.writeEnumConstant(mode)
+            buf.writeEnum(mode)
             ClientPlayNetworking.send(ItemPipePackets.CHANGE_SERVO_MODE_PACKET, buf)
             return InputResult.PROCESSED
         }
@@ -184,7 +184,7 @@ class PipeFilterScreenHandler(
         override fun addTooltip(tooltip: TooltipBuilder?) {
             tooltip?.add(
                 translatable("item.indrev.servo.mode")
-                .append(translatable("item.indrev.servo.mode.${mode.toString().lowercase(Locale.getDefault())}").formatted(Formatting.BLUE)))
+                .append(translatable("item.indrev.servo.mode.${mode.toString().lowercase(Locale.getDefault())}").withStyle(ChatFormatting.BLUE)))
         }
     }
 

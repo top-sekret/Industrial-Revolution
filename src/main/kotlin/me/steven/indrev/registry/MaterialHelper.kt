@@ -6,53 +6,54 @@ import net.fabricmc.api.EnvType
 import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.block.Block
-import net.minecraft.block.Blocks
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.item.*
-import net.minecraft.registry.Registries
-import net.minecraft.registry.Registry
-import net.minecraft.util.Identifier
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.*
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.level.block.state.BlockBehaviour
 
 class MaterialHelper(private val id: String, private val block: MaterialHelper.() -> Unit) {
 
     fun withItems(vararg variants: String): MaterialHelper {
         variants.forEach { variant ->
             val identifier = identifier("${id}_$variant")
-            map[identifier] = { Registry.register(Registries.ITEM, identifier, Item(itemSettings())) }
+            map[identifier] = { Registry.register(BuiltInRegistries.ITEM, identifier, Item(itemSettings())) }
         }
         return this
     }
 
     fun withItem(): MaterialHelper {
-        Registry.register(Registries.ITEM, identifier(id), Item(itemSettings()))
+        Registry.register(BuiltInRegistries.ITEM, identifier(id), Item(itemSettings()))
         return this
     }
 
-    fun withOre(rawOre: Boolean = true, supplier: (FabricBlockSettings) -> Block = { Block(it) }): MaterialHelper {
-        val ore = supplier(FabricBlockSettings.copyOf(Blocks.IRON_ORE).requiresTool().strength(3f, 3f))
+    fun withOre(rawOre: Boolean = true, supplier: (BlockBehaviour.Properties) -> Block = { Block(it) }): MaterialHelper {
+        val ore = supplier(FabricBlockSettings.copyOf(Blocks.IRON_ORE).requiresCorrectToolForDrops().strength(3f, 3f))
         val identifier = identifier("${id}_ore")
         map[identifier] = {
-            Registry.register(Registries.BLOCK, identifier, ore)
-            Registry.register(Registries.ITEM, identifier, BlockItem(ore, itemSettings()))
+            Registry.register(BuiltInRegistries.BLOCK, identifier, ore)
+            Registry.register(BuiltInRegistries.ITEM, identifier, BlockItem(ore, itemSettings()))
         }
 
-        val deepslateOre = supplier(FabricBlockSettings.copyOf(Blocks.DEEPSLATE_COAL_ORE).requiresTool().strength(3f, 3f))
+        val deepslateOre = supplier(FabricBlockSettings.copyOf(Blocks.DEEPSLATE_COAL_ORE).requiresCorrectToolForDrops().strength(3f, 3f))
         val deepslateId = identifier("deepslate_${id}_ore")
         map[deepslateId] = {
-            Registry.register(Registries.BLOCK, deepslateId, deepslateOre)
-            Registry.register(Registries.ITEM, deepslateId, BlockItem(deepslateOre, itemSettings()))
+            Registry.register(BuiltInRegistries.BLOCK, deepslateId, deepslateOre)
+            Registry.register(BuiltInRegistries.ITEM, deepslateId, BlockItem(deepslateOre, itemSettings()))
         }
 
         if (rawOre) {
-            val rawOreBlock = supplier(FabricBlockSettings.copyOf(Blocks.RAW_COPPER_BLOCK).requiresTool().strength(3f, 3f))
+            val rawOreBlock = supplier(FabricBlockSettings.copyOf(Blocks.RAW_COPPER_BLOCK).requiresCorrectToolForDrops().strength(3f, 3f))
             val rawOreId = identifier("raw_${id}")
             val rawOreBlockId = identifier("raw_${id}_block")
             map[rawOreId] = {
-                Registry.register(Registries.BLOCK, rawOreBlockId, rawOreBlock)
-                Registry.register(Registries.ITEM, rawOreBlockId, BlockItem(rawOreBlock, itemSettings()))
-                Registry.register(Registries.ITEM, rawOreId, Item(itemSettings()))
+                Registry.register(BuiltInRegistries.BLOCK, rawOreBlockId, rawOreBlock)
+                Registry.register(BuiltInRegistries.ITEM, rawOreBlockId, BlockItem(rawOreBlock, itemSettings()))
+                Registry.register(BuiltInRegistries.ITEM, rawOreId, Item(itemSettings()))
             }
         }
 
@@ -61,47 +62,47 @@ class MaterialHelper(private val id: String, private val block: MaterialHelper.(
 
     fun withTools(pickaxe: PickaxeItem, axe: AxeItem, shovel: ShovelItem, sword: SwordItem, hoe: HoeItem) {
         map[identifier("${id}_pickaxe")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_pickaxe"), pickaxe)
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_pickaxe"), pickaxe)
         }
         map[identifier("${id}_axe")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_axe"), axe)
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_axe"), axe)
         }
         map[identifier("${id}_shovel")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_shovel"), shovel)
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_shovel"), shovel)
         }
         map[identifier("${id}_sword")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_sword"), sword)
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_sword"), sword)
         }
         map[identifier("${id}_hoe")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_hoe"), hoe)
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_hoe"), hoe)
         }
     }
 
     fun withArmor(material: ArmorMaterial) {
         map[identifier("${id}_helmet")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_helmet"), ArmorItem(material, ArmorItem.Type.HELMET, itemSettings()))
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_helmet"), ArmorItem(material, ArmorItem.Type.HELMET, itemSettings()))
         }
         map[identifier("${id}_chestplate")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_chestplate"), ArmorItem(material, ArmorItem.Type.CHESTPLATE, itemSettings()))
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_chestplate"), ArmorItem(material, ArmorItem.Type.CHESTPLATE, itemSettings()))
         }
         map[identifier("${id}_leggings")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_leggings"), ArmorItem(material, ArmorItem.Type.LEGGINGS, itemSettings()))
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_leggings"), ArmorItem(material, ArmorItem.Type.LEGGINGS, itemSettings()))
         }
         map[identifier("${id}_boots")] = {
-            Registry.register(Registries.ITEM, identifier("${id}_boots"), ArmorItem(material, ArmorItem.Type.BOOTS, itemSettings()))
+            Registry.register(BuiltInRegistries.ITEM, identifier("${id}_boots"), ArmorItem(material, ArmorItem.Type.BOOTS, itemSettings()))
         }
     }
 
     fun withBlock(): MaterialHelper {
         val block =
-            Block(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(5f, 6f))
+            Block(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(5f, 6f))
         val id = identifier("${id}_block")
         map[id] = {
-            Registry.register(Registries.BLOCK, id, block)
-            Registry.register(Registries.ITEM, id, BlockItem(block, itemSettings()))
+            Registry.register(BuiltInRegistries.BLOCK, id, block)
+            Registry.register(BuiltInRegistries.ITEM, id, BlockItem(block, itemSettings()))
         }
         if (FabricLoader.getInstance().environmentType == EnvType.CLIENT) {
-            BlockRenderLayerMap.INSTANCE.putBlock(block, RenderLayer.getCutout())
+            BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout())
         }
         return this
     }
@@ -109,11 +110,11 @@ class MaterialHelper(private val id: String, private val block: MaterialHelper.(
     fun register() = block()
 
     companion object {
-        val map = HashMap<Identifier, () -> Unit>()
+        val map = HashMap<ResourceLocation, () -> Unit>()
 
         fun register() {
             map.entries.sortedWith(
-                compareBy<MutableMap.MutableEntry<Identifier, () -> Unit>> { id -> id.key.path.contains("ore") && !id.key.path.contains("purified") }
+                compareBy<MutableMap.MutableEntry<ResourceLocation, () -> Unit>> { id -> id.key.path.contains("ore") && !id.key.path.contains("purified") }
                     .then(compareBy { id -> id.key.path.contains("raw") })
                     .then(compareBy { id -> id.key.path.contains("block") })
                     .then(compareBy { id -> id.key.path.contains("ingot") })
@@ -122,7 +123,7 @@ class MaterialHelper(private val id: String, private val block: MaterialHelper.(
                     .then(compareBy { id -> id.key.path.contains("purified") })
                     .then(compareBy { id -> id.key.path.contains("plate") && !id.key.path.contains("chestplate") })
                     .then(compareBy { id -> id.key.path.contains("nugget") })
-                    .then(compareBy<MutableMap.MutableEntry<Identifier, () -> Unit>> { id -> id.key.path.substring(0, id.key.path.indexOf("_")) }
+                    .then(compareBy<MutableMap.MutableEntry<ResourceLocation, () -> Unit>> { id -> id.key.path.substring(0, id.key.path.indexOf("_")) }
                         .then(compareBy { id -> id.key.path.contains("sword") })
                         .then(compareBy { id -> id.key.path.contains("pickaxe") })
                         .then(compareBy { id -> id.key.path.contains("axe") && !id.key.path.contains("pickaxe") })

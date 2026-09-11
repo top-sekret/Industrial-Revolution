@@ -4,24 +4,24 @@ import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
 import me.steven.indrev.blocks.misc.VerticalFacingBlock
 import me.steven.indrev.components.multiblock.*
 import me.steven.indrev.registry.IRBlockRegistry
-import net.minecraft.block.BlockState
-import net.minecraft.block.Blocks
-import net.minecraft.block.FacingBlock
-import net.minecraft.block.HorizontalFacingBlock
-import net.minecraft.util.BlockRotation
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.DirectionalBlock
+import net.minecraft.world.level.block.HorizontalDirectionalBlock
+import net.minecraft.world.level.block.Rotation
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import kotlin.math.abs
 
 object SteamTurbineStructureDefinition : StructureDefinition {
 
-    private val ROTOR_UP = IRBlockRegistry.STEAM_TURBINE_ROTOR_BLOCK.defaultState.with(VerticalFacingBlock.FACING, Direction.UP)
-    private val ROTOR_DOWN = IRBlockRegistry.STEAM_TURBINE_ROTOR_BLOCK.defaultState.with(VerticalFacingBlock.FACING, Direction.DOWN)
-    private val PRESSURE_VALVE_SOUTH = IRBlockRegistry.STEAM_TURBINE_PRESSURE_VALVE_BLOCK.defaultState.with(HorizontalFacingBlock.FACING, Direction.SOUTH)
-    private val STEAM_INPUT_VALVE_NORTH = IRBlockRegistry.STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK.defaultState.with(FacingBlock.FACING, Direction.NORTH)
-    private val ENERGY_OUTPUT_NORTH = IRBlockRegistry.STEAM_TURBINE_ENERGY_OUTPUT.defaultState.with(HorizontalFacingBlock.FACING, Direction.NORTH)
+    private val ROTOR_UP = IRBlockRegistry.STEAM_TURBINE_ROTOR_BLOCK.defaultBlockState().setValue(VerticalFacingBlock.FACING, Direction.UP)
+    private val ROTOR_DOWN = IRBlockRegistry.STEAM_TURBINE_ROTOR_BLOCK.defaultBlockState().setValue(VerticalFacingBlock.FACING, Direction.DOWN)
+    private val PRESSURE_VALVE_SOUTH = IRBlockRegistry.STEAM_TURBINE_PRESSURE_VALVE_BLOCK.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH)
+    private val STEAM_INPUT_VALVE_NORTH = IRBlockRegistry.STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.NORTH)
+    private val ENERGY_OUTPUT_NORTH = IRBlockRegistry.STEAM_TURBINE_ENERGY_OUTPUT.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH)
     private val CASING = IRBlockRegistry.STEAM_TURBINE_CASING_BLOCK
-    private val RESISTANT_GLASS = Blocks.GLASS.defaultState
+    private val RESISTANT_GLASS = Blocks.GLASS.defaultBlockState()
 
     override val identifier: String = "steam_turbine"
     override val isOptional: Boolean = false
@@ -42,7 +42,7 @@ object SteamTurbineStructureDefinition : StructureDefinition {
 
     fun getInputValvePositions(pos: BlockPos, state: BlockState, matcher: MultiblockMatcher): List<BlockPos> {
         val rotation =
-            MultiblockMatcher.rotateBlock(state[HorizontalFacingMachineBlock.HORIZONTAL_FACING])
+            MultiblockMatcher.rotateBlock(state.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING))
 
         matcher.builtId?.also { id ->
             val radius = getRadius(id)
@@ -52,7 +52,7 @@ object SteamTurbineStructureDefinition : StructureDefinition {
                 BlockPos(0, -radius + 1, 0),
                 BlockPos(0, radius - 1, 0)
             )
-                .map { offset -> pos.subtract(offset.rotate(rotation).rotate(BlockRotation.CLOCKWISE_180)) }.toList()
+                .map { offset -> pos.subtract(offset.rotate(rotation).rotate(Rotation.CLOCKWISE_180)) }.toList()
         }
         return emptyList()
     }
@@ -65,7 +65,7 @@ object SteamTurbineStructureDefinition : StructureDefinition {
             for (y in -radius..radius) {
                 for (z in -radius..radius) {
                     if (arrayOf(abs(x), abs(y), abs(z)).count { it == radius } >= 2 || (y == 0 && abs(z) == radius) || (x == 0 && abs(z) == radius) || abs(y) == radius)
-                        map[BlockPos(x, y, z + radius)] = BlockStateFilter(Blocks.IRON_BLOCK.defaultState)
+                        map[BlockPos(x, y, z + radius)] = BlockStateFilter(Blocks.IRON_BLOCK.defaultBlockState())
                     else if (arrayOf(abs(x), abs(y), abs(z)).count { it == radius } != 0)
                         map[BlockPos(x, y, z + radius)] = BlockStateFilter({ state -> state == CASING || state == RESISTANT_GLASS }, RESISTANT_GLASS)
                 }
@@ -86,7 +86,7 @@ object SteamTurbineStructureDefinition : StructureDefinition {
         map[BlockPos(0, radius - 1, radius * 2)] = BlockStateFilter(PRESSURE_VALVE_SOUTH)
 
         for (i in -radius + 1 until radius)
-            map[BlockPos(0, i, radius)] = BlockStateFilter(Blocks.ACACIA_FENCE.defaultState)
+            map[BlockPos(0, i, radius)] = BlockStateFilter(Blocks.ACACIA_FENCE.defaultBlockState())
 
         map[BlockPos(0, 1, 0)] = BlockStateFilter(ENERGY_OUTPUT_NORTH)
 

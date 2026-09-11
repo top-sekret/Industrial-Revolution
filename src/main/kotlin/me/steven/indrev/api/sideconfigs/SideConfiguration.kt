@@ -9,15 +9,15 @@ import me.steven.indrev.blocks.machine.FacingMachineBlock
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
 import me.steven.indrev.gui.widgets.machines.WMachineSideDisplay
 import me.steven.indrev.packets.common.ConfigureIOPackets
-import me.steven.indrev.utils.add
+import me.steven.indrev.gui.add
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.network.PacketByteBuf
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.FriendlyByteBuf
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.World
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.Level
 import java.util.*
 import java.util.function.Consumer
 
@@ -39,13 +39,13 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
         return this[direction]?.output == true
     }
 
-    fun writeNbt(tag: NbtCompound?) {
+    fun writeNbt(tag: CompoundTag?) {
         var transferConfigTag = tag?.getCompound("TransferConfig")
         if (tag?.contains("TransferConfig") == false) {
-            transferConfigTag = NbtCompound()
+            transferConfigTag = CompoundTag()
             tag.put("TransferConfig", transferConfigTag)
         }
-        val configTag = NbtCompound()
+        val configTag = CompoundTag()
         forEach { (dir, mode) ->
             configTag.putString(dir.toString(), mode.toString())
         }
@@ -54,7 +54,7 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
         configTag.putBoolean("AutoPull", autoPull)
     }
 
-    fun readNbt(tag: NbtCompound?) {
+    fun readNbt(tag: CompoundTag?) {
         if (tag?.contains("TransferConfig") == true) {
             val transferConfigTag = tag.getCompound("TransferConfig")
             val configTag = transferConfigTag.getCompound(type.toString().lowercase(Locale.getDefault()))
@@ -72,7 +72,7 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
         }
     }
 
-    fun writeBuf(buf: PacketByteBuf) {
+    fun writeBuf(buf: FriendlyByteBuf) {
         buf.writeBoolean(autoPush)
         buf.writeBoolean(autoPull)
         forEach { dir, mode ->
@@ -81,7 +81,7 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
         }
     }
 
-    fun readBuf(buf: PacketByteBuf) {
+    fun readBuf(buf: FriendlyByteBuf) {
         autoPush = buf.readBoolean()
         autoPull = buf.readBoolean()
         repeat(6) {
@@ -91,7 +91,7 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
         }
     }
 
-    fun getConfigurationPanel(world: World, pos: BlockPos, configurable: Configurable, playerInventory: PlayerInventory, type: ConfigurationType): WWidget {
+    fun getConfigurationPanel(world: Level, pos: BlockPos, configurable: Configurable, playerInventory: Inventory, type: ConfigurationType): WWidget {
         val root = WGridPanel()
         root.setSize(100, 128)
 
@@ -102,8 +102,8 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
             autoPushBtn.toggle = configuration.autoPush
             autoPushBtn.onToggle = Consumer { v ->
                 configuration.autoPush = v
-                val buf = PacketByteBuf(Unpooled.buffer())
-                buf.writeEnumConstant(type)
+                val buf = FriendlyByteBuf(Unpooled.buffer())
+                buf.writeEnum(type)
                 buf.writeByte(0)
                 buf.writeBlockPos(pos)
                 buf.writeBoolean(v)
@@ -114,8 +114,8 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
             autoPullBtn.toggle = configuration.autoPull
             autoPullBtn.onToggle = Consumer { v ->
                 configuration.autoPull = v
-                val buf = PacketByteBuf(Unpooled.buffer())
-                buf.writeEnumConstant(type)
+                val buf = FriendlyByteBuf(Unpooled.buffer())
+                buf.writeEnum(type)
                 buf.writeByte(1)
                 buf.writeBlockPos(pos)
                 buf.writeBoolean(v)
@@ -130,15 +130,15 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
         MachineSide.values().forEach { side ->
             var facing =
                 when {
-                    blockState.contains(HorizontalFacingMachineBlock.HORIZONTAL_FACING) ->
-                        blockState[HorizontalFacingMachineBlock.HORIZONTAL_FACING]
-                    blockState.contains(FacingMachineBlock.FACING) ->
-                        blockState[FacingMachineBlock.FACING]
+                    blockState.hasProperty(HorizontalFacingMachineBlock.HORIZONTAL_FACING) ->
+                        blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING)
+                    blockState.hasProperty(FacingMachineBlock.FACING) ->
+                        blockState.getValue(FacingMachineBlock.FACING)
                     else ->
                         Direction.UP
                 }
             if (facing.axis.isVertical) {
-                facing = playerInventory.player.horizontalFacing.opposite
+                facing = playerInventory.player.direction.opposite
             }
             val direction = offset(facing, side.direction)
             val mode = configuration[direction]!!
@@ -146,10 +146,10 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
             widget.setOnClick {
                 widget.mode = widget.mode.next(configurable.getValidConfigurations(type))
                 configuration[direction] = widget.mode
-                val buf = PacketByteBuf(Unpooled.buffer())
-                buf.writeEnumConstant(type)
+                val buf = FriendlyByteBuf(Unpooled.buffer())
+                buf.writeEnum(type)
                 buf.writeBlockPos(pos)
-                buf.writeInt(direction.id)
+                buf.writeInt(direction.get3DDataValue())
                 buf.writeInt(widget.mode.ordinal)
                 ClientPlayNetworking.send(ConfigureIOPackets.UPDATE_MACHINE_SIDE_PACKET_ID, buf)
             }
@@ -164,8 +164,8 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
         else when (facing) {
             Direction.NORTH -> side
             Direction.SOUTH -> side.opposite
-            Direction.WEST -> side.rotateYCounterclockwise()
-            Direction.EAST -> side.rotateYClockwise()
+            Direction.WEST -> side.getCounterClockWise()
+            Direction.EAST -> side.getClockWise()
             else -> side
         }
     }

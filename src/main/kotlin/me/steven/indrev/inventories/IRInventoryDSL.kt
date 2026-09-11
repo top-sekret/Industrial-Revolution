@@ -7,8 +7,8 @@ import me.steven.indrev.items.upgrade.IREnhancerItem
 import me.steven.indrev.utils.EMPTY_INT_ARRAY
 import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
-import net.minecraft.item.ItemStack
-import net.minecraft.util.math.Direction
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.Direction
 
 open class Filterable {
     var filters: MutableMap<Int, (ItemStack, Direction?) -> Boolean> = hashMapOf()
@@ -60,7 +60,7 @@ open class IRInventoryDSL : Filterable() {
             else filters.computeIfAbsent(slot) {
                 { (stack, item), _ ->
                     when {
-                        coolerSlot != null && slot == coolerSlot -> stack.isIn(IndustrialRevolution.COOLERS_TAG)
+                        coolerSlot != null && slot == coolerSlot -> stack.`is`(IndustrialRevolution.COOLERS_TAG)
                         input.slots.contains(slot) -> true
                         enhancerComponent != null -> item is IREnhancerItem && slot in enhancerComponent.slots && !enhancerComponent.isLocked(slot, blockEntity.tier) && enhancerComponent.compatible.contains(item.enhancer)
                         else -> false

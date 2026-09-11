@@ -3,110 +3,110 @@ package me.steven.indrev.fluids
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.block.FluidBlock
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.texture.Sprite
-import net.minecraft.fluid.FlowableFluid
-import net.minecraft.fluid.Fluid
-import net.minecraft.fluid.FluidState
-import net.minecraft.item.BucketItem
-import net.minecraft.item.Item
-import net.minecraft.state.StateManager
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.world.*
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.LiquidBlock
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.world.level.material.FlowingFluid
+import net.minecraft.world.level.material.Fluid
+import net.minecraft.world.level.material.FluidState
+import net.minecraft.world.item.BucketItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.level.*
 
 abstract class BaseFluid(
-    val identifier: Identifier,
-    val block: () -> FluidBlock,
+    val identifier: ResourceLocation,
+    val block: () -> LiquidBlock,
     private val bucketItem: () -> BucketItem?,
     private val color: Int
-) : FlowableFluid() {
-    override fun toBlockState(state: FluidState?): BlockState? = block().defaultState.with(
-        FluidBlock.LEVEL, getBlockStateLevel(state)
+) : FlowingFluid() {
+    override fun createLegacyBlock(state: FluidState?): BlockState? = block().defaultBlockState().setValue(
+        LiquidBlock.LEVEL, getLegacyLevel(state)
     )
 
-    override fun getBucketItem(): Item? = bucketItem()
+    override fun getBucket(): Item? = bucketItem()
 
-    override fun getLevelDecreasePerBlock(world: WorldView?): Int = 1
+    override fun getDropOff(world: LevelReader?): Int = 1
 
-    override fun getTickRate(world: WorldView?): Int = 5
+    override fun getTickDelay(world: LevelReader?): Int = 5
 
-    override fun isInfinite(world: World?): Boolean  = false
+    override fun canConvertToSource(world: Level?): Boolean  = false
 
-    override fun getFlowSpeed(world: WorldView?): Int = 2
+    override fun getSlopeFindDistance(world: LevelReader?): Int = 2
 
     override fun canBeReplacedWith(
         state: FluidState?,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
         fluid: Fluid,
         direction: Direction
     ): Boolean = false
 
-    override fun getBlastResistance(): Float = 100F
+    override fun getExplosionResistance(): Float = 100F
 
-    override fun beforeBreakingBlock(world: WorldAccess, pos: BlockPos?, state: BlockState) {
+    override fun beforeDestroyingBlock(world: LevelAccessor, pos: BlockPos?, state: BlockState) {
         val blockEntity = if (state.hasBlockEntity()) world.getBlockEntity(pos) else null
-        Block.dropStacks(state, world, pos, blockEntity)
+        Block.dropResources(state, world, pos, blockEntity)
     }
 
-    override fun matchesType(fluid: Fluid?): Boolean = fluid == flowing || fluid == still
+    override fun isSame(fluid: Fluid?): Boolean = fluid == flowing || fluid == source
 
     fun registerRender(fluidType: FluidType) {
         val fluidRenderHandler = object : FluidRenderHandler {
-            override fun getFluidSprites(view: BlockRenderView?, pos: BlockPos?, state: FluidState?): Array<Sprite?> =
+            override fun getFluidSprites(view: BlockAndTintGetter?, pos: BlockPos?, state: FluidState?): Array<TextureAtlasSprite?> =
                 fluidType.sprites
 
-            override fun getFluidColor(view: BlockRenderView?, pos: BlockPos?, state: FluidState?): Int = color
+            override fun getFluidColor(view: BlockAndTintGetter?, pos: BlockPos?, state: FluidState?): Int = color
         }
-        FluidRenderHandlerRegistry.INSTANCE.register(still, fluidRenderHandler)
+        FluidRenderHandlerRegistry.INSTANCE.register(source, fluidRenderHandler)
         FluidRenderHandlerRegistry.INSTANCE.register(flowing, fluidRenderHandler)
         BlockRenderLayerMap.INSTANCE.putFluids(
-            RenderLayer.getTranslucent(),
-            still,
+            RenderType.translucent(),
+            source,
             flowing
         )
     }
 
     class Flowing(
-        identifier: Identifier,
-        block: () -> FluidBlock,
+        identifier: ResourceLocation,
+        block: () -> LiquidBlock,
         bucketItem: () -> BucketItem?,
         color: Int,
         val still: () -> Still
     ) : BaseFluid(identifier, block, bucketItem, color) {
-        override fun appendProperties(builder: StateManager.Builder<Fluid, FluidState>?) {
-            super.appendProperties(builder)
+        override fun createFluidStateDefinition(builder: StateDefinition.Builder<Fluid, FluidState>?) {
+            super.createFluidStateDefinition(builder)
             builder?.add(LEVEL)
         }
 
         override fun getFlowing(): Fluid = this
 
-        override fun getStill(): Fluid = still()
+        override fun getSource(): Fluid = still()
 
-        override fun getLevel(state: FluidState): Int = state[LEVEL]
+        override fun getAmount(state: FluidState): Int = state.getValue(LEVEL)
 
-        override fun isStill(state: FluidState?): Boolean = false
+        override fun isSource(state: FluidState?): Boolean = false
     }
 
     class Still(
-        identifier: Identifier,
-        block: () -> FluidBlock,
+        identifier: ResourceLocation,
+        block: () -> LiquidBlock,
         bucketItem: () -> BucketItem?,
         color: Int,
         val flowing: () -> Flowing
     ) : BaseFluid(identifier, block, bucketItem, color) {
-        override fun getLevel(state: FluidState?): Int = 8
+        override fun getAmount(state: FluidState?): Int = 8
 
         override fun getFlowing(): Fluid = flowing()
 
-        override fun getStill(): Fluid = this
+        override fun getSource(): Fluid = this
 
-        override fun isStill(state: FluidState?): Boolean = true
+        override fun isSource(state: FluidState?): Boolean = true
 
     }
 }

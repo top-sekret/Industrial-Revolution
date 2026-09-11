@@ -3,51 +3,51 @@ package me.steven.indrev.blocks.machine
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.config.IConfig
 import me.steven.indrev.registry.MachineRegistry
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.screen.ScreenHandler
-import net.minecraft.screen.ScreenHandlerContext
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.DirectionProperty
-import net.minecraft.state.property.Properties
-import net.minecraft.util.BlockRotation
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.inventory.AbstractContainerMenu
+import net.minecraft.world.inventory.ContainerLevelAccess
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.DirectionProperty
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.world.level.block.Rotation
+import net.minecraft.core.Direction
 
 open class HorizontalFacingMachineBlock(
     registry: MachineRegistry,
-    settings: Settings,
+    settings: Properties,
     tier: Tier,
     config: IConfig?,
-    screenHandler: ((Int, PlayerInventory, ScreenHandlerContext) -> ScreenHandler)?
+    screenHandler: ((Int, Inventory, ContainerLevelAccess) -> AbstractContainerMenu)?
 ) : MachineBlock(registry, settings, tier, config, screenHandler) {
 
-    override fun getPlacementState(ctx: ItemPlacementContext?): BlockState? {
-        super.getPlacementState(ctx)
-        return this.defaultState.with(HORIZONTAL_FACING, ctx?.horizontalPlayerFacing?.opposite)
+    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
+        super.getStateForPlacement(ctx)
+        return this.defaultBlockState().setValue(HORIZONTAL_FACING, ctx?.horizontalDirection?.opposite)
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block, BlockState>?) {
-        super.appendProperties(builder)
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
+        super.createBlockStateDefinition(builder)
         builder?.add(HORIZONTAL_FACING)
     }
 
-    override fun rotate(state: BlockState, rotation: BlockRotation): BlockState {
-        return state.with(HORIZONTAL_FACING, getRotated(state[HORIZONTAL_FACING], rotation))
+    override fun rotate(state: BlockState, rotation: Rotation): BlockState {
+        return state.setValue(HORIZONTAL_FACING, getRotated(state.getValue(HORIZONTAL_FACING), rotation))
     }
 
-    override fun getFacing(state: BlockState): Direction = state[HORIZONTAL_FACING]
+    override fun getFacing(state: BlockState): Direction = state.getValue(HORIZONTAL_FACING)
 
     companion object {
-        val HORIZONTAL_FACING: DirectionProperty = Properties.HORIZONTAL_FACING
+        val HORIZONTAL_FACING: DirectionProperty = BlockStateProperties.HORIZONTAL_FACING
 
-        fun getRotated(direction: Direction, rotation: BlockRotation): Direction =
+        fun getRotated(direction: Direction, rotation: Rotation): Direction =
             if (direction.axis.isVertical) direction else when (rotation) {
-                BlockRotation.NONE -> direction
-                BlockRotation.CLOCKWISE_90 -> direction.rotateYClockwise()
-                BlockRotation.CLOCKWISE_180 -> direction.opposite
-                BlockRotation.COUNTERCLOCKWISE_90 -> direction.rotateYCounterclockwise()
+                Rotation.NONE -> direction
+                Rotation.CLOCKWISE_90 -> direction.getClockWise()
+                Rotation.CLOCKWISE_180 -> direction.opposite
+                Rotation.COUNTERCLOCKWISE_90 -> direction.getCounterClockWise()
             }
     }
 }

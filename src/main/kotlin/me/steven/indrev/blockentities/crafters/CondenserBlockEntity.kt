@@ -13,10 +13,10 @@ import me.steven.indrev.recipes.machines.CondenserRecipe
 import me.steven.indrev.recipes.machines.IRRecipeType
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.bucket
-import net.minecraft.block.BlockState
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 class CondenserBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
     CraftingMachineBlockEntity<CondenserRecipe>(tier, MachineRegistry.CONDENSER_REGISTRY, pos, state) {
@@ -54,7 +54,7 @@ class CondenserBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
         val direction = (state.block as MachineBlock).getFacing(state)
         when (type) {
             ConfigurationType.ITEM -> {
-                configuration[direction.rotateYCounterclockwise()] = TransferMode.OUTPUT
+                configuration[direction.getCounterClockWise()] = TransferMode.OUTPUT
             }
             else -> super.applyDefault(state, type, configuration)
         }
@@ -67,11 +67,11 @@ class CondenserBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
         }
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         fluidComponent!!.fromTag(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         fluidComponent!!.toTag(tag)
     }
 

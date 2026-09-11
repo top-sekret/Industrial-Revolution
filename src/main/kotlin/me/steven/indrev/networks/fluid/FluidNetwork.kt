@@ -15,16 +15,16 @@ import me.steven.indrev.utils.isLoaded
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
-import net.minecraft.block.Block
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.Block
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import java.util.*
 import kotlin.collections.component1
 import kotlin.collections.component2
 
 class FluidNetwork(
-    world: ServerWorld,
+    world: ServerLevel,
     pipes: MutableSet<BlockPos> = ObjectOpenHashSet(),
     containers: MutableMap<BlockPos, EnumSet<Direction>> = Object2ObjectOpenHashMap()
 ) : Network(Type.FLUID, world, pipes, containers) {
@@ -45,7 +45,7 @@ class FluidNetwork(
 
     private var ticks = 0
 
-    override fun tick(world: ServerWorld) {
+    override fun tick(world: ServerLevel) {
         ticks++
         if (ticks % 20 != 0) return
         val state = Type.FLUID.getNetworkState(world) as FluidNetworkState
@@ -56,7 +56,7 @@ class FluidNetwork(
                 val nodes = queue[pos] ?: return@forEach
 
                 directions.forEach inner@{ dir ->
-                    val data = state.getEndpointData(pos.offset(dir), dir.opposite) ?: return@inner
+                    val data = state.getEndpointData(pos.relative(dir), dir.opposite) ?: return@inner
 
                     val filter: (FluidVariant) -> Boolean = { v -> !lastTransferred.isBlank && v == lastTransferred }
 
@@ -100,7 +100,7 @@ class FluidNetwork(
         while (queue.isNotEmpty() && remaining > 0) {
             val (_, targetPos, _, targetDir) = queue.removeFirst()
             if (!world.isLoaded(targetPos)) continue
-            val targetData = state.getEndpointData(targetPos.offset(targetDir), targetDir.opposite)
+            val targetData = state.getEndpointData(targetPos.relative(targetDir), targetDir.opposite)
             val input = targetData == null || targetData.type == EndpointData.Type.INPUT
             if (!input) continue
 
@@ -116,7 +116,7 @@ class FluidNetwork(
         while (queue.isNotEmpty() && remaining > 0) {
             val (_, targetPos, _, targetDir) = queue.removeFirst()
             if (!world.isLoaded(targetPos)) continue
-            val targetData = state.getEndpointData(targetPos.offset(targetDir), targetDir.opposite)
+            val targetData = state.getEndpointData(targetPos.relative(targetDir), targetDir.opposite)
             val isRetriever = targetData?.type == EndpointData.Type.RETRIEVER
             if (isRetriever) continue
 

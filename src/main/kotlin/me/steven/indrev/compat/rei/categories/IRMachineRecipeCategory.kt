@@ -14,12 +14,12 @@ import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes
 import me.steven.indrev.compat.rei.plugins.IRMachinePlugin
 import me.steven.indrev.recipes.machines.IRFluidRecipe
 import me.steven.indrev.utils.createREIFluidWidget
-import net.minecraft.text.Text
+import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.util.Identifier
+import net.minecraft.resources.ResourceLocation
 
 open class IRMachineRecipeCategory(
-    private val identifier: Identifier,
+    private val identifier: ResourceLocation,
     private val logo: EntryStack<*>,
     private val categoryName: String
 ) : DisplayCategory<IRMachinePlugin> {
@@ -64,13 +64,13 @@ open class IRMachineRecipeCategory(
 
     override fun getDisplayHeight(): Int = 66
 
-    override fun getIdentifier(): Identifier = identifier
+    override fun getIdentifier(): ResourceLocation = identifier
 
     override fun getIcon(): Renderer {
         return logo
     }
 
-    override fun getTitle(): Text = translatable(categoryName)
+    override fun getTitle(): Component = translatable(categoryName)
 
     override fun getCategoryIdentifier(): CategoryIdentifier<IRMachinePlugin> {
         return CategoryIdentifier.of(identifier)

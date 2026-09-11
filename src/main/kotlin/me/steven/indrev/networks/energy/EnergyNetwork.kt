@@ -12,15 +12,15 @@ import me.steven.indrev.utils.insert
 import me.steven.indrev.utils.isLoaded
 import me.steven.indrev.utils.transaction
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction
-import net.minecraft.block.Block
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.Block
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import team.reborn.energy.api.EnergyStorage
 import java.util.*
 
 open class EnergyNetwork(
-    world: ServerWorld,
+    world: ServerLevel,
     val cables: MutableSet<BlockPos> = ObjectOpenHashSet(),
     val machines: MutableMap<BlockPos, EnumSet<Direction>> = Object2ObjectOpenHashMap()
 ) : Network(Type.ENERGY, world, cables, machines) {
@@ -44,7 +44,7 @@ open class EnergyNetwork(
     private val maxInputs = Object2LongOpenHashMap<EnergyStorage>()
     private val storages = mutableListOf<EnergyStorage>()
 
-    override fun tick(world: ServerWorld) {
+    override fun tick(world: ServerLevel) {
         if (energy <= 0) return
 
         maxInputs.clear()

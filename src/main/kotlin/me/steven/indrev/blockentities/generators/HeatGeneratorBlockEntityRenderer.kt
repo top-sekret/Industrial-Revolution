@@ -2,37 +2,37 @@ package me.steven.indrev.blockentities.generators
 
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
 import me.steven.indrev.utils.IRFluidTank
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.RotationAxis
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.core.Direction
+import com.mojang.math.Axis
 
 class HeatGeneratorBlockEntityRenderer : BlockEntityRenderer<HeatGeneratorBlockEntity> {
     override fun render(
         entity: HeatGeneratorBlockEntity?,
         tickDelta: Float,
-        matrices: MatrixStack?,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack?,
+        vertexConsumers: MultiBufferSource,
         light: Int,
         overlay: Int
     ) {
         val volume = entity?.fluidComponent?.get(0) ?: return
         if (!volume.isEmpty) {
             matrices?.run {
-                push()
-                val direction = entity.cachedState[HorizontalFacingMachineBlock.HORIZONTAL_FACING]
+                pushPose()
+                val direction = entity.blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING)
                     .let { if (it.axis == Direction.Axis.X) it.opposite else it }
                 translate(0.5, 0.5, 0.5)
-                multiply(RotationAxis.POSITIVE_Y.rotationDegrees(direction.asRotation()))
+                mulPose(Axis.YP.rotationDegrees(direction.toYRot()))
                 translate(-0.5, -0.5, -0.5)
                 matrices.renderFluid(volume, vertexConsumers)
-                pop()
+                popPose()
             }
         }
     }
 
-    private fun MatrixStack.renderFluid(inputVolume: IRFluidTank, vcp: VertexConsumerProvider) {
+    private fun PoseStack.renderFluid(inputVolume: IRFluidTank, vcp: MultiBufferSource) {
         /*val yMax = (((inputVolume.amount / (4f*81000)) * 10.0) / 16.0).coerceAtLeast(0.1)
         val face =
             listOf(

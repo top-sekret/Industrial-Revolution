@@ -1,13 +1,13 @@
 package me.steven.indrev.blockentities
 
 import me.steven.indrev.api.sideconfigs.Configurable
-import net.minecraft.block.BlockState
-import net.minecraft.block.InventoryProvider
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.WorldlyContainerHolder
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.core.BlockPos
 
 abstract class BaseMachineBlockEntity(type: BlockEntityType<*>, pos: BlockPos, state: BlockState)
-    : BaseBlockEntity(type, pos, state), InventoryProvider, Configurable, Syncable {
+    : BaseBlockEntity(type, pos, state), WorldlyContainerHolder, Configurable, Syncable {
     /**
      * Whether the machine should call #sync or not
      */

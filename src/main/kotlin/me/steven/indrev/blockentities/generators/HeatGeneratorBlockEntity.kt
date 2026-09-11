@@ -5,10 +5,10 @@ import me.steven.indrev.components.*
 import me.steven.indrev.inventories.inventory
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.bucket
-import net.minecraft.block.BlockState
-import net.minecraft.fluid.Fluids
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.material.Fluids
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.BlockPos
 
 class HeatGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     : GeneratorBlockEntity(tier, MachineRegistry.HEAT_GENERATOR_REGISTRY, pos, state) {
@@ -43,7 +43,7 @@ class HeatGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                 maxBurnTime = burnTime
                 tank.extract(consume, true)
             }
-            markDirty()
+            setChanged()
         }
         return burnTime > 0 && energy < energyCapacity
     }
@@ -56,23 +56,23 @@ class HeatGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         return ((temperature / temperatureComponent!!.optimalRange.first).coerceIn(0.001, 1.0) * 810).toLong()
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         super.fromTag(tag)
         burnTime = tag.getInt("BurnTime")
         maxBurnTime = tag.getInt("MaxBurnTime")
     }
 
-    override fun toTag(tag: NbtCompound) {
+    override fun toTag(tag: CompoundTag) {
         tag.putInt("BurnTime", burnTime)
         tag.putInt("MaxBurnTime", maxBurnTime)
         super.toTag(tag)
     }
 
-    override fun toClientTag(tag: NbtCompound) {
+    override fun toClientTag(tag: CompoundTag) {
         fluidComponent!!.toTag(tag)
     }
 
-    override fun fromClientTag(tag: NbtCompound) {
+    override fun fromClientTag(tag: CompoundTag) {
         fluidComponent!!.fromTag(tag)
     }
 

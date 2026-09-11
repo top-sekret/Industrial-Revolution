@@ -2,16 +2,16 @@ package me.steven.indrev.blockentities.storage
 
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.utils.identifier
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
-import net.minecraft.client.texture.Sprite
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.screen.PlayerScreenHandler
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.RotationAxis
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.core.Direction
+import com.mojang.math.Axis
 import kotlin.math.absoluteValue
 import kotlin.math.floor
 import kotlin.math.sin
@@ -20,14 +20,14 @@ class LazuliFluxContainerBlockEntityRenderer : BlockEntityRenderer<LazuliFluxCon
     override fun render(
         entity: LazuliFluxContainerBlockEntity?,
         tickDelta: Float,
-        matrices: MatrixStack?,
-        vertexConsumers: VertexConsumerProvider?,
+        matrices: PoseStack?,
+        vertexConsumers: MultiBufferSource?,
         light: Int,
         overlay: Int
     ) {
         entity ?: return
         val width = ((entity.energy.toFloat() / entity.energyCapacity.toFloat()) * 0.5f) + 0.25f
-        val sprite = MinecraftClient.getInstance().getSpriteAtlas(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE).apply(identifier("block/lazuli_flux_container_lf_level"))
+        val sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(identifier("block/lazuli_flux_container_lf_level"))
         val color: Long = (255 shl 24 or when (entity.tier) {
             Tier.MK1 -> 0xffbb19
             Tier.MK2 -> 0x5d3dff
@@ -35,40 +35,40 @@ class LazuliFluxContainerBlockEntityRenderer : BlockEntityRenderer<LazuliFluxCon
             else -> 0xff4070
         }).toLong()
         val maxX = floor((width * 16)) / 16f
-        val time = entity.world!!.time
+        val time = entity.level!!.gameTime
         matrices?.run {
             val offset = 0.001
-            push()
+            pushPose()
             translate(-0.0, 0.0, -offset)
             drawOverlay(this, 0.25f, 0f, maxX, 1f, color, sprite, vertexConsumers, Direction.NORTH, width, tickDelta, time)
             translate(0.0, 0.0, offset)
 
             translate(0.5, 0.5, 0.5)
-            multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90f))
+            mulPose(Axis.YP.rotationDegrees(90f))
             translate(-0.5, -0.5, -0.5)
             translate(0.0, 0.0, -offset)
             drawOverlay(this, 0.25f, 0f, maxX, 1f, color, sprite, vertexConsumers, Direction.EAST, width, tickDelta, time)
             translate(0.0, 0.0, offset)
 
             translate(0.5, 0.5, 0.5)
-            multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90f))
+            mulPose(Axis.YP.rotationDegrees(90f))
             translate(-0.5, -0.5, -0.5)
             translate(-0.0, 0.0, -offset)
             drawOverlay(this, 0.25f, 0f, maxX, 1f, color, sprite, vertexConsumers, Direction.SOUTH, width, tickDelta, time)
             translate(0.0, 0.0, offset)
 
             translate(0.5, 0.5, 0.5)
-            multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90f))
+            mulPose(Axis.YP.rotationDegrees(90f))
             translate(-0.5, -0.5, -0.5)
             translate(0.0, 0.0, -offset)
             drawOverlay(this, 0.25f, 0f, maxX, 1f, color, sprite, vertexConsumers, Direction.WEST, width, tickDelta, time)
             translate(0.0, 0.0, offset)
-            pop()
+            popPose()
         }
     }
 
-    private fun drawOverlay(matrices: MatrixStack, x1: Float, y1: Float, x2: Float, y2: Float, color: Long, sprite: Sprite, vertexConsumers: VertexConsumerProvider?, direction: Direction, width: Float, tickDelta: Float, time: Long) {
-        val matrix = matrices.peek().positionMatrix
+    private fun drawOverlay(matrices: PoseStack, x1: Float, y1: Float, x2: Float, y2: Float, color: Long, sprite: TextureAtlasSprite, vertexConsumers: MultiBufferSource?, direction: Direction, width: Float, tickDelta: Float, time: Long) {
+        val matrix = matrices.last().pose()
         
         var xx1 = x1
         var xx2 = x2
@@ -90,40 +90,40 @@ class LazuliFluxContainerBlockEntityRenderer : BlockEntityRenderer<LazuliFluxCon
         val g = (color shr 8 and 255) / 255.0f
         val b = (color and 255) / 255.0f
 
-        val vec = direction.unitVector
-        var maxU = sprite.getFrameU(4.0)
-        var minU = sprite.getFrameU(floor(width.toDouble() * 16))
+        val vec = direction.step()
+        var maxU = sprite.getU(4.0)
+        var minU = sprite.getU(floor(width.toDouble() * 16))
 
-        val normal = matrices.peek().normalMatrix
-        vertexConsumers?.getBuffer(RenderLayer.getEntityTranslucent(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE))?.run {
+        val normal = matrices.last().normal()
+        vertexConsumers?.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS))?.run {
 
             fun vertex(x: Float, y: Float, u: Float, v: Float, alpha: Float = a) {
-                this@run.vertex(matrix, x, y, 0.0f).color(r, g, b, alpha).texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(EMISSIVE_LIGHT).normal(normal, vec.x, vec.y, vec.z).next()
+                this@run.vertex(matrix, x, y, 0.0f).color(r, g, b, alpha).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(EMISSIVE_LIGHT).normal(normal, vec.x, vec.y, vec.z).endVertex()
             }
 
-            vertex(xx1, yy1, minU, sprite.minV)
-            vertex(xx1, yy2, minU, sprite.maxV)
-            vertex(xx2, yy2, maxU, sprite.maxV)
-            vertex(xx1, yy1, minU, sprite.minV)
-            vertex(xx1, yy1, minU, sprite.minV)
-            vertex(xx2, yy2, maxU, sprite.maxV)
-            vertex(xx2, yy1, maxU, sprite.minV)
-            vertex(xx1, yy1, minU, sprite.minV)
+            vertex(xx1, yy1, minU, sprite.v0)
+            vertex(xx1, yy2, minU, sprite.v1)
+            vertex(xx2, yy2, maxU, sprite.v1)
+            vertex(xx1, yy1, minU, sprite.v0)
+            vertex(xx1, yy1, minU, sprite.v0)
+            vertex(xx2, yy2, maxU, sprite.v1)
+            vertex(xx2, yy1, maxU, sprite.v0)
+            vertex(xx1, yy1, minU, sprite.v0)
 
             if (width < 0.75 && width > 0.25) {
                 xx2 = xx1
                 xx1 = (floor(width * 16) + 1) / 16f
                 val opacity = sin((time + tickDelta) / 8).absoluteValue
                 maxU = minU
-                minU = sprite.getFrameU(floor(width.toDouble() * 16) + 1)
-                vertex(xx1, yy1, minU, sprite.minV, opacity)
-                vertex(xx1, yy2, minU, sprite.maxV, opacity)
-                vertex(xx2, yy2, maxU, sprite.maxV, opacity)
-                vertex(xx1, yy1, minU, sprite.minV, opacity)
-                vertex(xx1, yy1, minU, sprite.minV, opacity)
-                vertex(xx2, yy2, maxU, sprite.maxV, opacity)
-                vertex(xx2, yy1, maxU, sprite.minV, opacity)
-                vertex(xx1, yy1, minU, sprite.minV, opacity)
+                minU = sprite.getU(floor(width.toDouble() * 16) + 1)
+                vertex(xx1, yy1, minU, sprite.v0, opacity)
+                vertex(xx1, yy2, minU, sprite.v1, opacity)
+                vertex(xx2, yy2, maxU, sprite.v1, opacity)
+                vertex(xx1, yy1, minU, sprite.v0, opacity)
+                vertex(xx1, yy1, minU, sprite.v0, opacity)
+                vertex(xx2, yy2, maxU, sprite.v1, opacity)
+                vertex(xx2, yy1, maxU, sprite.v0, opacity)
+                vertex(xx1, yy1, minU, sprite.v0, opacity)
             }
         }
     }

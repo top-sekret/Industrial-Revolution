@@ -14,20 +14,20 @@ import me.steven.indrev.utils.getEnergyString
 import me.steven.indrev.utils.getTooltip
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.network.PacketByteBuf
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.network.FriendlyByteBuf
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.util.Formatting
-import net.minecraft.util.math.MathHelper
+import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.ChatFormatting
+import net.minecraft.util.Mth
 
 open class WCustomBar(val bg: Texture, val bar: Texture, val value: () -> Int, val max: () -> Int, val direction: Direction) : WWidget() {
 
     override fun canResize(): Boolean = false
 
-    override fun paint(ctx: DrawContext, x: Int, y: Int, mouseX: Int, mouseY: Int) {
-        val matrices = ctx.matrices
+    override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        val matrices = ctx.pose()
         ScreenDrawing.texturedRect(ctx, x, y, getWidth(), getHeight(), bg, -0x1)
 
         val maxVal: Int = max()
@@ -46,23 +46,23 @@ open class WCustomBar(val bg: Texture, val bar: Texture, val value: () -> Int, v
                 val left = x;
                 var top = y + getHeight();
                 top -= barSize;
-                drawBar(ctx, left, top, getWidth(), barSize, bar.u1(), MathHelper.lerp(percent, bar.v2(), bar.v1()), bar.u2(), bar.v2());
+                drawBar(ctx, left, top, getWidth(), barSize, bar.u1(), Mth.lerp(percent, bar.v2(), bar.v1()), bar.u2(), bar.v2());
             }
             Direction.RIGHT -> {
-                drawBar(ctx, x, y, barSize, getHeight(),  bar.u1(), bar.v1(), MathHelper.lerp(percent, bar.u1(), bar.u2()), bar.v2())
+                drawBar(ctx, x, y, barSize, getHeight(),  bar.u1(), bar.v1(), Mth.lerp(percent, bar.u1(), bar.u2()), bar.v2())
             }
             Direction.DOWN -> {
-                drawBar(ctx, x, y, getWidth(), barSize,bar.u1(), bar.v1(), bar.u2(), MathHelper.lerp(percent, bar.v1(), bar.v2()))
+                drawBar(ctx, x, y, getWidth(), barSize,bar.u1(), bar.v1(), bar.u2(), Mth.lerp(percent, bar.v1(), bar.v2()))
             }
             Direction.LEFT -> {
                 var left = x + getWidth()
                 left -= barSize
-                drawBar(ctx, left, y, barSize, getHeight(), MathHelper.lerp(percent, bar.u2(), bar.u1()), bar.v1(), bar.u2(), bar.v2())
+                drawBar(ctx, left, y, barSize, getHeight(), Mth.lerp(percent, bar.u2(), bar.u1()), bar.v1(), bar.u2(), bar.v2())
             }
         }
     }
 
-    open fun drawBar(ctx: DrawContext, left: Int, top: Int, width: Int, height: Int,  u1: Float, v1: Float, u2: Float, v2: Float) {
+    open fun drawBar(ctx: GuiGraphics, left: Int, top: Int, width: Int, height: Int,  u1: Float, v1: Float, u2: Float, v2: Float) {
         ScreenDrawing.texturedRect(ctx, left, top, width, height, bar.image(), u1, v1, u2, v2, -1);
     }
 
@@ -86,7 +86,7 @@ val TANK_TOP = Texture(identifier("textures/gui/tank_top.png"))
 fun fluidTank(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val tank = object : WCustomBar(TANK_BOTTOM, TANK_TOP, { 1 }, { 1 }, Direction.UP) {
-        override fun drawBar(ctx: DrawContext, left: Int, top: Int, width: Int, height: Int, u1: Float, v1: Float, u2: Float, v2: Float) {
+        override fun drawBar(ctx: GuiGraphics, left: Int, top: Int, width: Int, height: Int, u1: Float, v1: Float, u2: Float, v2: Float) {
 
             val maxVal: Long = properties.get<IRFluidTank>(index).capacity
             var percent: Float = (properties.get<IRFluidTank>(index).amount / maxVal.toFloat()).coerceIn(0f, 1f)
@@ -100,7 +100,7 @@ fun fluidTank(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
                 val tank = properties.get<IRFluidTank>(index)
                 tank
                     .renderGuiRect(
-                        ctx.matrices,
+                        ctx.pose(),
                         left + 1,
                         top + height - 1,
                         width - 2,
@@ -117,7 +117,7 @@ fun fluidTank(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
         }
 
         override fun onClick(x: Int, y: Int, button: Int): InputResult {
-            val packet = PacketByteBuf(Unpooled.buffer())
+            val packet = FriendlyByteBuf(Unpooled.buffer())
             packet.writeInt(properties.get<IRFluidTank>(index).index)
             ClientPlayNetworking.send(FluidGuiHandInteractionPacket.FLUID_CLICK_PACKET, packet)
             return InputResult.PROCESSED
@@ -136,7 +136,7 @@ fun energyBar(blockEntity: BaseBlockEntity): WCustomBar {
         override fun addTooltip(tooltip: TooltipBuilder?) {
             val energy = getEnergyString(properties[0])
             val maxEnergy = getEnergyString(properties[1])
-            tooltip?.add(translatable("gui.widget.energy").formatted(Formatting.BLUE))
+            tooltip?.add(translatable("gui.widget.energy").withStyle(ChatFormatting.BLUE))
             tooltip?.add(literal("$energy / $maxEnergy LF"))
         }
     }

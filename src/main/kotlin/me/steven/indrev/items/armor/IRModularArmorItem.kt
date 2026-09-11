@@ -16,26 +16,26 @@ import me.steven.indrev.utils.*
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 import net.fabricmc.fabric.api.entity.event.v1.FabricElytraItem
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.client.gui.screen.Screen
-import net.minecraft.client.item.TooltipContext
-import net.minecraft.client.item.TooltipData
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttribute
-import net.minecraft.entity.attribute.EntityAttributeModifier
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.item.ArmorItem
-import net.minecraft.item.DyeableArmorItem
-import net.minecraft.item.ItemStack
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
-import net.minecraft.world.World
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.inventory.tooltip.TooltipComponent
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attribute
+import net.minecraft.world.entity.ai.attributes.AttributeModifier
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.DyeableArmorItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.world.level.Level
 import team.reborn.energy.api.EnergyStorage
 import team.reborn.energy.impl.SimpleItemEnergyStorageImpl
 import java.util.*
 import kotlin.math.roundToInt
 
-class IRModularArmorItem(type: ArmorItem.Type, maxStored: Long, settings: Settings) :
+class IRModularArmorItem(type: ArmorItem.Type, maxStored: Long, settings: Properties) :
     DyeableArmorItem(IRArmorMaterial.MODULAR, type, settings), IRModularItem<ArmorModule>, AttributeModifierProvider, IREnergyItem, JetpackHandler, FabricElytraItem {
 
     init {
@@ -57,15 +57,15 @@ class IRModularArmorItem(type: ArmorItem.Type, maxStored: Long, settings: Settin
 
     fun isFluidItemBarVisible(stack: ItemStack): Boolean = getFuelStored(stack).amount > 0
 
-    override fun getItemBarColor(stack: ItemStack?): Int = getDurabilityBarColor(stack)
+    override fun getBarColor(stack: ItemStack?): Int = getDurabilityBarColor(stack)
 
-    override fun isItemBarVisible(stack: ItemStack?): Boolean = hasDurabilityBar(stack)
+    override fun isBarVisible(stack: ItemStack?): Boolean = hasDurabilityBar(stack)
 
-    override fun getItemBarStep(stack: ItemStack?): Int = getDurabilityBarProgress(stack)
+    override fun getBarWidth(stack: ItemStack?): Int = getDurabilityBarProgress(stack)
 
     override fun isEnchantable(stack: ItemStack?): Boolean = false
 
-    override fun appendTooltip(stack: ItemStack, world: World?, tooltip: MutableList<Text>?, context: TooltipContext?) {
+    override fun appendHoverText(stack: ItemStack, world: Level?, tooltip: MutableList<Component>?, context: TooltipFlag?) {
         if (Screen.hasShiftDown()) {
             getInstalledTooltip(getInstalled(stack), stack, tooltip)
         }
@@ -77,19 +77,19 @@ class IRModularArmorItem(type: ArmorItem.Type, maxStored: Long, settings: Settin
         }
         tooltip?.add(
             translatable("item.indrev.modular_item.tooltip", literal("").append(
-                IndustrialRevolutionClient.MODULAR_CONTROLLER_KEYBINDING.boundKeyLocalizedText).formatted(Formatting.AQUA)).formatted(
-                Formatting.GRAY))
+                IndustrialRevolutionClient.MODULAR_CONTROLLER_KEYBINDING.translatedKeyMessage).withStyle(ChatFormatting.AQUA)).withStyle(
+                ChatFormatting.GRAY))
         if (ArmorModule.JETPACK.isInstalled(stack))
             tooltip?.add(
                 translatable("item.indrev.jetpack.tooltip", literal("").append(
-                    IndustrialRevolutionClient.JETPACK_TOGGLE_KEYBINDING.boundKeyLocalizedText).formatted(Formatting.AQUA)).formatted(
-                    Formatting.GRAY))
+                    IndustrialRevolutionClient.JETPACK_TOGGLE_KEYBINDING.translatedKeyMessage).withStyle(ChatFormatting.AQUA)).withStyle(
+                    ChatFormatting.GRAY))
     }
 
-    override fun canRepair(stack: ItemStack?, ingredient: ItemStack?): Boolean = false
+    override fun isValidRepairItem(stack: ItemStack?, ingredient: ItemStack?): Boolean = false
 
     override fun getColor(stack: ItemStack?): Int {
-        val nbt = stack!!.getSubNbt("display")
+        val nbt = stack!!.getTagElement("display")
         return if (nbt != null && nbt.contains("color", 99)) nbt.getInt("color") else -1
     }
 
@@ -97,7 +97,7 @@ class IRModularArmorItem(type: ArmorItem.Type, maxStored: Long, settings: Settin
 
     override fun getCompatibleModules(itemStack: ItemStack): Array<ArmorModule> {
         val armor = itemStack.item as? ArmorItem ?: return emptyArray()
-        return when (armor.slotType) {
+        return when (armor.equipmentSlot) {
             EquipmentSlot.HEAD -> ArmorModule.COMPATIBLE_HELMET
             EquipmentSlot.CHEST -> ArmorModule.COMPATIBLE_CHEST
             EquipmentSlot.LEGS -> ArmorModule.COMPATIBLE_LEGS
@@ -107,7 +107,7 @@ class IRModularArmorItem(type: ArmorItem.Type, maxStored: Long, settings: Settin
     }
 
     override fun getInstalled(stack: ItemStack): List<ArmorModule> {
-        val tag = stack.nbt ?: return emptyList()
+        val tag = stack.tag ?: return emptyList()
         return getCompatibleModules(stack).filter { module -> module != ArmorModule.COLOR }.mapNotNull { module ->
             if (tag.contains(module.key)) module
             else null
@@ -128,45 +128,45 @@ class IRModularArmorItem(type: ArmorItem.Type, maxStored: Long, settings: Settin
     override fun getAttributeModifiers(
         itemStack: ItemStack,
         equipmentSlot: EquipmentSlot
-    ): Multimap<EntityAttribute, EntityAttributeModifier> {
+    ): Multimap<Attribute, AttributeModifier> {
         val item = itemStack.item as IRModularArmorItem
         val itemIo = energyOf(itemStack)
         if (itemIo == null || itemIo.amount <= 0) {
             return ImmutableMultimap.of()
-        } else if (equipmentSlot == item.slotType) {
+        } else if (equipmentSlot == item.equipmentSlot) {
             val level = ArmorModule.PROTECTION.getLevel(itemStack).toDouble()
-            val uUID = MODIFIERS[equipmentSlot.entitySlotId]
-            val attr = ImmutableMultimap.builder<EntityAttribute, EntityAttributeModifier>()
+            val uUID = MODIFIERS[equipmentSlot.index]
+            val attr = ImmutableMultimap.builder<Attribute, AttributeModifier>()
             if (level > 0) {
-                val toughnessModifier = EntityAttributeModifier(uUID, "Armor toughness", item.toughness * level, EntityAttributeModifier.Operation.ADDITION)
+                val toughnessModifier = AttributeModifier(uUID, "Armor toughness", item.toughness * level, AttributeModifier.Operation.ADDITION)
                 attr.put(
-                    EntityAttributes.GENERIC_ARMOR_TOUGHNESS,
+                    Attributes.ARMOR_TOUGHNESS,
                     toughnessModifier
                 )
-                val armorModifier = EntityAttributeModifier(uUID, "Armor modifier", item.protection * level, EntityAttributeModifier.Operation.ADDITION)
+                val armorModifier = AttributeModifier(uUID, "Armor modifier", item.defense * level, AttributeModifier.Operation.ADDITION)
                 attr.put(
-                    EntityAttributes.GENERIC_ARMOR,
+                    Attributes.ARMOR,
                     armorModifier
                 )
             }
             val speedLevel = ArmorModule.SPEED.getLevel(itemStack) * 0.9
             if (speedLevel > 0) {
                 attr.put(
-                    EntityAttributes.GENERIC_MOVEMENT_SPEED,
-                    EntityAttributeModifier(SPEED_MODIFIER, "Speed", speedLevel, EntityAttributeModifier.Operation.MULTIPLY_TOTAL)
+                    Attributes.MOVEMENT_SPEED,
+                    AttributeModifier(SPEED_MODIFIER, "Speed", speedLevel, AttributeModifier.Operation.MULTIPLY_TOTAL)
                 )
 
                 attr.put(
                     StepHeightEntityAttributeMain.STEP_HEIGHT,
-                    EntityAttributeModifier(STEP_HEIGHT_MODIFIER, "Step-Height", 1.0, EntityAttributeModifier.Operation.ADDITION)
+                    AttributeModifier(STEP_HEIGHT_MODIFIER, "Step-Height", 1.0, AttributeModifier.Operation.ADDITION)
                 )
             }
             return attr.build()
         }
-        return getAttributeModifiers(equipmentSlot)
+        return getDefaultAttributeModifiers(equipmentSlot)
     }
 
-    override fun getTooltipData(stack: ItemStack): Optional<TooltipData> {
+    override fun getTooltipImage(stack: ItemStack): Optional<TooltipComponent> {
         val handler = energyOf(stack) ?: return Optional.empty()
         val modules = getInstalled(stack)
         return Optional.of(ModularTooltipData(handler.amount, handler.capacity, modules) { it.getLevel(stack) })

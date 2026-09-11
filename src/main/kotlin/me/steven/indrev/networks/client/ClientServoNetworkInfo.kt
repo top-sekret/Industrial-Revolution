@@ -7,26 +7,26 @@ import me.steven.indrev.networks.EndpointData
 import me.steven.indrev.networks.client.node.ClientServoNodeInfo
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.network.PacketByteBuf
-import net.minecraft.util.math.Direction
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.core.Direction
 
 class ClientServoNetworkInfo : ClientNetworkInfo<ClientServoNodeInfo> {
 
     val pipes = Long2ObjectOpenHashMap<ClientServoNodeInfo>()
-    override fun write(buf: PacketByteBuf) {
+    override fun write(buf: FriendlyByteBuf) {
         buf.writeInt(pipes.size)
         pipes.forEach { (pos, info) ->
             buf.writeLong(pos)
             buf.writeByte(info.size)
             info.forEach { dir, data ->
-                buf.writeByte(dir.id)
+                buf.writeByte(dir.get3DDataValue())
                 buf.writeByte(data.ordinal)
             }
         }
     }
 
     @Environment(EnvType.CLIENT)
-    override fun read(buf: PacketByteBuf) {
+    override fun read(buf: FriendlyByteBuf) {
         pipes.clear()
         val size = buf.readInt()
         repeat(size) {
@@ -34,7 +34,7 @@ class ClientServoNetworkInfo : ClientNetworkInfo<ClientServoNodeInfo> {
             val info = ClientServoNodeInfo(pos, Object2ObjectOpenHashMap())
             val infoSize = buf.readByte()
             repeat(infoSize.toInt()) {
-                val dir = Direction.byId(buf.readByte().toInt())
+                val dir = Direction.from3DDataValue(buf.readByte().toInt())
                 val type = EndpointData.Type.VALUES[buf.readByte().toInt()]
                 info.servos[dir] = type
             }

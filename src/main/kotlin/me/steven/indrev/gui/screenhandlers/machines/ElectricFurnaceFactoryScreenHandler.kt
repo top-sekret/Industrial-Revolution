@@ -6,17 +6,17 @@ import me.steven.indrev.blockentities.crafters.ElectricFurnaceFactoryBlockEntity
 import me.steven.indrev.gui.screenhandlers.ELECTRIC_FURNACE_FACTORY_HANDLER
 import me.steven.indrev.gui.screenhandlers.IRGuiScreenHandler
 import me.steven.indrev.gui.widgets.machines.upProcessBar
-import me.steven.indrev.utils.add
-import me.steven.indrev.utils.configure
+import me.steven.indrev.gui.add
+import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.entity.player.PlayerInventory
-import net.minecraft.screen.ScreenHandlerContext
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.inventory.ContainerLevelAccess
 
 class ElectricFurnaceFactoryScreenHandler(
     syncId: Int,
-    playerInventory: PlayerInventory,
-    ctx: ScreenHandlerContext
+    playerInventory: Inventory,
+    ctx: ContainerLevelAccess
 ) :
     IRGuiScreenHandler(
         ELECTRIC_FURNACE_FACTORY_HANDLER,
@@ -47,7 +47,7 @@ class ElectricFurnaceFactoryScreenHandler(
                 root.add(outputSlot, offset + (index * 1.4), 2.9)
                 outputSlot.addChangeListener { _, _, _, _ ->
                     val player = playerInventory.player
-                    if (!player.world.isClient) {
+                    if (!player.level().isClientSide) {
                         blockEntity.dropExperience(player)
                     }
                 }
@@ -57,7 +57,7 @@ class ElectricFurnaceFactoryScreenHandler(
         root.validate(this)
     }
 
-    override fun canUse(player: PlayerEntity?): Boolean = true
+    override fun stillValid(player: Player?): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("electric_furnace_factory_screen")

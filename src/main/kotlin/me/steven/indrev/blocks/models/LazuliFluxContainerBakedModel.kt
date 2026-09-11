@@ -6,13 +6,13 @@ import net.fabricmc.fabric.api.renderer.v1.Renderer
 import net.fabricmc.fabric.api.renderer.v1.RendererAccess
 import net.fabricmc.fabric.api.renderer.v1.mesh.MeshBuilder
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext
-import net.minecraft.block.BlockState
-import net.minecraft.client.texture.Sprite
-import net.minecraft.item.ItemStack
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.BlockRenderView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.BlockAndTintGetter
 import java.util.function.Supplier
 
 class LazuliFluxContainerBakedModel(id: String) : MachineBakedModel("lazuli_flux_container") {
@@ -49,10 +49,10 @@ class LazuliFluxContainerBakedModel(id: String) : MachineBakedModel("lazuli_flux
     }
 
     override fun emitBlockQuads(
-        blockView: BlockRenderView,
+        blockView: BlockAndTintGetter,
         state: BlockState,
         pos: BlockPos,
-        randomSupplier: Supplier<Random>,
+        randomSupplier: Supplier<RandomSource>,
         ctx: RenderContext
     ) {
         super.emitBlockQuads(blockView, state, pos, randomSupplier, ctx)
@@ -68,7 +68,7 @@ class LazuliFluxContainerBakedModel(id: String) : MachineBakedModel("lazuli_flux
         }
     }
 
-    private fun emitHorizontalQuads(sprite: Sprite, ctx: RenderContext) {
+    private fun emitHorizontalQuads(sprite: TextureAtlasSprite, ctx: RenderContext) {
         ctx.emitter.run {
             draw(Direction.NORTH, sprite, 255 shl 24 or color)
             draw(Direction.SOUTH, sprite, 255 shl 24 or color)
@@ -77,7 +77,7 @@ class LazuliFluxContainerBakedModel(id: String) : MachineBakedModel("lazuli_flux
         }
     }
 
-    override fun emitItemQuads(stack: ItemStack?, randomSupplier: Supplier<Random>?, ctx: RenderContext) {
+    override fun emitItemQuads(stack: ItemStack?, randomSupplier: Supplier<RandomSource>?, ctx: RenderContext) {
         super.emitItemQuads(stack, randomSupplier, ctx)
         emitHorizontalQuads(overlays[3]!!, ctx)
     }

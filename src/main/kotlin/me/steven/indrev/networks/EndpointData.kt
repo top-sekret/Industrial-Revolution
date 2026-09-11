@@ -6,21 +6,21 @@ import me.steven.indrev.utils.itemStorageOf
 import me.steven.indrev.utils.sumOf
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.server.world.ServerWorld
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerLevel
 import java.util.*
 import kotlin.random.Random
 
 data class EndpointData(var type: Type, var mode: Mode?) {
 
-    fun writeNbt(tag: NbtCompound): NbtCompound {
+    fun writeNbt(tag: CompoundTag): CompoundTag {
         tag.putInt("t", type.ordinal)
         if (mode != null)
             tag.putInt("m", mode!!.ordinal)
         return tag
     }
 
-    fun readNbt(tag: NbtCompound): EndpointData {
+    fun readNbt(tag: CompoundTag): EndpointData {
         val type = Type.VALUES[tag.getInt("t")]
         val mode = if (tag.contains("m")) Mode.VALUES[tag.getInt("m")] else null
         return EndpointData(type, mode)
@@ -38,7 +38,7 @@ data class EndpointData(var type: Type, var mode: Mode?) {
 
     enum class Mode {
         ROUND_ROBIN {
-            override fun getFluidSorter(world: ServerWorld, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
+            override fun getFluidSorter(world: ServerLevel, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
                 return { array ->
                     Transaction.openOuter().use { tx ->
                         Arrays.sort(array,
@@ -57,7 +57,7 @@ data class EndpointData(var type: Type, var mode: Mode?) {
                 }
             }
 
-            override fun getItemSorter(world: ServerWorld, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
+            override fun getItemSorter(world: ServerLevel, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
                 return { array ->
                     Transaction.openOuter().use { tx ->
                         Arrays.sort(array,
@@ -78,7 +78,7 @@ data class EndpointData(var type: Type, var mode: Mode?) {
             }
         },
         FURTHEST_FIRST {
-            override fun getFluidSorter(world: ServerWorld, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
+            override fun getFluidSorter(world: ServerLevel, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
                 return { array ->
                     Arrays.sort(array) { first, second ->
                         first as Node
@@ -92,7 +92,7 @@ data class EndpointData(var type: Type, var mode: Mode?) {
                 }
             }
 
-            override fun getItemSorter(world: ServerWorld, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
+            override fun getItemSorter(world: ServerLevel, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
                 return { array ->
                     Arrays.sort(array) { first, second ->
                         first as Node
@@ -107,27 +107,27 @@ data class EndpointData(var type: Type, var mode: Mode?) {
             }
         },
         NEAREST_FIRST {
-            override fun getFluidSorter(world: ServerWorld, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
+            override fun getFluidSorter(world: ServerLevel, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
                 return { array -> Arrays.sort(array) }
             }
 
-            override fun getItemSorter(world: ServerWorld, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
+            override fun getItemSorter(world: ServerLevel, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
                 return { array -> Arrays.sort(array) }
             }
         },
         RANDOM {
-            override fun getFluidSorter(world: ServerWorld, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
+            override fun getFluidSorter(world: ServerLevel, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit {
                 return { array -> array.shuffle() }
             }
 
-            override fun getItemSorter(world: ServerWorld, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
+            override fun getItemSorter(world: ServerLevel, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit {
                 return { array -> array.shuffle() }
             }
         };
 
-        abstract fun getFluidSorter(world: ServerWorld, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit
+        abstract fun getFluidSorter(world: ServerLevel, type: Type, filter: (FluidVariant) -> Boolean): (Array<Any?>) -> Unit
 
-        abstract fun getItemSorter(world: ServerWorld, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit
+        abstract fun getItemSorter(world: ServerLevel, type: Type, filter: ItemFilter): (Array<Any?>) -> Unit
 
         fun next(): Mode {
             return when (this) {

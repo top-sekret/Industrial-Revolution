@@ -4,7 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import me.steven.indrev.datagen.DataGenerator
 import me.steven.indrev.datagen.JsonFactory
-import net.minecraft.util.Identifier
+import net.minecraft.resources.ResourceLocation
 import java.io.File
 
 class MaterialTagGenerator(val root: File, namespace: String, fallback: (String) -> JsonFactory<String>)
@@ -13,7 +13,7 @@ class MaterialTagGenerator(val root: File, namespace: String, fallback: (String)
     override fun generate(): Int {
         var count = 0
         generators.forEach { (id, _) ->
-            if (generate(Identifier(id), id))
+            if (generate(ResourceLocation(id), id))
                 count++
         }
         return count
@@ -31,7 +31,7 @@ class MaterialTagGenerator(val root: File, namespace: String, fallback: (String)
                     return obj
                 }
 
-                override fun getFileName(t: String, id: Identifier): String = "${super.getFileName(t, id)}s"
+                override fun getFileName(t: String, id: ResourceLocation): String = "${super.getFileName(t, id)}s"
             }
         }
     }

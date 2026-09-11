@@ -1,27 +1,27 @@
 package me.steven.indrev.blocks.misc
 
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.EnumProperty
-import net.minecraft.util.math.Direction
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.EnumProperty
+import net.minecraft.core.Direction
 
-open class VerticalFacingBlock(settings: Settings) : Block(settings) {
+open class VerticalFacingBlock(settings: Properties) : Block(settings) {
 
     init {
-        this.defaultState = stateManager.defaultState.with(FACING, Direction.UP)
+        this.registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP))
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block, BlockState>?) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
         builder?.add(FACING)
     }
 
-    override fun getPlacementState(ctx: ItemPlacementContext?): BlockState? {
-        return defaultState.with(FACING, Direction.getEntityFacingOrder(ctx?.player).firstOrNull { it.axis.isVertical }?.opposite ?: Direction.UP)
+    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
+        return defaultBlockState().setValue(FACING, Direction.orderedByNearest(ctx?.player).firstOrNull { it.axis.isVertical }?.opposite ?: Direction.UP)
     }
 
     companion object {
-        val FACING = EnumProperty.of("facing", Direction::class.java, Direction.UP, Direction.DOWN)
+        val FACING = EnumProperty.create("facing", Direction::class.java, Direction.UP, Direction.DOWN)
     }
 }

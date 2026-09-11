@@ -1,19 +1,19 @@
 package me.steven.indrev.items.misc
 
 import me.steven.indrev.FabricRecipeRemainder
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.inventory.CraftingInventory
-import net.minecraft.inventory.RecipeInputInventory
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.util.math.random.Random
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.inventory.TransientCraftingContainer
+import net.minecraft.world.inventory.CraftingContainer
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.util.RandomSource
 
-class IRCraftingToolItem(settings: Settings) : Item(settings), FabricRecipeRemainder {
-    override fun getRemainder(stack: ItemStack?, craftingInventory: RecipeInputInventory?, playerEntity: PlayerEntity?): ItemStack? {
-        return if (stack != null && stack.isDamageable) {
-            val stackCopy = stack.copy().also { it.damage(1, Random.create(), playerEntity as? ServerPlayerEntity) }
-            if (stackCopy.damage >= stackCopy.maxDamage) ItemStack.EMPTY
+class IRCraftingToolItem(settings: Properties) : Item(settings), FabricRecipeRemainder {
+    override fun getRemainder(stack: ItemStack?, craftingInventory: CraftingContainer?, playerEntity: Player?): ItemStack? {
+        return if (stack != null && stack.isDamageableItem) {
+            val stackCopy = stack.copy().also { it.hurt(1, RandomSource.create(), playerEntity as? ServerPlayer) }
+            if (stackCopy.damageValue >= stackCopy.maxDamage) ItemStack.EMPTY
             else stackCopy
         } else stack
     }

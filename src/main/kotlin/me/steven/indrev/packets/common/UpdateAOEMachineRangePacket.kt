@@ -13,12 +13,12 @@ object UpdateAOEMachineRangePacket  {
         ServerPlayNetworking.registerGlobalReceiver(UPDATE_VALUE_PACKET_ID) { server, player, _, buf, _ ->
             val value = buf.readInt()
             val pos = buf.readBlockPos()
-            val world = player.world
+            val world = player.level()
             server.execute {
                 if (world.isLoaded(pos)) {
                     val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@execute
                     blockEntity.range = value
-                    blockEntity.markDirty()
+                    blockEntity.setChanged()
                     blockEntity.sync()
                 }
             }

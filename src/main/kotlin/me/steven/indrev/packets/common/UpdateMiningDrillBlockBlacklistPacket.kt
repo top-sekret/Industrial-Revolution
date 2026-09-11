@@ -5,13 +5,13 @@ import me.steven.indrev.items.energy.IRMiningDrillItem
 import me.steven.indrev.tools.modular.DrillModule
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtHelper
-import net.minecraft.nbt.NbtList
-import net.minecraft.network.PacketByteBuf
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.NbtUtils
+import net.minecraft.nbt.ListTag
+import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.server.MinecraftServer
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.util.math.BlockPos
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.core.BlockPos
 
 object UpdateMiningDrillBlockBlacklistPacket {
 
@@ -24,52 +24,52 @@ object UpdateMiningDrillBlockBlacklistPacket {
         }
     }
 
-    enum class Mode(val process: (PacketByteBuf, MinecraftServer, ServerPlayerEntity) -> Unit) {
+    enum class Mode(val process: (FriendlyByteBuf, MinecraftServer, ServerPlayer) -> Unit) {
         SINGLE({ buf, server, player ->
             val pos = buf.readBlockPos()
             server.execute {
-                val stack = player.mainHandStack
-                val nbt = stack.orCreateNbt.getList("BlacklistedPositions", 10)
+                val stack = player.mainHandItem
+                val nbt = stack.orCreateTag.getList("BlacklistedPositions", 10)
 
-                val posNbt = NbtHelper.fromBlockPos(pos)
+                val posNbt = NbtUtils.writeBlockPos(pos)
 
                 if (nbt.contains(posNbt)) nbt.remove(posNbt)
                 else nbt.add(posNbt)
 
-                stack.nbt!!.put("BlacklistedPositions", nbt)
+                stack.tag!!.put("BlacklistedPositions", nbt)
             }
         }),
         FLIP_Y({ _, server, player ->
             server.execute {
-                val stack = player.mainHandStack
+                val stack = player.mainHandItem
                 val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(it.x, -it.y, it.z) }
                 update(stack, flipped)
             }
         }),
         FLIP_X({ _, server, player ->
             server.execute {
-                val stack = player.mainHandStack
+                val stack = player.mainHandItem
                 val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(-it.x, it.y, it.z) }
                 update(stack, flipped)
             }
         }),
         ROT_X_90_CLOCKWISE({ _, server, player ->
             server.execute {
-                val stack = player.mainHandStack
+                val stack = player.mainHandItem
                 val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(it.y, -it.x, it.z) }
                 update(stack, flipped)
             }
         }),
         ROT_X_90_COUNTERCLOCKWISE({ _, server, player ->
             server.execute {
-                val stack = player.mainHandStack
+                val stack = player.mainHandItem
                 val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(-it.y, it.x, it.z) }
                 update(stack, flipped)
             }
         }),
         INVERT({ _, server, player ->
             server.execute {
-                val stack = player.mainHandStack
+                val stack = player.mainHandItem
                 val item = stack.item
                 if (item is MagnaTool) {
                     val inverted = mutableListOf<BlockPos>()
@@ -88,7 +88,7 @@ object UpdateMiningDrillBlockBlacklistPacket {
         }),
         CLEAR({ _, server, player ->
             server.execute {
-                val stack = player.mainHandStack
+                val stack = player.mainHandItem
                 update(stack, emptyList())
             }
         });
@@ -96,13 +96,13 @@ object UpdateMiningDrillBlockBlacklistPacket {
 
     private fun update(stack: ItemStack, blacklist: List<BlockPos>) {
         if (blacklist.isEmpty()) {
-            stack.removeSubNbt("BlacklistedPositions")
+            stack.removeTagKey("BlacklistedPositions")
             return
         }
 
-        val tagList = NbtList()
-        blacklist.map { pos -> NbtHelper.fromBlockPos(pos) }.forEach { tagList.add(it) }
+        val tagList = ListTag()
+        blacklist.map { pos -> NbtUtils.writeBlockPos(pos) }.forEach { tagList.add(it) }
 
-        stack.nbt!!.put("BlacklistedPositions", tagList)
+        stack.tag!!.put("BlacklistedPositions", tagList)
     }
 }

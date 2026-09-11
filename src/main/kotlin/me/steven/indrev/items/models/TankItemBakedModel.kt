@@ -9,58 +9,62 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.block.BlockState
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.render.model.*
-import net.minecraft.client.render.model.json.ModelOverrideList
-import net.minecraft.client.render.model.json.ModelTransformation
-import net.minecraft.client.texture.Sprite
-import net.minecraft.client.util.ModelIdentifier
-import net.minecraft.client.util.SpriteIdentifier
-import net.minecraft.fluid.Fluids
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.BlockRenderView
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.block.model.BakedQuad
+import net.minecraft.client.resources.model.BakedModel
+import net.minecraft.client.resources.model.ModelBaker
+import net.minecraft.client.resources.model.ModelState
+import net.minecraft.client.resources.model.UnbakedModel
+import net.minecraft.client.renderer.block.model.ItemOverrides
+import net.minecraft.client.renderer.block.model.ItemTransforms
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.client.resources.model.ModelResourceLocation
+import net.minecraft.client.resources.model.Material
+import net.minecraft.world.level.material.Fluids
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.BlockAndTintGetter
 import java.util.function.Function
 import java.util.function.Supplier
 
 class TankItemBakedModel : UnbakedModel, BakedModel, FabricBakedModel {
 
-    private val modelIdentifier = ModelIdentifier(
+    private val modelIdentifier = ModelResourceLocation(
         identifier("tank"),
         "down=false,up=false"
     )
 
-    private val transform: ModelTransformation by lazy {
-        MinecraftClient.getInstance().bakedModelManager.getModel(
-            ModelIdentifier(Identifier("stone"), "")
-        ).transformation
+    private val transform: ItemTransforms by lazy {
+        Minecraft.getInstance().modelManager.getModel(
+            ModelResourceLocation(ResourceLocation("stone"), "")
+        ).transforms
     }
 
     override fun isVanillaAdapter(): Boolean = false
 
-    override fun emitItemQuads(stack: ItemStack, randSupplier: Supplier<Random>, context: RenderContext) {
-        val tankModel = MinecraftClient.getInstance().bakedModelManager.getModel(
+    override fun emitItemQuads(stack: ItemStack, randSupplier: Supplier<RandomSource>, context: RenderContext) {
+        val tankModel = Minecraft.getInstance().modelManager.getModel(
             modelIdentifier
         )
         context.fallbackConsumer().accept(tankModel)
 
-        val stackTag = stack.orCreateNbt
+        val stackTag = stack.orCreateTag
 
         val volume = readNbt(stackTag) ?: return
 
-        val player = MinecraftClient.getInstance().player
-        val world = player?.world
-        val pos = player?.blockPos
+        val player = Minecraft.getInstance().player
+        val world = player?.level()
+        val pos = player?.blockPosition()
 
         val fluid = volume.resource.fluid ?: Fluids.EMPTY
         val fluidRenderHandler = FluidRenderHandlerRegistry.INSTANCE.get(fluid) ?: return
-        val fluidColor = fluidRenderHandler.getFluidColor(world, pos, fluid.defaultState)
-        val fluidSprite = fluidRenderHandler.getFluidSprites(world, pos, fluid.defaultState)[0]
+        val fluidColor = fluidRenderHandler.getFluidColor(world, pos, fluid.defaultFluidState())
+        val fluidSprite = fluidRenderHandler.getFluidSprites(world, pos, fluid.defaultFluidState())[0]
         val color = 255 shl 24 or fluidColor
         context.pushTransform { quad ->
             quad.spriteColor(0, color, color, color, color)
@@ -81,7 +85,7 @@ class TankItemBakedModel : UnbakedModel, BakedModel, FabricBakedModel {
 
     private fun QuadEmitter.draw(
         side: Direction,
-        sprite: Sprite,
+        sprite: TextureAtlasSprite,
         left: Float,
         bottom: Float,
         right: Float,
@@ -95,34 +99,34 @@ class TankItemBakedModel : UnbakedModel, BakedModel, FabricBakedModel {
     }
 
     override fun emitBlockQuads(
-        p0: BlockRenderView?,
+        p0: BlockAndTintGetter?,
         p1: BlockState?,
         p2: BlockPos?,
-        p3: Supplier<Random>?,
+        p3: Supplier<RandomSource>?,
         p4: RenderContext?
     ) {
     }
 
-    override fun getOverrides(): ModelOverrideList = ModelOverrideList.EMPTY
+    override fun getOverrides(): ItemOverrides = ItemOverrides.EMPTY
 
-    override fun getQuads(state: BlockState?, face: Direction?, random: Random?): MutableList<BakedQuad> = mutableListOf()
+    override fun getQuads(state: BlockState?, face: Direction?, random: RandomSource?): MutableList<BakedQuad> = mutableListOf()
 
-    override fun getParticleSprite() = null
+    override fun getParticleIcon() = null
 
-    override fun hasDepth(): Boolean = false
+    override fun isGui3d(): Boolean = false
 
-    override fun getTransformation(): ModelTransformation = transform
+    override fun getTransforms(): ItemTransforms = transform
 
     override fun useAmbientOcclusion(): Boolean = true
 
-    override fun isSideLit(): Boolean = false
+    override fun usesBlockLight(): Boolean = false
 
-    override fun isBuiltin(): Boolean = false
+    override fun isCustomRenderer(): Boolean = false
 
-    private fun readNbt(tag: NbtCompound?): IRFluidAmount? {
+    private fun readNbt(tag: CompoundTag?): IRFluidAmount? {
         val tanksTag = tag?.getCompound("tanks")
 
-        tanksTag?.keys?.forEach { key ->
+        tanksTag?.allKeys?.forEach { key ->
             val index = key.toInt()
             val tankTag = tanksTag.getCompound(key).getCompound("fluids")
             return IRFluidAmount(FluidVariant.fromNbt(tankTag.getCompound("variant")), tankTag.getLong("amt"))
@@ -130,14 +134,14 @@ class TankItemBakedModel : UnbakedModel, BakedModel, FabricBakedModel {
         return null
     }
 
-    override fun getModelDependencies(): MutableCollection<Identifier> = mutableListOf()
+    override fun getDependencies(): MutableCollection<ResourceLocation> = mutableListOf()
 
-    override fun setParents(modelLoader: Function<Identifier, UnbakedModel>?) {
+    override fun resolveParents(modelLoader: Function<ResourceLocation, UnbakedModel>?) {
     }
     override fun bake(
-        loader: Baker?,
-        textureGetter: Function<SpriteIdentifier, Sprite>?,
-        rotationContainer: ModelBakeSettings?,
-        modelId: Identifier?
+        loader: ModelBaker?,
+        textureGetter: Function<Material, TextureAtlasSprite>?,
+        rotationContainer: ModelState?,
+        modelId: ResourceLocation?
     ): BakedModel = this
 }

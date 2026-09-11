@@ -5,7 +5,7 @@ import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.server.network.ServerPlayerEntity
+import net.minecraft.server.level.ServerPlayer
 
 object SyncConfigPacket {
 
@@ -17,7 +17,7 @@ object SyncConfigPacket {
         }
     }
 
-    fun sendConfig(playerEntity: ServerPlayerEntity) {
+    fun sendConfig(playerEntity: ServerPlayer) {
         val buf = PacketByteBufs.create()
         IRConfig.writeToClient(buf)
         ServerPlayNetworking.send(playerEntity, SYNC_CONFIG_PACKET, buf)

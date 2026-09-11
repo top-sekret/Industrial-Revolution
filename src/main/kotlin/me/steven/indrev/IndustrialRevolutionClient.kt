@@ -42,14 +42,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
-import net.minecraft.client.gui.screen.ingame.HandledScreens
-import net.minecraft.client.option.KeyBinding
+import net.minecraft.client.gui.screens.MenuScreens
+import net.minecraft.client.KeyMapping
 import net.minecraft.client.particle.FlameParticle
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactories
-import net.minecraft.client.util.InputUtil
-import net.minecraft.item.ElytraItem
-import net.minecraft.screen.PlayerScreenHandler
+import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.world.item.ElytraItem
+import net.minecraft.world.inventory.InventoryMenu
 import org.lwjgl.glfw.GLFW
 
 @Suppress("UNCHECKED_CAST")
@@ -115,9 +115,9 @@ object IndustrialRevolutionClient : ClientModInitializer {
             DATA_CARD_WRITER_HANDLER,
             PUMP_HANDLER
         ).forEach { handler ->
-            HandledScreens.register(handler) { controller, inv, _ -> IRInventoryScreen(controller, inv.player) }
+            MenuScreens.register(handler) { controller, inv, _ -> IRInventoryScreen(controller, inv.player) }
         }
-        HandledScreens.register(PIPE_FILTER_HANDLER) { controller, inv, _ -> PipeFilterScreen(controller, inv.player) }
+        MenuScreens.register(PIPE_FILTER_HANDLER) { controller, inv, _ -> PipeFilterScreen(controller, inv.player) }
 
         MachineRegistry.CHOPPER_REGISTRY.registerBlockEntityRenderer(::ChopperBlockEntityRenderer)
         MachineRegistry.RANCHER_REGISTRY.registerBlockEntityRenderer(::AOEMachineBlockEntityRenderer)
@@ -137,27 +137,27 @@ object IndustrialRevolutionClient : ClientModInitializer {
         MachineRegistry.HEAT_GENERATOR_REGISTRY.registerBlockEntityRenderer(::HeatGeneratorBlockEntityRenderer)
         MachineRegistry.LASER_EMITTER_REGISTRY.registerBlockEntityRenderer(::LaserBlockEntityRenderer)
         MachineRegistry.STEAM_TURBINE_REGISTRY.registerBlockEntityRenderer { MultiblockBlockEntityRenderer<SteamTurbineBlockEntity> { be -> be.multiblockComponent!! } }
-        BlockEntityRendererFactories.register(IRBlockRegistry.TANK_BLOCK_ENTITY) { TankBlockEntityRenderer() }
-        BlockEntityRendererFactories.register(IRBlockRegistry.DRILL_BLOCK_ENTITY_TYPE) { DrillBlockEntityRenderer() }
-        BlockEntityRendererFactories.register(IRBlockRegistry.CAPSULE_BLOCK_ENTITY) { CapsuleBlockEntityRenderer() }
-        BlockEntityRendererFactories.register(IRBlockRegistry.BIOMASS_COMPOSTER_BLOCK_ENTITY) { BiomassComposterBlockEntityRenderer() }
-        BlockEntityRendererFactories.register(IRBlockRegistry.SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY) { MultiblockBlockEntityRenderer { be -> be.multiblockComponent } }
-        BlockEntityRendererFactories.register(IRBlockRegistry.HELIOSTAT_BLOCK_ENTITY) { HeliostatBlockEntityRenderer() }
+        BlockEntityRenderers.register(IRBlockRegistry.TANK_BLOCK_ENTITY) { TankBlockEntityRenderer() }
+        BlockEntityRenderers.register(IRBlockRegistry.DRILL_BLOCK_ENTITY_TYPE) { DrillBlockEntityRenderer() }
+        BlockEntityRenderers.register(IRBlockRegistry.CAPSULE_BLOCK_ENTITY) { CapsuleBlockEntityRenderer() }
+        BlockEntityRenderers.register(IRBlockRegistry.BIOMASS_COMPOSTER_BLOCK_ENTITY) { BiomassComposterBlockEntityRenderer() }
+        BlockEntityRenderers.register(IRBlockRegistry.SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY) { MultiblockBlockEntityRenderer { be -> be.multiblockComponent } }
+        BlockEntityRenderers.register(IRBlockRegistry.HELIOSTAT_BLOCK_ENTITY) { HeliostatBlockEntityRenderer() }
 
-        MachineRegistry.MODULAR_WORKBENCH_REGISTRY.setRenderLayer(RenderLayer.getTranslucent())
-        MachineRegistry.PUMP_REGISTRY.setRenderLayer(RenderLayer.getTranslucent())
-        MachineRegistry.HEAT_GENERATOR_REGISTRY.setRenderLayer(RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.TANK_BLOCK, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.SULFUR_CRYSTAL_CLUSTER, RenderLayer.getTranslucent())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.DRILL_TOP, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.DRILL_MIDDLE, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.DRILL_BOTTOM, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CAPSULE_BLOCK, RenderLayer.getCutout())
+        MachineRegistry.MODULAR_WORKBENCH_REGISTRY.setRenderLayer(RenderType.translucent())
+        MachineRegistry.PUMP_REGISTRY.setRenderLayer(RenderType.translucent())
+        MachineRegistry.HEAT_GENERATOR_REGISTRY.setRenderLayer(RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.TANK_BLOCK, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.SULFUR_CRYSTAL_CLUSTER, RenderType.translucent())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.DRILL_TOP, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.DRILL_MIDDLE, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.DRILL_BOTTOM, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CAPSULE_BLOCK, RenderType.cutout())
 
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK1, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK2, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK3, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK4, RenderLayer.getCutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK1, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK2, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK3, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(IRBlockRegistry.CABLE_MK4, RenderType.cutout())
 
         ModelLoadingRegistry.INSTANCE.registerModelProvider(IRModelManagers)
         ModelLoadingRegistry.INSTANCE.registerVariantProvider { IRModelManagers }
@@ -165,10 +165,10 @@ object IndustrialRevolutionClient : ClientModInitializer {
         FabricModelPredicateProviderRegistry.register(
             IRItemRegistry.GAMER_AXE_ITEM,
             identifier("activate")
-        ) { stack, _, _, _ -> stack?.orCreateNbt?.getFloat("Progress") ?: 0f }
+        ) { stack, _, _, _ -> stack?.orCreateTag?.getFloat("Progress") ?: 0f }
 
         FabricModelPredicateProviderRegistry.register(IRItemRegistry.REINFORCED_ELYTRA, identifier("broken")) { stack, _, _, _ ->
-            if (ElytraItem.isUsable(stack)) 0.0f else 1.0f
+            if (ElytraItem.isFlyEnabled(stack)) 0.0f else 1.0f
         }
 
         FabricModelPredicateProviderRegistry.register(IRItemRegistry.ORE_DATA_CARD, identifier("empty")) { stack, _, _, _ ->
@@ -198,7 +198,7 @@ object IndustrialRevolutionClient : ClientModInitializer {
             })*/
 
         ParticleFactoryRegistry.getInstance().register(IndustrialRevolution.LASER_PARTICLE) { spriteProvider ->
-            FlameParticle.Factory(spriteProvider)
+            FlameParticle.Provider(spriteProvider)
         }
 
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
@@ -212,28 +212,28 @@ object IndustrialRevolutionClient : ClientModInitializer {
         AprilFools.init()
     }
 
-    val MODULAR_CONTROLLER_KEYBINDING: KeyBinding = KeyBindingHelper.registerKeyBinding(
-        KeyBinding(
+    val MODULAR_CONTROLLER_KEYBINDING: KeyMapping = KeyBindingHelper.registerKeyBinding(
+        KeyMapping(
             "key.indrev.modular",
-            InputUtil.Type.KEYSYM,
+            InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_K,
             "category.indrev"
         )
     )
 
-    val GAMER_AXE_TOGGLE_KEYBINDING: KeyBinding = KeyBindingHelper.registerKeyBinding(
-        KeyBinding(
+    val GAMER_AXE_TOGGLE_KEYBINDING: KeyMapping = KeyBindingHelper.registerKeyBinding(
+        KeyMapping(
             "key.indrev.gamer_axe_toggle",
-            InputUtil.Type.KEYSYM,
+            InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G,
             "category.indrev"
         )
     )
 
-    val JETPACK_TOGGLE_KEYBINDING: KeyBinding = KeyBindingHelper.registerKeyBinding(
-        KeyBinding(
+    val JETPACK_TOGGLE_KEYBINDING: KeyMapping = KeyBindingHelper.registerKeyBinding(
+        KeyMapping(
             "key.indrev.jetpack_toggle",
-            InputUtil.Type.KEYSYM,
+            InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_J,
             "category.indrev"
         )

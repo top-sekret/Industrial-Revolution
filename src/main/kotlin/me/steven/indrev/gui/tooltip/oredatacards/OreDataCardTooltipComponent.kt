@@ -2,72 +2,72 @@ package me.steven.indrev.gui.tooltip.oredatacards
 
 import me.steven.indrev.api.OreDataCards
 import me.steven.indrev.utils.drawCircle
-import net.minecraft.client.font.TextRenderer
-import net.minecraft.client.gui.tooltip.TooltipComponent
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.item.ItemRenderer
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.item.ItemStack
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.entity.ItemRenderer
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.item.ItemStack
 import me.steven.indrev.utils.literal
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.util.Formatting
+import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.ChatFormatting
 import org.joml.Matrix4f
 
-class OreDataCardTooltipComponent(val data: OreDataCardTooltipData) : TooltipComponent {
+class OreDataCardTooltipComponent(val data: OreDataCardTooltipData) : ClientTooltipComponent {
     override fun getHeight(): Int {
         return 18 * (if (data.cardData.rng == 0) 3 else 4) + (18* data.cardData.entries.size / 4) + 18
     }
 
-    override fun getWidth(textRenderer: TextRenderer): Int {
-        val text = literal("Cycle: ").styled { s -> s.withColor(0x007E7E) }.append(literal("${data.cardData.speed} ticks (${data.cardData.energyRequired} LF/tick)").formatted(Formatting.WHITE))
-        return textRenderer.getWidth(text) + 9
+    override fun getWidth(textRenderer: Font): Int {
+        val text = literal("Cycle: ").withStyle { s -> s.withColor(0x007E7E) }.append(literal("${data.cardData.speed} ticks (${data.cardData.energyRequired} LF/tick)").withStyle(ChatFormatting.WHITE))
+        return textRenderer.width(text) + 9
     }
 
-    override fun drawText(
-        textRenderer: TextRenderer,
+    override fun renderText(
+        textRenderer: Font,
         x: Int,
         y: Int,
         matrix: Matrix4f?,
-        vertexConsumers: VertexConsumerProvider.Immediate?
+        vertexConsumers: MultiBufferSource.BufferSource?
     ) {
 
-        val speed = literal("Cycle: ").styled { s -> s.withColor(0x007E7E) }.append(literal("${data.cardData.speed} ticks (${data.cardData.energyRequired} LF/tick)").formatted(Formatting.WHITE))
-        textRenderer.draw(speed, x.toFloat() + 3, y.toFloat() + 4 + 18 * 3 + (18 * (data.cardData.entries.size / 4)),  -1, false, matrix, vertexConsumers, TextRenderer.TextLayerType.NORMAL, 0, 15728880)
+        val speed = literal("Cycle: ").withStyle { s -> s.withColor(0x007E7E) }.append(literal("${data.cardData.speed} ticks (${data.cardData.energyRequired} LF/tick)").withStyle(ChatFormatting.WHITE))
+        textRenderer.drawInBatch(speed, x.toFloat() + 3, y.toFloat() + 4 + 18 * 3 + (18 * (data.cardData.entries.size / 4)),  -1, false, matrix, vertexConsumers, Font.DisplayMode.NORMAL, 0, 15728880)
 
         val dataTxt = "${(data.cardData.maxCycles - data.cardData.used) * 100 / OreDataCards.MAX_SIZE}%"
-        val width = textRenderer.getWidth(dataTxt)
-        textRenderer.draw(dataTxt, x.toFloat() + textRenderer.getWidth(speed)  - 17- width / 2, y.toFloat() + 15, -1, false, matrix, vertexConsumers, TextRenderer.TextLayerType.NORMAL, 0, 15728880)
-        textRenderer.draw("Types", x.toFloat() + 3, y.toFloat() + 5,  0x007E7E, false, matrix, vertexConsumers, TextRenderer.TextLayerType.NORMAL, 0, 15728880)
+        val width = textRenderer.width(dataTxt)
+        textRenderer.drawInBatch(dataTxt, x.toFloat() + textRenderer.width(speed)  - 17- width / 2, y.toFloat() + 15, -1, false, matrix, vertexConsumers, Font.DisplayMode.NORMAL, 0, 15728880)
+        textRenderer.drawInBatch("Types", x.toFloat() + 3, y.toFloat() + 5,  0x007E7E, false, matrix, vertexConsumers, Font.DisplayMode.NORMAL, 0, 15728880)
 
-        val richness = literal("Richness: ").styled { s -> s.withColor(0x007E7E) }.append(literal("${(data.cardData.richness * 100).toInt()}%").formatted(Formatting.WHITE))
-        textRenderer.draw(richness, x.toFloat() + 3, y.toFloat() + 4 + 18 * 2 + (18 * (data.cardData.entries.size / 4)),  -1, false, matrix, vertexConsumers, TextRenderer.TextLayerType.NORMAL, 0, 15728880)
+        val richness = literal("Richness: ").withStyle { s -> s.withColor(0x007E7E) }.append(literal("${(data.cardData.richness * 100).toInt()}%").withStyle(ChatFormatting.WHITE))
+        textRenderer.drawInBatch(richness, x.toFloat() + 3, y.toFloat() + 4 + 18 * 2 + (18 * (data.cardData.entries.size / 4)),  -1, false, matrix, vertexConsumers, Font.DisplayMode.NORMAL, 0, 15728880)
 
         if (data.cardData.rng == -1) {
-            textRenderer.draw("-RNG", x.toFloat(), y.toFloat() + 16 * 5,  -1, false, matrix, vertexConsumers, TextRenderer.TextLayerType.NORMAL, 0, 15728880)
+            textRenderer.drawInBatch("-RNG", x.toFloat(), y.toFloat() + 16 * 5,  -1, false, matrix, vertexConsumers, Font.DisplayMode.NORMAL, 0, 15728880)
         } else if (data.cardData.rng == 1) {
-            textRenderer.draw("+RNG", x.toFloat(), y.toFloat() + 16 * 5,  -1, false, matrix, vertexConsumers, TextRenderer.TextLayerType.NORMAL, 0, 15728880)
+            textRenderer.drawInBatch("+RNG", x.toFloat(), y.toFloat() + 16 * 5,  -1, false, matrix, vertexConsumers, Font.DisplayMode.NORMAL, 0, 15728880)
         }
     }
 
-    override fun drawItems(
-        textRenderer: TextRenderer, x: Int, y: Int, ctx: DrawContext
+    override fun renderImage(
+        textRenderer: Font, x: Int, y: Int, ctx: GuiGraphics
     ) {
-        val matrices = ctx.matrices
+        val matrices = ctx.pose()
 
-        val text = literal("Cycle: ").styled { s -> s.withColor(0x007E7E) }.append(literal("${data.cardData.speed} ticks (${data.cardData.energyRequired} LF/tick)").formatted(Formatting.WHITE))
+        val text = literal("Cycle: ").withStyle { s -> s.withColor(0x007E7E) }.append(literal("${data.cardData.speed} ticks (${data.cardData.energyRequired} LF/tick)").withStyle(ChatFormatting.WHITE))
 
         data.cardData.entries.forEachIndexed { index, entry ->
-            ctx.drawItemInSlot(textRenderer, ItemStack(entry.item), x + 6 + (index % 3 * 18), y + 17 + (18 * (index / 3)))
+            ctx.renderItemDecorations(textRenderer, ItemStack(entry.item), x + 6 + (index % 3 * 18), y + 17 + (18 * (index / 3)))
         }
 
-        matrices.push()
+        matrices.pushPose()
         matrices.translate(0.0, 0.0,0.0)
         val width = 18 * 2
-        val offset = textRenderer.getWidth(text) - width
+        val offset = textRenderer.width(text) - width
         drawCircle(ctx, 1,1, x + offset, y, width) { _, _ -> 0x22FFFFFF.toInt() }
         drawCircle(ctx, data.cardData.maxCycles, OreDataCards.MAX_SIZE, x + offset, y, width) { _, _ -> 0xFF0000FF.toInt() }
         drawCircle(ctx, data.cardData.used, OreDataCards.MAX_SIZE, x + offset, y, width) { _, _ -> 0xFFFF0000.toInt() }
-        matrices.pop()
+        matrices.popPose()
     }
 
 
