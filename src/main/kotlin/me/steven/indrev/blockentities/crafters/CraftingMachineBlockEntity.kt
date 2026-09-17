@@ -19,9 +19,12 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
+import net.minecraft.world.item.crafting.RecipeHolder
 import net.minecraft.world.item.crafting.SmeltingRecipe
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.level.Level
@@ -34,7 +37,7 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
     override val maxOutput: Long = 0
 
     private var currentRecipe: T? = null
-    val usedRecipes = Object2IntOpenHashMap<ResourceLocation>()
+    val usedRecipes = Object2IntOpenHashMap<Identifier>()
     abstract val type: IRecipeGetter<T>
     var craftingComponents = Array(1) { CraftingComponent(0, this) }
     var isSplitOn = false
@@ -110,19 +113,20 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
     private inline fun <M : Object2IntArrayMap<Item>> IntArray.associateToStacks(destination: M, transform: (Int) -> ItemStack): M {
         for (element in this) {
             val stack = transform(element)
-            if (!stack.isEmpty && stack.tag?.isEmpty != false)
+            if (!stack.isEmpty && stack.components.isEmpty)
                 destination.mergeInt(stack.item, stack.count, IntBinaryOperator { old, new -> old + new })
         }
         return destination
     }
 
     override fun fromTag(tag: CompoundTag) {
-        val craftTags = tag.getList("craftingComponents", 10)
-        craftTags?.forEach { craftTag ->
-            val index = (craftTag as CompoundTag).getInt("index")
-            craftingComponents[index].readNbt(craftTag)
+        val craftTags = tag.getList("craftingComponents").orElseGet { ListTag() }
+        for (craftTag in craftTags) {
+            val craft = craftTag as CompoundTag
+            val index = craft.getInt("index").orElse(0)
+            craftingComponents[index].readNbt(craft)
         }
-        isSplitOn = tag.getBoolean("split")
+        isSplitOn = tag.getBoolean("split").orElse(false)
         super.fromTag(tag)
     }
 
@@ -140,19 +144,18 @@ abstract class CraftingMachineBlockEntity<T : IRRecipe>(tier: Tier, registry: Ma
 
     @Suppress("UNCHECKED_CAST")
     fun dropExperience(player: Player) {
-        val list = mutableListOf<T>()
+        val serverLevel = level as? ServerLevel ?: return
+        val holders = mutableListOf<RecipeHolder<*>>()
 
         usedRecipes.forEach { (id, amount) ->
-            for (recipes in level!!.recipeManager.recipes.values) {
-                val recipe = recipes[id] ?: continue
-                list.add(recipe as? T ?: continue)
-                if (recipe is SmeltingRecipe)
-                    spawnOrbs(level!!, player.position(), amount, recipe.experience)
-                break
-            }
+            val holder = serverLevel.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id)).orElse(null) ?: return@forEach
+            holders.add(holder)
+            val recipe = holder.value()
+            if (recipe is SmeltingRecipe)
+                spawnOrbs(serverLevel, player.position(), amount, recipe.experience())
         }
 
-        player.awardRecipes(list.toList())
+        player.awardRecipes(holders)
         usedRecipes.clear()
     }
 

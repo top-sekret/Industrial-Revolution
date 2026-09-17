@@ -20,12 +20,12 @@ class PumpBlock(registry: MachineRegistry, settings: Properties) : HorizontalFac
     IRConfig.machines.pump,
     ::PumpScreenHandler) {
 
-    override fun getShape(
-        state: BlockState?,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
-    ): VoxelShape = when (state?.getValue(HORIZONTAL_FACING)) {
+    override fun getCollisionShape(
+        state: BlockState,
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = when (state.getValue(HORIZONTAL_FACING)) {
         Direction.NORTH -> SHAPE_NORTH
         Direction.SOUTH -> SHAPE_SOUTH
         Direction.WEST -> SHAPE_WEST
@@ -33,8 +33,9 @@ class PumpBlock(registry: MachineRegistry, settings: Properties) : HorizontalFac
         else -> Shapes.block()
     }
 
-    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
-        return this.defaultBlockState().setValue(HORIZONTAL_FACING, ctx?.horizontalDirection)
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
+        val dir = ctx.getNearestLookingDirections().firstOrNull { it.axis != Direction.Axis.Y } ?: Direction.NORTH
+        return this.defaultBlockState().setValue(HORIZONTAL_FACING, dir)
     }
 
     companion object {

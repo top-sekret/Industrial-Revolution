@@ -21,11 +21,11 @@ import me.steven.indrev.blocks.machine.solarpowerplant.*
 import me.steven.indrev.blocks.misc.*
 import me.steven.indrev.networks.energy.CableEnergyIo
 import me.steven.indrev.utils.*
-import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
 import net.fabricmc.fabric.api.`object`.builder.v1.block.entity.FabricBlockEntityTypeBuilder
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage
+import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.material.MapColor
@@ -45,8 +45,8 @@ object IRBlockRegistry {
 
         identifier("sulfur_crystal").block(SULFUR_CRYSTAL_CLUSTER).item(IRItemRegistry.SULFUR_CRYSTAL_ITEM)
 
-        identifier("planks").block(PLANKS).item(BlockItem(PLANKS, itemSettings()))
-        identifier("plank_block").block(PLANK_BLOCK).item(BlockItem(PLANK_BLOCK, itemSettings()))
+        identifier("planks").block(PLANKS).item(BlockItem(PLANKS, itemSettings("planks")))
+        identifier("plank_block").block(PLANK_BLOCK).item(BlockItem(PLANK_BLOCK, itemSettings("plank_block")))
         FlammableBlockRegistry.getDefaultInstance().add(PLANKS, 10, 40)
         FlammableBlockRegistry.getDefaultInstance().add(PLANK_BLOCK, 10, 40)
 
@@ -62,21 +62,21 @@ object IRBlockRegistry {
             else null
         }, BIOMASS_COMPOSTER_BLOCK_ENTITY)
 
-        identifier("wither_proof_obsidian").block(WITHER_PROOF_OBSIDIAN).item(BlockItem(WITHER_PROOF_OBSIDIAN, itemSettings()))
+        identifier("wither_proof_obsidian").block(WITHER_PROOF_OBSIDIAN).item(BlockItem(WITHER_PROOF_OBSIDIAN, itemSettings("wither_proof_obsidian")))
 
-        identifier("machine_block").block(MACHINE_BLOCK).item(BlockItem(MACHINE_BLOCK, itemSettings()))
+        identifier("machine_block").block(MACHINE_BLOCK).item(BlockItem(MACHINE_BLOCK, itemSettings("machine_block")))
 
-        identifier("controller").block(CONTROLLER).item(BlockItem(CONTROLLER, itemSettings()))
-        identifier("frame").block(FRAME).item(BlockItem(FRAME, itemSettings()))
-        identifier("duct").block(DUCT).item(BlockItem(DUCT, itemSettings()))
-        identifier("silo").block(SILO).item(BlockItem(SILO, itemSettings()))
-        identifier("warning_strobe").block(WARNING_STROBE).item(BlockItem(WARNING_STROBE, itemSettings()))
-        identifier("intake").block(INTAKE).item(BlockItem(INTAKE, itemSettings()))
-        identifier("cabinet").block(CABINET).item(BlockItem(CABINET, itemSettings())).blockEntityType(CABINET_BLOCK_ENTITY_TYPE)
+        identifier("controller").block(CONTROLLER).item(BlockItem(CONTROLLER, itemSettings("controller")))
+        identifier("frame").block(FRAME).item(BlockItem(FRAME, itemSettings("frame")))
+        identifier("duct").block(DUCT).item(BlockItem(DUCT, itemSettings("duct")))
+        identifier("silo").block(SILO).item(BlockItem(SILO, itemSettings("silo")))
+        identifier("warning_strobe").block(WARNING_STROBE).item(BlockItem(WARNING_STROBE, itemSettings("warning_strobe")))
+        identifier("intake").block(INTAKE).item(BlockItem(INTAKE, itemSettings("intake")))
+        identifier("cabinet").block(CABINET).item(BlockItem(CABINET, itemSettings("cabinet"))).blockEntityType(CABINET_BLOCK_ENTITY_TYPE)
 
         identifier("drill_top").block(DRILL_TOP)
         identifier("drill_middle").block(DRILL_MIDDLE)
-        identifier("drill_bottom").block(DRILL_BOTTOM).item(BlockItem(DRILL_BOTTOM, itemSettings()))
+        identifier("drill_bottom").block(DRILL_BOTTOM).item(BlockItem(DRILL_BOTTOM, itemSettings("drill_bottom")))
         identifier("drill").blockEntityType(DRILL_BLOCK_ENTITY_TYPE)
 
         identifier("tank").block(TANK_BLOCK).item(IRItemRegistry.TANK_BLOCK_ITEM).blockEntityType(TANK_BLOCK_ENTITY)
@@ -162,7 +162,7 @@ object IRBlockRegistry {
             .blockEntityType(SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY)
     }
 
-    val SULFUR_CRYSTAL_CLUSTER = SulfurCrystalBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).sounds(SoundType.GLASS).requiresTool().strength(3f, 3f))
+    val SULFUR_CRYSTAL_CLUSTER = SulfurCrystalBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).sound(SoundType.GLASS).requiresCorrectToolForDrops().strength(3f, 3f).withId("sulfur_crystal"))
 
     val NIKOLITE_ORE = { BuiltInRegistries.BLOCK.get(identifier("nikolite_ore")) }
     val TIN_ORE = { BuiltInRegistries.BLOCK.get(identifier("tin_ore")) }
@@ -177,79 +177,79 @@ object IRBlockRegistry {
     val DEEPSLATE_TUNGSTEN_ORE = { BuiltInRegistries.BLOCK.get(identifier("deepslate_tungsten_ore")) }
 
     val MACHINE_BLOCK = Block(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(3F, 6F)
+    .withId("machine_block"))
     val PLANKS = PlankBlock(
-        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).strength(2.0f).sound(SoundType.WOOD)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).strength(2.0f).sound(SoundType.WOOD)
+    .withId("planks"))
     val PLANK_BLOCK = Block(
-        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).strength(3F, 6F).sound(SoundType.WOOD)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).strength(3F, 6F).sound(SoundType.WOOD)
+    .withId("plank_block"))
 
-    val BIOMASS_COMPOSTER_BLOCK = BiomassComposterBlock()
-    val BIOMASS_COMPOSTER_ITEM = BlockItem(BIOMASS_COMPOSTER_BLOCK, itemSettings())
+    val BIOMASS_COMPOSTER_BLOCK = BiomassComposterBlock("biomass_composter")
+    val BIOMASS_COMPOSTER_ITEM = BlockItem(BIOMASS_COMPOSTER_BLOCK, itemSettings("biomass_composter"))
     val BIOMASS_COMPOSTER_BLOCK_ENTITY = FabricBlockEntityTypeBuilder.create(::BiomassComposterBlockEntity, BIOMASS_COMPOSTER_BLOCK).build()
 
     val WITHER_PROOF_OBSIDIAN = Block(
-        FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).requiresTool().strength(50.0F, 1200.0F).sound(SoundType.STONE)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).requiresCorrectToolForDrops().strength(50.0F, 1200.0F).sound(SoundType.STONE)
+    .withId("wither_proof_obsidian"))
 
     val CONTROLLER = HorizontalFacingBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(3F, 6F)
+    .withId("controller"))
     val DUCT = DuctBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(3F, 6F)
+    .withId("duct"))
     val FRAME = Block(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(3F, 6F)
+    .withId("frame"))
     val SILO = Block(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(3F, 6F)
+    .withId("silo"))
     val WARNING_STROBE = WarningStrobeBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().luminance(15).nonOpaque().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().lightLevel { 15 }.noOcclusion().strength(3F, 6F)
+    .withId("warning_strobe"))
     val INTAKE =  HorizontalFacingBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(3F, 6F)
+    .withId("intake"))
     val CABINET = CabinetBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().strength(3F, 6F)
+    .withId("cabinet"))
     val CABINET_BLOCK_ENTITY_TYPE: BlockEntityType<CabinetBlockEntity> = FabricBlockEntityTypeBuilder.create(::CabinetBlockEntity, CABINET).build(null)
 
     val DRILL_TOP = DrillBlock.TopDrillBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(3F, 6F)
+    .withId("drill_top"))
     val DRILL_MIDDLE = DrillBlock.MiddleDrillBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
-    )
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(3F, 6F)
+    .withId("drill_middle"))
     val DRILL_BOTTOM = DrillBlock.BottomDrillBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
-    )
-    val DRILL_BLOCK_ENTITY_TYPE: BlockEntityType<DrillBlockEntity> = BlockEntityType.Builder.of(::DrillBlockEntity, DRILL_BOTTOM).build(null)
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(3F, 6F)
+    .withId("drill_bottom"))
+    val DRILL_BLOCK_ENTITY_TYPE: BlockEntityType<DrillBlockEntity> = BlockEntityType(::DrillBlockEntity, setOf(DRILL_BOTTOM))
 
-    val TANK_BLOCK = TankBlock(FabricBlockSettings.copyOf(Blocks.GLASS).nonOpaque().requiresTool().strength(1f, 1f))
+    val TANK_BLOCK = TankBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).noOcclusion().requiresCorrectToolForDrops().strength(1f, 1f).withId("tank"))
 
-    val TANK_BLOCK_ENTITY: BlockEntityType<TankBlockEntity> = BlockEntityType.Builder.of(::TankBlockEntity, TANK_BLOCK).build(null)
+    val TANK_BLOCK_ENTITY: BlockEntityType<TankBlockEntity> = BlockEntityType(::TankBlockEntity, setOf(TANK_BLOCK))
 
-    val CAPSULE_BLOCK = CapsuleBlock()
+    val CAPSULE_BLOCK = CapsuleBlock("capsule")
 
-    val CAPSULE_BLOCK_ENTITY: BlockEntityType<CapsuleBlockEntity> = BlockEntityType.Builder.of(::CapsuleBlockEntity, CAPSULE_BLOCK).build(null)
+    val CAPSULE_BLOCK_ENTITY: BlockEntityType<CapsuleBlockEntity> = BlockEntityType(::CapsuleBlockEntity, setOf(CAPSULE_BLOCK))
 
-    val FLUID_PIPE_MK1 = FluidPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK1)
-    val FLUID_PIPE_MK2 = FluidPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK2)
-    val FLUID_PIPE_MK3 = FluidPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK3)
-    val FLUID_PIPE_MK4 = FluidPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK4)
+    val FLUID_PIPE_MK1 = FluidPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("fluid_pipe_mk1"), Tier.MK1)
+    val FLUID_PIPE_MK2 = FluidPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("fluid_pipe_mk2"), Tier.MK2)
+    val FLUID_PIPE_MK3 = FluidPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("fluid_pipe_mk3"), Tier.MK3)
+    val FLUID_PIPE_MK4 = FluidPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("fluid_pipe_mk4"), Tier.MK4)
 
-    val ITEM_PIPE_MK1 = ItemPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK1)
-    val ITEM_PIPE_MK2 = ItemPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK2)
-    val ITEM_PIPE_MK3 = ItemPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK3)
-    val ITEM_PIPE_MK4 = ItemPipeBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK4)
+    val ITEM_PIPE_MK1 = ItemPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("item_pipe_mk1"), Tier.MK1)
+    val ITEM_PIPE_MK2 = ItemPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("item_pipe_mk2"), Tier.MK2)
+    val ITEM_PIPE_MK3 = ItemPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("item_pipe_mk3"), Tier.MK3)
+    val ITEM_PIPE_MK4 = ItemPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("item_pipe_mk4"), Tier.MK4)
 
-    val CABLE_MK1 = CableBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK1)
-    val CABLE_MK2 = CableBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK2)
-    val CABLE_MK3 = CableBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK3)
-    val CABLE_MK4 = CableBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).nonOpaque().solidBlock { _, _, _ -> false }.requiresTool(), Tier.MK4)
+    val CABLE_MK1 = CableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("cable_mk1"), Tier.MK1)
+    val CABLE_MK2 = CableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("cable_mk2"), Tier.MK2)
+    val CABLE_MK3 = CableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("cable_mk3"), Tier.MK3)
+    val CABLE_MK4 = CableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("cable_mk4"), Tier.MK4)
 
     val COVERABLE_BLOCK_ENTITY_TYPE_MK1 = FabricBlockEntityTypeBuilder.create({ pos, state -> BasePipeBlockEntity((state.block as BasePipeBlock).type, Tier.MK1, pos, state) }, FLUID_PIPE_MK1, ITEM_PIPE_MK1, CABLE_MK1).build(null)
 
@@ -260,42 +260,42 @@ object IRBlockRegistry {
     val COVERABLE_BLOCK_ENTITY_TYPE_MK4 = FabricBlockEntityTypeBuilder.create({ pos, state -> BasePipeBlockEntity((state.block as BasePipeBlock).type, Tier.MK4, pos, state) }, FLUID_PIPE_MK4, ITEM_PIPE_MK4, CABLE_MK4).build(null)
 
     val HELIOSTAT_BLOCK = HeliostatBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
-    )
-    val HELIOSTAT_BLOCK_ITEM = BlockItem(HELIOSTAT_BLOCK, itemSettings())
-    val HELIOSTAT_BLOCK_ENTITY = BlockEntityType.Builder.of(::HeliostatBlockEntity, HELIOSTAT_BLOCK).build(null)
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(3F, 6F)
+    .withId("heliostat"))
+    val HELIOSTAT_BLOCK_ITEM = BlockItem(HELIOSTAT_BLOCK, itemSettings("heliostat"))
+    val HELIOSTAT_BLOCK_ENTITY = BlockEntityType(::HeliostatBlockEntity, setOf(HELIOSTAT_BLOCK))
 
     val SOLAR_RECEIVER_BLOCK = SolarReceiverBlock(
-        FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).requiresTool().nonOpaque().strength(3F, 6F)
-    )
-    val SOLAR_RECEIVER_BLOCK_ITEM = BlockItem(SOLAR_RECEIVER_BLOCK, itemSettings())
-    val SOLAR_RECEIVER_BLOCK_ENTITY = BlockEntityType.Builder.of(::SolarReceiverBlockEntity, SOLAR_RECEIVER_BLOCK).build(null)
+        BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).requiresCorrectToolForDrops().noOcclusion().strength(3F, 6F)
+    .withId("solar_receiver"))
+    val SOLAR_RECEIVER_BLOCK_ITEM = BlockItem(SOLAR_RECEIVER_BLOCK, itemSettings("solar_receiver"))
+    val SOLAR_RECEIVER_BLOCK_ENTITY = BlockEntityType(::SolarReceiverBlockEntity, setOf(SOLAR_RECEIVER_BLOCK))
 
-    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK = SteamTurbineSteamInputValveBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
-    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK_ITEM = BlockItem(STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK, itemSettings())
-    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK_ENTITY = BlockEntityType.Builder.of(::SteamTurbineSteamInputValveBlockEntity, STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK).build(null)
+    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK = SteamTurbineSteamInputValveBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F, 6F).withId("steam_turbine_steam_input_valve"))
+    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK_ITEM = BlockItem(STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK, itemSettings("steam_turbine_steam_input_valve"))
+    val STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK_ENTITY = BlockEntityType(::SteamTurbineSteamInputValveBlockEntity, setOf(STEAM_TURBINE_STEAM_INPUT_VALVE_BLOCK))
 
     val RESISTANT_GLASS_BLOCK = Block(
-        FabricBlockSettings.copyOf(Blocks.GLASS).requiresTool().nonOpaque().strength(3F, 6F)
-    )
-    val RESISTANT_GLASS_BLOCK_ITEM = BlockItem(RESISTANT_GLASS_BLOCK, itemSettings())
+        BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).requiresCorrectToolForDrops().noOcclusion().strength(3F, 6F)
+    .withId("resistant_glass"))
+    val RESISTANT_GLASS_BLOCK_ITEM = BlockItem(RESISTANT_GLASS_BLOCK, itemSettings("resistant_glass"))
 
-    val FLUID_VALVE = FluidValveBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
-    val FLUID_VALVE_ITEM = BlockItem(FLUID_VALVE, itemSettings())
+    val FLUID_VALVE = FluidValveBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F, 6F).withId("fluid_valve"))
+    val FLUID_VALVE_ITEM = BlockItem(FLUID_VALVE, itemSettings("fluid_valve"))
 
-    val STEAM_TURBINE_ENERGY_OUTPUT = HorizontalFacingBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
-    val STEAM_TURBINE_ENERGY_OUTPUT_ITEM = BlockItem(STEAM_TURBINE_ENERGY_OUTPUT, itemSettings())
+    val STEAM_TURBINE_ENERGY_OUTPUT = HorizontalFacingBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F, 6F).withId("steam_turbine_energy_output"))
+    val STEAM_TURBINE_ENERGY_OUTPUT_ITEM = BlockItem(STEAM_TURBINE_ENERGY_OUTPUT, itemSettings("steam_turbine_energy_output"))
 
-    val STEAM_TURBINE_CASING_BLOCK = Block(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
-    val STEAM_TURBINE_CASING_BLOCK_ITEM = BlockItem(STEAM_TURBINE_CASING_BLOCK, itemSettings())
+    val STEAM_TURBINE_CASING_BLOCK = Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F, 6F).withId("steam_turbine_casing"))
+    val STEAM_TURBINE_CASING_BLOCK_ITEM = BlockItem(STEAM_TURBINE_CASING_BLOCK, itemSettings("steam_turbine_casing"))
 
-    val STEAM_TURBINE_ROTOR_BLOCK = VerticalFacingBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
-    val STEAM_TURBINE_ROTOR_BLOCK_ITEM = BlockItem(STEAM_TURBINE_ROTOR_BLOCK, itemSettings())
+    val STEAM_TURBINE_ROTOR_BLOCK = VerticalFacingBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F, 6F).withId("steam_turbine_rotor"))
+    val STEAM_TURBINE_ROTOR_BLOCK_ITEM = BlockItem(STEAM_TURBINE_ROTOR_BLOCK, itemSettings("steam_turbine_rotor"))
 
-    val STEAM_TURBINE_PRESSURE_VALVE_BLOCK = HorizontalFacingBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
-    val STEAM_TURBINE_PRESSURE_VALVE_BLOCK_ITEM = BlockItem(STEAM_TURBINE_PRESSURE_VALVE_BLOCK, itemSettings())
+    val STEAM_TURBINE_PRESSURE_VALVE_BLOCK = HorizontalFacingBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F, 6F).withId("steam_turbine_pressure_valve"))
+    val STEAM_TURBINE_PRESSURE_VALVE_BLOCK_ITEM = BlockItem(STEAM_TURBINE_PRESSURE_VALVE_BLOCK, itemSettings("steam_turbine_pressure_valve"))
 
-    val SOLAR_POWER_PLANT_TOWER_BLOCK = SolarPowerPlantTowerBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(3F, 6F))
-    val SOLAR_POWER_PLANT_TOWER_BLOCK_ITEM = BlockItem(SOLAR_POWER_PLANT_TOWER_BLOCK, itemSettings())
-    val SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY = BlockEntityType.Builder.of(::SolarPowerPlantTowerBlockEntity, SOLAR_POWER_PLANT_TOWER_BLOCK).build(null)
+    val SOLAR_POWER_PLANT_TOWER_BLOCK = SolarPowerPlantTowerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F, 6F).withId("solar_power_plant_tower"))
+    val SOLAR_POWER_PLANT_TOWER_BLOCK_ITEM = BlockItem(SOLAR_POWER_PLANT_TOWER_BLOCK, itemSettings("solar_power_plant_tower"))
+    val SOLAR_POWER_PLANT_TOWER_BLOCK_ENTITY = BlockEntityType(::SolarPowerPlantTowerBlockEntity, setOf(SOLAR_POWER_PLANT_TOWER_BLOCK))
 }

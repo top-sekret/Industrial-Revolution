@@ -13,11 +13,11 @@ import net.minecraft.world.InteractionResult
 import net.minecraft.ChatFormatting
 
 class IREnergyReaderItem(settings: Properties) : Item(settings) {
-    override fun useOn(context: UseOnContext?): InteractionResult {
-        if (context?.level?.isClientSide == true) return InteractionResult.SUCCESS
-        val blockPos = context?.clickedPos
-        val blockEntity = context?.level?.getBlockEntity(blockPos)
-        val machineIo = energyOf(context!!.level as ServerLevel, blockPos!!, context.clickedFace)
+    override fun useOn(context: UseOnContext): InteractionResult {
+        if (context.level?.isClientSide == true) return InteractionResult.SUCCESS
+        val blockPos = context.clickedPos
+        val blockEntity = context.level?.getBlockEntity(blockPos)
+        val machineIo = energyOf(context.level as ServerLevel, blockPos, context.clickedFace)
         if (machineIo != null) {
             val energy = machineIo.amount
             val text = translatable("item.indrev.energy_reader.use")
@@ -40,7 +40,7 @@ class IREnergyReaderItem(settings: Properties) : Item(settings) {
                         .append(energyCostText)
                 }
             }
-            context.player?.displayClientMessage(text, true)
+            context.player?.sendOverlayMessage(text)
         }
         return InteractionResult.FAIL
     }

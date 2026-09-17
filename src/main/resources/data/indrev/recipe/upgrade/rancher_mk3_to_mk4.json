@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [
+    "indrev:rancher_mk3",
+    "indrev:tier_upgrade_mk4"
+  ],
+  "result": {
+    "id": "indrev:rancher_mk4"
+  }
+}

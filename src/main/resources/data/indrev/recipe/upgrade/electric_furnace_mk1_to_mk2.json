@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [
+    "indrev:electric_furnace_mk1",
+    "indrev:tier_upgrade_mk2"
+  ],
+  "result": {
+    "id": "indrev:electric_furnace_mk2"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "III",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:diamond",
+    "S": "indrev:iron_drill_head"
+  },
+  "result": {
+    "id": "indrev:diamond_drill_head"
+  }
+}

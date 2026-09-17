@@ -14,17 +14,17 @@ import net.minecraft.util.RandomSource
 import net.minecraft.world.level.Level
 
 class AcidFluidBlock(fluid: FlowingFluid, settings: Properties) : LiquidBlock(fluid, settings) {
-    override fun randomTick(state: BlockState?, world: ServerLevel?, pos: BlockPos?, random: RandomSource?) {
+    override fun randomTick(state: BlockState, level: ServerLevel, pos: BlockPos, random: RandomSource) {
         Direction.values().forEach { dir ->
-            val neighbor = pos?.relative(dir)
-            val blockState = world?.getBlockState(neighbor)
-            val block = blockState?.block
+            val neighbor = pos.relative(dir)
+            val blockState = level.getBlockState(neighbor)
+            val block = blockState.block
             if (block == Blocks.DIRT || block == Blocks.GRASS_BLOCK || block == Blocks.FARMLAND || block == Blocks.DIRT_PATH)
-                world?.setBlockAndUpdate(pos, Blocks.COARSE_DIRT.defaultBlockState())
+                level.setBlockAndUpdate(pos, Blocks.COARSE_DIRT.defaultBlockState())
         }
     }
 
-    override fun animateTick(state: BlockState?, world: Level, pos: BlockPos, random: RandomSource) {
+    override fun animateTick(state: BlockState, world: Level, pos: BlockPos, random: RandomSource) {
         if (!world.isEmptyBlock(pos.above()) || random.nextInt(10) < 5) return
         (0..1).forEach { a ->
             (0..1).forEach { b ->
@@ -34,9 +34,16 @@ class AcidFluidBlock(fluid: FlowingFluid, settings: Properties) : LiquidBlock(fl
         }
     }
 
-    override fun entityInside(state: BlockState?, world: Level, pos: BlockPos?, entity: Entity?) {
-      //  if (world.time % 15 == 0L)
-           // entity?.damage(ACID_DAMAGE_SOURCE, 4f)
+    override fun entityInside(
+        state: BlockState,
+        level: Level,
+        pos: BlockPos,
+        entity: Entity,
+        effectApplier: net.minecraft.world.entity.InsideBlockEffectApplier,
+        isPrecise: Boolean
+    ) {
+      //  if (level.time % 15 == 0L)
+           // entity.damage(ACID_DAMAGE_SOURCE, 4f)
     }
 
     companion object {

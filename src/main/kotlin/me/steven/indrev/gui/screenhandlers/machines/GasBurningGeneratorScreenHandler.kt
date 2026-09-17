@@ -28,7 +28,7 @@ class GasBurningGeneratorScreenHandler(
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.gas_generator", ctx, playerInventory, blockInventory)
+        configure("block.indrev.gas_generator", ctx, playerInventory, blockInventory!!)
 
         withBlockEntity<GasBurningGeneratorBlockEntity> { be ->
             val wFuel = fuelBar(be)
@@ -41,7 +41,7 @@ class GasBurningGeneratorScreenHandler(
         val processSprite = WSprite(identifier("textures/gui/widget_processing_empty.png"))
         root.add(processSprite, 4.9, 1.5)
 
-        val ashSlot = WItemSlot.of(blockInventory, 1)
+        val ashSlot = WItemSlot.of(blockInventory!!, 1)
         root.add(ashSlot, 6.5, 1.5)
 
         root.validate(this)

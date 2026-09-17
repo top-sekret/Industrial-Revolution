@@ -52,7 +52,7 @@ class ItemNetworkState(world: ServerLevel) : ServoNetworkState<ItemNetwork>(Netw
             modes.forEach { (dir, filterData) ->
                 if (filterData != ItemFilterData.ACCEPTING_FILTER_DATA) {
                     val t = CompoundTag()
-                    t.put(dir.ordinal.toString(), filterData.writeNbt(CompoundTag()))
+                    t.put(dir.ordinal.toString(), filterData.writeNbt(CompoundTag(), world.registryAccess()))
                     sidesTag.add(t)
                 }
             }
@@ -69,17 +69,17 @@ class ItemNetworkState(world: ServerLevel) : ServoNetworkState<ItemNetwork>(Netw
     companion object {
         fun readNbt(tag: CompoundTag, supplier: () -> ItemNetworkState): ItemNetworkState {
             val state = supplier()
-            val modesTag = tag.getList("filters", 10)
-            modesTag.forEach { posTag ->
-                posTag as CompoundTag
-                val pos = posTag.getLong("pos")
+            val modesTag = tag.getList("filters").orElseGet { ListTag() }
+            for (posTag in modesTag) {
+                val posTag = posTag as CompoundTag
+                val pos = posTag.getLong("pos").orElse(0L)
                 val map = Object2ObjectOpenHashMap<Direction, ItemFilterData>()
-                val sidesTag = posTag.getList("sides", 10)
-                sidesTag.forEach { t ->
-                    t as CompoundTag
-                    t.allKeys.forEach { id ->
-                        val data = ItemFilterData().readNbt(t.getCompound(id))
-                        val dir = Direction.values()[id.toInt()]
+                val sidesTag = posTag.getList("sides").orElseGet { ListTag() }
+                for (t in sidesTag) {
+                    val sideTag = t as CompoundTag
+                    for (id in sideTag.keySet()) {
+                        val data = ItemFilterData().readNbt(sideTag.getCompoundOrEmpty(id), state.world.registryAccess())
+                        val dir = Direction.entries[id.toInt()]
                         map[dir] = data
                     }
                 }

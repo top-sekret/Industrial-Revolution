@@ -3,8 +3,6 @@ package me.steven.indrev.utils
 import me.steven.indrev.api.IREntityExtension
 import me.steven.indrev.inventories.IRInventory
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.effect.MobEffectCategory
-import net.minecraft.world.food.FoodProperties
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.entity.ai.behavior.ShufflingList
@@ -21,12 +19,8 @@ fun Level.isLoaded(pos: BlockPos): Boolean {
     return chunkSource.hasChunk(pos.x shr 4, pos.z shr 4)
 }
 
-fun <E> ShufflingList<E>.pickRandom(): E {
+fun <E : Any> ShufflingList<E>.pickRandom(): E {
     return this.shuffle().entries.first().data
-}
-
-fun FoodProperties.hasNegativeEffects(): Boolean {
-    return effects.any { it.first.effect.category == MobEffectCategory.HARMFUL }
 }
 
 inline fun Entity.redirectDrops(inv: IRInventory, run: () -> Unit) {

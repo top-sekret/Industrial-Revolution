@@ -4,17 +4,17 @@ import io.github.cottonmc.cotton.gui.client.ScreenDrawing
 import io.github.cottonmc.cotton.gui.widget.WButton
 import io.github.cottonmc.cotton.gui.widget.data.InputResult
 import me.steven.indrev.utils.identifier
-import net.minecraft.client.gui.GuiGraphics
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.input.MouseButtonEvent
 
 open class WBookEntryShortcut : WButton() {
 
-    override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+    override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
         ScreenDrawing.texturedRect(ctx, x, y, width, height, ICON_IDENTIFIER, -1)
     }
 
-    override fun onMouseDown(x: Int, y: Int, button: Int): InputResult {
-        onClick(x, y, button)
+    override fun onMouseDown(event: MouseButtonEvent, isRightClick: Boolean): InputResult {
+        onClick(event, isRightClick)
         return InputResult.PROCESSED
     }
 

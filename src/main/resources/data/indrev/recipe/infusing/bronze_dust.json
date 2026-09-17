@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "#c:tin_dusts"
+    },
+    {
+      "ingredient": "#c:copper_dusts"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:bronze_dust",
+      "count": 2
+    }
+  ],
+  "processTime": 300
+}

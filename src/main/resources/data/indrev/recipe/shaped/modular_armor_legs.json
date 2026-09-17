@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "NSN",
+    "BMB"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk4",
+    "S": "indrev:steel_leggings",
+    "N": "indrev:enriched_nikolite_ingot",
+    "B": "indrev:battery",
+    "I": "minecraft:netherite_ingot",
+    "M": "indrev:modular_core_activated"
+  },
+  "result": {
+    "id": "indrev:modular_armor_legs"
+  }
+}

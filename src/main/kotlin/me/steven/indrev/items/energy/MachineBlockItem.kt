@@ -6,7 +6,9 @@ import me.steven.indrev.gui.tooltip.energy.EnergyTooltipData
 import me.steven.indrev.utils.buildMachineTooltip
 import me.steven.indrev.utils.energyOf
 import net.minecraft.world.level.block.Block
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.component.TooltipDisplay
 import net.minecraft.world.inventory.tooltip.TooltipComponent
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
@@ -15,6 +17,7 @@ import net.minecraft.world.level.Level
 import team.reborn.energy.api.EnergyStorage
 import team.reborn.energy.impl.SimpleItemEnergyStorageImpl
 import java.util.*
+import java.util.function.Consumer
 
 class MachineBlockItem(private val machineBlock: Block, settings: Properties) : BlockItem(machineBlock, settings) {
 
@@ -24,13 +27,18 @@ class MachineBlockItem(private val machineBlock: Block, settings: Properties) : 
     }
 
     override fun appendHoverText(
-        stack: ItemStack?,
-        world: Level?,
-        tooltip: MutableList<Component>?,
-        options: TooltipFlag?
+        stack: ItemStack,
+        context: Item.TooltipContext,
+        display: TooltipDisplay,
+        builder: Consumer<Component>,
+        options: TooltipFlag
     ) {
-        val config = (machineBlock as? MachineBlock)?.config
-        buildMachineTooltip(config ?: return, tooltip)
+        val machine = machineBlock as? MachineBlock ?: return
+        val config = machine.config ?: return
+        val lines = mutableListOf<Component>()
+        buildMachineTooltip(config, lines)
+        lines.forEach { builder.accept(it) }
+        machine.appendExtraTooltip(builder)
     }
 
     override fun getTooltipImage(stack: ItemStack): Optional<TooltipComponent> {

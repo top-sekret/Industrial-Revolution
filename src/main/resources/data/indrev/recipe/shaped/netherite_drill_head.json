@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "III",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:netherite_ingot",
+    "S": "indrev:diamond_drill_head"
+  },
+  "result": {
+    "id": "indrev:netherite_drill_head"
+  }
+}

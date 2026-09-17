@@ -1,14 +1,14 @@
 package me.steven.indrev.recipes.machines
 
+import me.steven.indrev.recipes.machines.IRFluidRecipe.Companion.irFluidRecipeSerializer
 import me.steven.indrev.recipes.machines.entries.InputEntry
 import me.steven.indrev.recipes.machines.entries.OutputEntry
 import me.steven.indrev.utils.IRFluidAmount
 import me.steven.indrev.utils.identifier
 import net.minecraft.world.item.crafting.RecipeSerializer
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class CondenserRecipe(
-    override val identifier: ResourceLocation,
     override val input: Array<InputEntry>,
     override val outputs: Array<OutputEntry>,
     override val fluidInput: Array<IRFluidAmount>,
@@ -18,16 +18,13 @@ class CondenserRecipe(
 
     override fun getType(): IRRecipeType<*> = TYPE
 
-    override fun canCraftInDimensions(width: Int, height: Int): Boolean = true
 
-    override fun getSerializer(): RecipeSerializer<*> = SERIALIZER
+    override fun getSerializer(): RecipeSerializer<CondenserRecipe> = SERIALIZER
 
     companion object {
         val IDENTIFIER = identifier("condenser")
         val TYPE = IRRecipeType<CondenserRecipe>(IDENTIFIER)
-        val SERIALIZER = Serializer()
 
-        class Serializer : IRFluidRecipeSerializer<CondenserRecipe>({ id, ingredients, output, fluidInput, _, ticks -> CondenserRecipe(id, ingredients, output,
-            fluidInput, ticks) })
+        val SERIALIZER = irFluidRecipeSerializer<CondenserRecipe> { ingredients, output, fluidInput, fluidOutput, ticks -> CondenserRecipe(ingredients, output, fluidInput, ticks) }
     }
 }

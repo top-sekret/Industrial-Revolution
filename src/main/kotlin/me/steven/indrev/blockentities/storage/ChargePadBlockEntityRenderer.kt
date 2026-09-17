@@ -1,52 +1,80 @@
 package me.steven.indrev.blockentities.storage
 
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.LevelRenderer
+import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
-import net.minecraft.client.renderer.block.model.ItemTransforms
-import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer
+import net.minecraft.client.renderer.item.ItemStackRenderState
+import net.minecraft.client.renderer.state.level.CameraRenderState
+import net.minecraft.client.renderer.texture.OverlayTexture
 import com.mojang.blaze3d.vertex.PoseStack
-import net.minecraft.core.Direction
 import com.mojang.math.Axis
+import net.minecraft.core.Direction
+import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.sin
 
-class ChargePadBlockEntityRenderer : BlockEntityRenderer<ChargePadBlockEntity> {
-    override fun render(
-        entity: ChargePadBlockEntity?,
+class ChargePadRenderState : BlockEntityRenderState() {
+        var item: ItemStackRenderState? = null
+        var x: Float = 0f
+        var z: Float = 0f
+        var gameTime: Long = 0
+        var tickDelta: Float = 0f
+    }
+
+class ChargePadBlockEntityRenderer(private val context: BlockEntityRendererProvider.Context) : BlockEntityRenderer<ChargePadBlockEntity, ChargePadRenderState> {
+
+    override fun createRenderState(): ChargePadRenderState = ChargePadRenderState()
+
+    override fun extractRenderState(
+        entity: ChargePadBlockEntity,
+        state: ChargePadRenderState,
         tickDelta: Float,
-        matrices: PoseStack?,
-        vertexConsumers: MultiBufferSource?,
-        light: Int,
-        overlay: Int
+        cameraPosition: Vec3,
+        breakProgress: ModelFeatureRenderer.CrumblingOverlay?
     ) {
-        val inventory = entity?.inventoryComponent?.inventory
-        val stack = inventory?.getItem(0)
-        if (stack?.isEmpty == false) {
-            val facing = entity.blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING).getClockWise()
-            var x = abs(facing.stepX.toFloat()) * 0.5
-            var z = abs(facing.stepZ.toFloat()) * 0.5
-            if (facing.stepX == -1)
-                z = x
-            else if (facing.stepZ == 1) x = z
-            when (facing.axis) {
-                Direction.Axis.X -> z += 0.2
-                Direction.Axis.Z -> x += 0.2
-                else -> return
-            }
-            matrices?.run {
-                pushPose()
-                val time = entity.level?.gameTime ?: 1
-                val offset = sin((time + tickDelta) / 16.0) / 32.0
-                translate(x, 1.1 + offset, z)
-                mulPose(Axis.YP.rotationDegrees((time + tickDelta) * 4))
-                scale(0.5f, 0.5f, 0.5f)
-                val lightAbove = LevelRenderer.getLightColor(entity.level, entity.blockPos.above())
-                Minecraft.getInstance().itemRenderer.renderStatic(stack, ItemDisplayContext.GROUND, lightAbove, overlay, this, vertexConsumers, entity.level, 0)
-                popPose()
+        super.extractRenderState(entity, state, tickDelta, cameraPosition, breakProgress)
+        val stack = entity.inventoryComponent?.inventory?.getItem(0)
+        if (stack == null || stack.isEmpty) {
+            state.item = null
+            return
+        }
+        val facing = entity.blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING).getClockWise()
+        var x = abs(facing.stepX.toFloat()) * 0.5f
+        var z = abs(facing.stepZ.toFloat()) * 0.5f
+        if (facing.stepX == -1) {
+            z = x
+        } else if (facing.stepZ == 1) {
+            x = z
+        }
+        when (facing.axis) {
+            Direction.Axis.X -> z += 0.2f
+            Direction.Axis.Z -> x += 0.2f
+            else -> {
+                state.item = null
+                return
             }
         }
+        state.item = ItemStackRenderState().also {
+            context.itemModelResolver.updateForTopItem(it, stack, ItemDisplayContext.GROUND, entity.level, null, 0)
+        }
+        state.x = x
+        state.z = z
+        state.gameTime = entity.level?.gameTime ?: 1
+        state.tickDelta = tickDelta
+    }
+
+    override fun submit(state: ChargePadRenderState, poseStack: PoseStack, collector: SubmitNodeCollector, camera: CameraRenderState) {
+        val item = state.item ?: return
+        poseStack.pushPose()
+        val offset = sin((state.gameTime + state.tickDelta) / 16.0) / 32.0
+        poseStack.translate(state.x.toDouble(), 1.1 + offset, state.z.toDouble())
+        poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 4))
+        poseStack.scale(0.5f, 0.5f, 0.5f)
+        item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
+        poseStack.popPose()
     }
 }

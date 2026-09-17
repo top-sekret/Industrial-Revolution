@@ -19,6 +19,8 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.item.ItemStack
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.RegistryAccess
+import net.minecraft.nbt.NbtOps
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import java.util.EnumSet
@@ -153,11 +155,13 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     override fun toClientTag(tag: CompoundTag) {
-        tag.put("LastMinedBlock", lastMinedItem.save(CompoundTag()))
+        val ops = RegistryAccess.EMPTY.createSerializationContext(NbtOps.INSTANCE)
+        tag.put("LastMinedBlock", ItemStack.CODEC.encodeStart(ops, lastMinedItem).getOrThrow() as CompoundTag)
     }
 
     override fun fromClientTag(tag: CompoundTag) {
-        lastMinedItem = ItemStack.of(tag.getCompound("LastMinedBlock"))
+        val ops = RegistryAccess.EMPTY.createSerializationContext(NbtOps.INSTANCE)
+        lastMinedItem = ItemStack.CODEC.parse(ops, tag.getCompoundOrEmpty("LastMinedBlock")).getOrThrow()
     }
 
     companion object {

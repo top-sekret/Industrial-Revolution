@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "minecraft:lead"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "minecraft:lead"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "minecraft:lead"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "#c:lead_blocks"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_lead_still",
+      "amount": 81000
+    }
+  ],
+  "processTime": 600
+}

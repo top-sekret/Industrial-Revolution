@@ -1,7 +1,8 @@
 package me.steven.indrev.tools.modular
 
 import me.steven.indrev.registry.IRItemRegistry
-import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.Minecraft
+import net.minecraft.world.item.Items
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.level.ItemLike
 import net.minecraft.world.item.ItemStack
@@ -45,7 +46,7 @@ enum class ArmorModule(
                 .append(translatable("item.indrev.module_water_affinity.tooltip1")
                     .withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)))
             tooltip?.add(literal(" "))
-            if (Screen.hasShiftDown()) {
+            if (Minecraft.getInstance().hasShiftDown()) {
                 val maxLevelText = translatable(
                     "item.indrev.module_max_level",
                     literal(maxLevel.toString()).withStyle(ChatFormatting.GOLD)
@@ -59,7 +60,7 @@ enum class ArmorModule(
             }
         }
                                                                                                                                                   },
-    COLOR("color", arrayOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET), -1, { null },false, false);
+    COLOR("color", arrayOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET), -1, { Items.AIR },false, false);
 
     override fun getTooltip(stack: ItemStack, tooltip: MutableList<Component>?) {
         super.getTooltip(stack, tooltip)

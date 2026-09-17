@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": "#c:netherite_scrap_dusts",
+  "result": "minecraft:netherite_scrap",
+  "cookingtime": 150
+}

@@ -1,0 +1,10 @@
+{
+  "type": "indrev:selfremainder",
+  "ingredients": [
+    "minecraft:gold_ingot",
+    "indrev:hammer"
+  ],
+  "result": {
+    "id": "indrev:gold_plate"
+  }
+}

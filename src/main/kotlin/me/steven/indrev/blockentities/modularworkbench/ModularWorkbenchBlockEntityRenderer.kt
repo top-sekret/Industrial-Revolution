@@ -1,164 +1,133 @@
 package me.steven.indrev.blockentities.modularworkbench
 
-import me.steven.indrev.armor.ModuleFeatureRenderer
-import me.steven.indrev.components.multiblock.MultiblockBlockEntityRenderer
 import me.steven.indrev.items.armor.IRModularArmorItem
 import me.steven.indrev.tools.modular.IRModularItem
 import me.steven.indrev.utils.identifier
-import net.minecraft.client.Minecraft
-import net.minecraft.client.model.geom.builders.CubeDeformation
-import net.minecraft.client.model.geom.builders.LayerDefinition
-import net.minecraft.client.player.AbstractClientPlayer
-import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.client.renderer.RenderType
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.LevelRenderer
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
 import net.minecraft.client.model.HumanoidModel
-import net.minecraft.client.model.ElytraModel
-import net.minecraft.client.model.PlayerModel
-import net.minecraft.client.renderer.entity.ItemRenderer
-import net.minecraft.client.renderer.block.model.ItemTransforms
-import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.client.model.geom.ModelLayers
+import net.minecraft.client.model.player.PlayerModel
+import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
+import net.minecraft.client.renderer.entity.ArmorModelSet
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer
+import net.minecraft.client.renderer.item.ItemStackRenderState
+import net.minecraft.client.renderer.rendertype.RenderTypes
+import net.minecraft.client.renderer.state.level.CameraRenderState
+import net.minecraft.client.renderer.texture.OverlayTexture
 import com.mojang.blaze3d.vertex.PoseStack
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.item.ArmorItem
-import net.minecraft.world.item.ItemStack
-import net.minecraft.resources.ResourceLocation
 import com.mojang.math.Axis
+import net.minecraft.resources.Identifier
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.phys.Vec3
 
-class ModularWorkbenchBlockEntityRenderer : BlockEntityRenderer<ModularWorkbenchBlockEntity> {
-
-    private val bodyModel = HumanoidModel<AbstractClientPlayer>(LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot())
-    private val leggingsModel = HumanoidModel<AbstractClientPlayer>(LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot())
-
-    init {
-        bodyModel.setAllVisible(false)
-        leggingsModel.setAllVisible(false)
+class WorkbenchRenderState : BlockEntityRenderState() {
+        var armorStack: ItemStack? = null
+        var moduleItem: ItemStackRenderState? = null
+        var gameTime: Long = 0
+        var tickDelta: Float = 0f
     }
 
-    override fun render(
+class ModularWorkbenchBlockEntityRenderer(private val context: BlockEntityRendererProvider.Context) : BlockEntityRenderer<ModularWorkbenchBlockEntity, WorkbenchRenderState> {
+
+    private val armorModels = ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.entityModelSet) { part -> PlayerModel(part, false) }
+    private val itemModelResolver = context.itemModelResolver
+
+    override fun createRenderState(): WorkbenchRenderState = WorkbenchRenderState()
+
+    override fun extractRenderState(
         entity: ModularWorkbenchBlockEntity,
+        state: WorkbenchRenderState,
         tickDelta: Float,
-        matrices: PoseStack,
-        vertexConsumers: MultiBufferSource,
-        light: Int,
-        overlay: Int
+        cameraPosition: Vec3,
+        breakProgress: ModelFeatureRenderer.CrumblingOverlay?
     ) {
-        ElytraModel.createLayer().bakeRoot()
+        super.extractRenderState(entity, state, tickDelta, cameraPosition, breakProgress)
         val itemStack = entity.inventoryComponent?.inventory?.getItem(2)
-        if (itemStack?.item is IRModularArmorItem) {
-            matrices.run {
-                pushPose()
-                val yOffset = if (itemStack.item is IRModularArmorItem) {
-                    when ((itemStack.item as IRModularArmorItem).equipmentSlot) {
-                        EquipmentSlot.HEAD -> 1.0
-                        EquipmentSlot.CHEST -> 1.5
-                        EquipmentSlot.LEGS -> 1.7
-                        EquipmentSlot.FEET -> 2.0
-                        else -> -1.0
-                    }
-                } else 0.0
-                val time = entity.level?.gameTime ?: 1
-                translate(0.5, yOffset, 0.5)
-                mulPose(Axis.YP.rotationDegrees((time + tickDelta) * 4))
-                mulPose(Axis.ZP.rotationDegrees(180f))
-                val lightMapCoords = LevelRenderer.getLightColor(entity.level, entity.blockPos)
-                renderArmor(this, vertexConsumers, itemStack, lightMapCoords)
-                popPose()
+        state.armorStack = if (itemStack?.item is IRModularArmorItem) itemStack else null
+        state.moduleItem = if (itemStack != null && itemStack.item is IRModularItem<*> && itemStack.item !is IRModularArmorItem) {
+            ItemStackRenderState().also {
+                itemModelResolver.updateForTopItem(it, itemStack, ItemDisplayContext.GROUND, entity.level, null, 0)
             }
-        } else if (itemStack?.item is IRModularItem<*>) {
-            val lightCoord = LevelRenderer.getLightColor(entity.level, entity.blockPos)
-            matrices.run {
-                pushPose()
-                val time = entity.level?.gameTime ?: 1
-                translate(0.5, 0.35, 0.5)
-                mulPose(Axis.YP.rotationDegrees((time + tickDelta) * 4))
-                Minecraft.getInstance().itemRenderer.renderStatic(itemStack, ItemDisplayContext.GROUND, lightCoord, overlay, matrices, vertexConsumers, entity.level, 0)
-                popPose()
-            }
-        }
+        } else null
+        state.gameTime = entity.level?.gameTime ?: 1
+        state.tickDelta = tickDelta
     }
 
-    private fun renderArmor(
-        matrices: PoseStack,
-        vertexConsumers: MultiBufferSource,
-        itemStack: ItemStack,
-        light: Int
-    ) {
-        val item = itemStack.item as? IRModularArmorItem ?: return
-        val slotType = item.equipmentSlot
-        val bipedEntityModel = getArmor(slotType)
-        setVisible(slotType)
-        val rgb = item.getColor(itemStack)
-        val r = (rgb and 0xFF0000 shr 16) / 255f
-        val g = (rgb and 0xFF00 shr 8) / 255f
-        val b = (rgb and 0xFF) / 255f
-        renderArmorParts(
-            matrices, vertexConsumers, light, item, itemStack.hasFoil(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, null
-        )
-        item.getInstalled(itemStack).filter { it.slots.contains(slotType) }.forEach { module ->
-            if (module.hasTexture) {
-                renderArmorParts(
-                    matrices, vertexConsumers, light, item, itemStack.hasFoil(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, module.key
-                )
-                if (module.hasOverlay) {
-                    renderArmorParts(
-                        matrices, vertexConsumers, 15728880, item, itemStack.hasFoil(), bipedEntityModel, usesSecondLayer(slotType), r, g, b, "${module.key}_overlay"
-                    )
+    override fun submit(state: WorkbenchRenderState, poseStack: PoseStack, collector: SubmitNodeCollector, camera: CameraRenderState) {
+        val armorStack = state.armorStack
+        if (armorStack != null) {
+            val item = armorStack.item as IRModularArmorItem
+            val slotType = item.equipmentSlot
+            @Suppress("UNCHECKED_CAST")
+            val model = armorModels.get(slotType) as HumanoidModel<*>
+            val yOffset = when (slotType) {
+                EquipmentSlot.HEAD -> 1.0
+                EquipmentSlot.CHEST -> 1.5
+                EquipmentSlot.LEGS -> 1.7
+                EquipmentSlot.FEET -> 2.0
+                else -> -1.0
+            }
+            poseStack.pushPose()
+            poseStack.translate(0.5, yOffset, 0.5)
+            poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 4))
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180f))
+            val rgb = item.getColor(armorStack)
+            val color = 0xFF000000.toInt() or (rgb and 0xFFFFFF)
+            renderModel(model, poseStack, collector, state.lightCoords, armorStack, color, getBaseTexture(slotType))
+            item.getInstalled(armorStack).filter { it.slots.contains(slotType) }.forEach { module ->
+                if (module.hasTexture) {
+                    renderModel(model, poseStack, collector, state.lightCoords, armorStack, color, getModuleTexture(slotType, module.key))
+                    if (module.hasOverlay) {
+                        renderModel(model, poseStack, collector, EMISSIVE_LIGHT, armorStack, color, getModuleTexture(slotType, "${module.key}_overlay"))
+                    }
                 }
             }
+            poseStack.popPose()
+        } else state.moduleItem?.let { item ->
+            poseStack.pushPose()
+            poseStack.translate(0.5, 0.35, 0.5)
+            poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 4))
+            item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
+            poseStack.popPose()
         }
     }
 
-    private fun renderArmorParts(
-        matrixStack: PoseStack,
-        vertexConsumerProvider: MultiBufferSource,
-        light: Int,
-        armorItem: ArmorItem,
-        hasGlint: Boolean,
-        bipedEntityModel: HumanoidModel<AbstractClientPlayer>,
-        secondLayer: Boolean,
-        r: Float, g: Float, b: Float,
-        overlay: String?
-    ) {
-        val vertexConsumer = ItemRenderer.getArmorFoilBuffer(
-            vertexConsumerProvider,
-            RenderType.armorCutoutNoCull(getArmorTexture(armorItem, secondLayer, overlay)),
-            false,
-            hasGlint
-        )
-        bipedEntityModel.renderToBuffer(matrixStack, vertexConsumer, light, OverlayTexture.NO_OVERLAY, r, g, b, 1.0f)
-    }
-
-    private fun getArmor(slot: EquipmentSlot): HumanoidModel<AbstractClientPlayer> {
-        return if (usesSecondLayer(slot)) leggingsModel else bodyModel
-    }
-
-    private fun usesSecondLayer(slot: EquipmentSlot): Boolean {
-        return slot == EquipmentSlot.LEGS
-    }
-
-    private fun setVisible(slot: EquipmentSlot) {
-        bodyModel.head.visible = slot == EquipmentSlot.HEAD
-        bodyModel.hat.visible = slot == EquipmentSlot.HEAD
-
-        bodyModel.body.visible = slot == EquipmentSlot.CHEST
-        bodyModel.rightArm.visible = slot == EquipmentSlot.CHEST
-        bodyModel.leftArm.visible = slot == EquipmentSlot.CHEST
-
-        leggingsModel.body.visible = slot == EquipmentSlot.LEGS
-        leggingsModel.rightLeg.visible = slot == EquipmentSlot.LEGS
-        leggingsModel.leftLeg.visible = slot == EquipmentSlot.LEGS
-
-        bodyModel.rightLeg.visible = slot == EquipmentSlot.FEET
-        bodyModel.leftLeg.visible = slot == EquipmentSlot.FEET
-    }
-
-    private fun getArmorTexture(armorItem: ArmorItem, bl: Boolean, string: String?): ResourceLocation {
-        val path = "textures/models/armor/" + armorItem.material.name + "_layer_" + (if (bl) 2 else 1) + (if (string == null) "" else "_$string") + ".png"
-        return ModuleFeatureRenderer.MODULAR_ARMOR_TEXTURE_CACHE.computeIfAbsent(path) { id ->
-            if (string == null) ResourceLocation(id) else identifier(id)
+    private fun renderModel(model: HumanoidModel<*>, poseStack: PoseStack, collector: SubmitNodeCollector, light: Int, stack: ItemStack, color: Int, texture: Identifier) {
+        collector.submitCustomGeometry(poseStack, RenderTypes.armorCutoutNoCull(texture), { pose, buffer ->
+            model.renderToBuffer(poseStackFrom(pose), buffer, light, OverlayTexture.NO_OVERLAY, color)
+        })
+        if (stack.hasFoil()) {
+            collector.submitCustomGeometry(poseStack, RenderTypes.armorEntityGlint(), { pose, buffer ->
+                model.renderToBuffer(poseStackFrom(pose), buffer, light, OverlayTexture.NO_OVERLAY, color)
+            })
         }
+    }
+
+    private fun poseStackFrom(pose: PoseStack.Pose): PoseStack {
+        val wrapper = PoseStack()
+        wrapper.mulPose(pose.pose())
+        return wrapper
+    }
+
+    private fun getBaseTexture(slot: EquipmentSlot): Identifier {
+        val path = if (usesSecondLayer(slot)) "textures/entity/equipment/humanoid_leggings/modular.png" else "textures/entity/equipment/humanoid/modular.png"
+        return BASE_TEXTURE_CACHE.computeIfAbsent(path) { id -> Identifier.parse(id) }
+    }
+
+    private fun getModuleTexture(slot: EquipmentSlot, overlay: String): Identifier {
+        val path = "textures/models/armor/modular_layer_" + (if (usesSecondLayer(slot)) 2 else 1) + "_$overlay" + ".png"
+        return MODULE_TEXTURE_CACHE.computeIfAbsent(path) { id -> identifier(id) }
+    }
+
+    private fun usesSecondLayer(slot: EquipmentSlot): Boolean = slot == EquipmentSlot.LEGS
+
+    companion object {
+        private const val EMISSIVE_LIGHT = 15728880
+        private val BASE_TEXTURE_CACHE = mutableMapOf<String, Identifier>()
+        private val MODULE_TEXTURE_CACHE = mutableMapOf<String, Identifier>()
     }
 }

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NNN",
+    "NNN"
+  ],
+  "key": {
+    "N": "#c:tungsten_nuggets"
+  },
+  "result": {
+    "id": "indrev:tungsten_ingot"
+  }
+}

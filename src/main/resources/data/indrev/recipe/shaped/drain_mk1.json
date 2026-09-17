@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GBG",
+    "IMI"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "I": "#c:iron_plates",
+    "B": "minecraft:bucket",
+    "M": "indrev:machine_block"
+  },
+  "result": {
+    "id": "indrev:drain_mk1"
+  }
+}

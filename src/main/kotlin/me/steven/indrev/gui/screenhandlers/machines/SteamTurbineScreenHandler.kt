@@ -22,7 +22,7 @@ class SteamTurbineScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.steam_turbine_mk4", ctx, playerInventory, blockInventory)
+        configure("block.indrev.steam_turbine_mk4", ctx, playerInventory, blockInventory!!)
 
         ctx.execute { world, pos ->
             val blockEntity = world.getBlockEntity(pos) as? SteamTurbineBlockEntity ?: return@execute
@@ -35,11 +35,11 @@ class SteamTurbineScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
                 //"  Consuming: $prefix$a mB"
                                    ""
             }, 1, 2)
-            root.add(WDynamicLabel { "  Generating: ${propertyDelegate[SteamTurbineBlockEntity.GENERATING] / 100.0}" }, 1, 3)
+            root.add(WDynamicLabel { "  Generating: ${propertyDelegate!![SteamTurbineBlockEntity.GENERATING] / 100.0}" }, 1, 3)
 
             //root.add(WFluid(ctx, 0), -1, 0)
 
-            val wKnob = WKnob((propertyDelegate[SteamTurbineBlockEntity.EFFICIENCY] * 3f) + 30f, pos)
+            val wKnob = WKnob((propertyDelegate!![SteamTurbineBlockEntity.EFFICIENCY] * 3f) + 30f, pos)
             root.add(wKnob, 7, 4)
 
             wKnob.setSize(32, 32)
@@ -48,7 +48,7 @@ class SteamTurbineScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("steam_turbine")

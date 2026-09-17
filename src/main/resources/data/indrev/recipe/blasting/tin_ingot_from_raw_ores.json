@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:blasting",
+  "group": "tin_ingots",
+  "ingredient": "#c:raw_tin_ores",
+  "result": "indrev:tin_ingot",
+  "cookingtime": 150
+}

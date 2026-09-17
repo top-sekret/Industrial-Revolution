@@ -86,7 +86,7 @@ class LazuliFluxContainerBlockEntity(tier: Tier, pos: BlockPos, state: BlockStat
 
     override fun fromClientTag(tag: CompoundTag) {
         transferConfig.readNbt(tag)
-        energy = tag.getLong("energy")
+        energy = tag.getLong("energy").orElse(0L)
     }
 
     inner class LazuliFluxContainerEnergyStorage : MachineEnergyStorage() {

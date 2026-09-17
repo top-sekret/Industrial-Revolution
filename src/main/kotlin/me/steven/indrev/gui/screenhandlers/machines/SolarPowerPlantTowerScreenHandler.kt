@@ -47,7 +47,7 @@ class SolarPowerPlantTowerScreenHandler(
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("solar_power_plant_tower")

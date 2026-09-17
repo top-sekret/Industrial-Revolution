@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "#c:gold_dusts"
+    },
+    {
+      "ingredient": "#c:silver_dusts"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:electrum_dust",
+      "count": 2
+    }
+  ],
+  "processTime": 300
+}

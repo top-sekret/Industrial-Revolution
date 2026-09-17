@@ -15,7 +15,8 @@ import net.minecraft.world.entity.boss.wither.WitherBoss
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.item.SwordItem
+import net.minecraft.core.component.DataComponents
+import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.core.BlockPos
 
@@ -46,24 +47,26 @@ class SlaughterBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMa
         cooldown += getProcessingSpeed()
         if (cooldown < config.processSpeed) return
         val fakePlayer = FakePlayer.get(level as ServerLevel)
-        val source = level?.damageSources()?.playerAttack(fakePlayer)
-        val mobs = level?.getEntitiesOfClass(LivingEntity::class.java, getWorkingArea()) { e -> e !is Player && e !is ArmorStand && !e.isDeadOrDying && !e.isInvulnerableTo(source) && (e !is WitherBoss || e.invulnerableTicks <= 0) } ?: emptyList()
+        val source = level!!.damageSources().playerAttack(fakePlayer)
+        val mobs = level?.getEntitiesOfClass(LivingEntity::class.java, getWorkingArea()) { e -> e !is Player && e !is ArmorStand && !e.isDeadOrDying && !e.isInvulnerableTo(level as ServerLevel, source) && (e !is WitherBoss || e.invulnerableTicks <= 0) } ?: emptyList()
         if (mobs.isEmpty() || !canUse(getEnergyCost())) {
             workingState = false
             return
         } else workingState = true
-        val swordStack = inventory.inputSlots.map { inventory.getItem(it) }.firstOrNull { it.item is SwordItem }
-        fakePlayer.inventory.selected = 0
+        val swordStack = inventory.inputSlots.map { inventory.getItem(it) }.firstOrNull { it.has(DataComponents.WEAPON) }
+        fakePlayer.inventory.selectedSlot = 0
         if (swordStack != null && !swordStack.isEmpty && swordStack.damageValue < swordStack.maxDamage) {
-            val swordItem = swordStack.item as SwordItem
+            val swordDamage = swordStack.get(DataComponents.ATTRIBUTE_MODIFIERS)?.modifiers()
+                ?.firstOrNull { it.attribute().unwrapKey().orElse(null) == Attributes.ATTACK_DAMAGE.unwrapKey().orElse(null) }
+                ?.modifier()?.amount()?.toFloat() ?: 1.0f
             use(getEnergyCost())
             mobs.forEach { mob ->
-                swordStack.hurt(1, level?.random, null)
+                swordStack.damageValue += 1
                 if (swordStack.damageValue >= swordStack.maxDamage) swordStack.shrink(1)
 
                 if (mob.isAlive) {
                     mob.redirectDrops(inventory) {
-                        mob.hurt(source, (swordItem.damage * Enhancer.getDamageMultiplier(enhancers)).toFloat())
+                        mob.hurtServer(level as ServerLevel, source, (swordDamage * Enhancer.getDamageMultiplier(enhancers)).toFloat())
                     }
                 }
             }

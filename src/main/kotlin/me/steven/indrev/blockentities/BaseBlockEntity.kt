@@ -2,9 +2,12 @@ package me.steven.indrev.blockentities
 
 import com.google.common.base.Preconditions
 import me.steven.indrev.components.GuiSyncableComponent
+import net.minecraft.core.HolderLookup
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 import net.minecraft.server.level.ServerLevel
@@ -36,24 +39,28 @@ abstract class BaseBlockEntity(type: BlockEntityType<*>, pos: BlockPos, state: B
         return ClientboundBlockEntityDataPacket.create(this)
     }
 
-    override fun getUpdateTag(): CompoundTag {
-        val nbt = super.getUpdateTag()
+    override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag {
+        val nbt = super.getUpdateTag(registries)
         toClientTag(nbt)
         nbt.putBoolean("#c", true)
         return nbt
     }
 
-    override fun saveAdditional(nbt: CompoundTag) {
-        super.saveAdditional(nbt)
+    override fun saveAdditional(out: ValueOutput) {
+        super.saveAdditional(out)
+        val nbt = CompoundTag()
         toTag(nbt)
+        out.store("indrev_data", CompoundTag.CODEC, nbt)
     }
 
-    override fun load(nbt: CompoundTag) {
-        super.load(nbt)
-        if (nbt.contains("#c")) {
-            fromClientTag(nbt)
-        } else {
-            fromTag(nbt)
+    override fun loadAdditional(input: ValueInput) {
+        super.loadAdditional(input)
+        input.read("indrev_data", CompoundTag.CODEC).ifPresent { nbt ->
+            if (nbt.getBoolean("#c").orElse(false)) {
+                fromClientTag(nbt)
+            } else {
+                fromTag(nbt)
+            }
         }
     }
 }

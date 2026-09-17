@@ -9,7 +9,7 @@ interface IRModularItem<T : Module> {
     fun getCompatibleModules(itemStack: ItemStack): Array<T>
 
     fun getInstalled(stack: ItemStack): List<T> {
-        val tag = stack.tag ?: return emptyList()
+        val tag = Module.selectedModules(stack)
         return getCompatibleModules(stack).mapNotNull { module ->
             if (tag.contains(module.key)) module
             else null
@@ -30,8 +30,8 @@ interface IRModularItem<T : Module> {
     }
     fun getCount(stack: ItemStack): Int {
         return getCompatibleModules(stack).map { module ->
-            val tag = stack.tag ?: return@map 0
-            if (tag.contains(module.key)) tag.getInt(module.key)
+            val tag = Module.selectedModules(stack)
+            if (tag.contains(module.key)) tag.getIntOr(module.key, 0)
             else 0
         }.sum()
     }

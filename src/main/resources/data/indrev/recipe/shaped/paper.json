@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "indrev:sawdust",
+    "indrev:sawdust",
+    "indrev:sawdust",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "count": 3,
+    "id": "minecraft:paper"
+  }
+}

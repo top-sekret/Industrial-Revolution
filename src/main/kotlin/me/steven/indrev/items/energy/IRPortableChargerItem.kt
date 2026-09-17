@@ -8,7 +8,8 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.Container
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.level.Level
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.entity.EquipmentSlot
 import team.reborn.energy.api.EnergyStorage
 import team.reborn.energy.api.EnergyStorageUtil
 import team.reborn.energy.impl.SimpleItemEnergyStorageImpl
@@ -23,16 +24,14 @@ class IRPortableChargerItem(
         EnergyStorage.ITEM.registerForItems({ _, ctx -> SimpleItemEnergyStorageImpl.createSimpleStorage(ctx, maxStored, 16384, 16384) }, this)
     }
 
-    override fun getBarColor(stack: ItemStack?): Int = getDurabilityBarColor(stack)
-
-    override fun isBarVisible(stack: ItemStack?): Boolean = hasDurabilityBar(stack)
-
-    override fun getBarWidth(stack: ItemStack?): Int = getDurabilityBarProgress(stack)
-
-    override fun inventoryTick(stack: ItemStack, world: Level?, entity: Entity?, slot: Int, selected: Boolean) {
+    override fun inventoryTick(stack: ItemStack, level: ServerLevel, entity: Entity, slot: EquipmentSlot?) {
         val player = entity as? Player ?: return
-        if (player.offhandItem != stack && player.mainHandItem != stack) return
-        chargeItemsInInv(slot, player.inventory)
+        val invSlot = when (slot) {
+            EquipmentSlot.MAINHAND -> 36 + player.inventory.selectedSlot
+            EquipmentSlot.OFFHAND -> 40
+            else -> return
+        }
+        chargeItemsInInv(invSlot, player.inventory)
     }
 
     override fun getTooltipImage(stack: ItemStack): Optional<TooltipComponent> {

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "BMB",
+    "NBN"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk4",
+    "N": "indrev:enriched_nikolite_ingot",
+    "M": "indrev:machine_block",
+    "B": "indrev:battery",
+    "P": "#c:tungsten_plates"
+  },
+  "result": {
+    "id": "indrev:laser_emitter_mk4"
+  }
+}

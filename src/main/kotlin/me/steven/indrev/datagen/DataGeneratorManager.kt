@@ -15,7 +15,7 @@ import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.Items
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.DyeColor
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -99,16 +99,16 @@ class DataGeneratorManager(namespace: String) {
         }
 
         MetalSpriteRegistry.MATERIAL_PROVIDERS.forEach { (id, model) ->
-            val itemId = ResourceLocation(id.namespace, id.path)
-            val item = BuiltInRegistries.ITEM.get(itemId)
-            if (item != Items.AIR) {
+            val itemId = Identifier.fromNamespaceAndPath(id.namespace, id.path)
+            val item = BuiltInRegistries.ITEM.get(itemId).orElse(null)?.value()
+            if (item != null && item != Items.AIR) {
                 if (item is BlockItem) {
                     blockModelGenerator.register(item.block, BlockModelGenerator.CUBE_ALL(item.block))
                 }
                 if (id.toString().contains("sword"))
-                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory0<ResourceLocation>()(id))
+                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory0<Identifier>()(id))
                 else
-                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory<ResourceLocation>()(id))
+                    metalSpriteGenerator.register(id, ImageFactory.simpleFactory<Identifier>()(id))
                 val factory =
                     if (model.type == MetalModel.TransformationType.HANDHELD) ItemModelGenerator.HANDHELD
                     else ItemModelGenerator.DEFAULT_ITEM
@@ -155,7 +155,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: ResourceLocation): String {
+            override fun getFileName(t: String, id: Identifier): String {
                 var fileName = super.getFileName(t, id)
                 val index = fileName.indexOf("_")
                 if (index != -1) fileName = fileName.substring(0, index)
@@ -180,7 +180,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: ResourceLocation): String = "pulverizer/${super.getFileName(t, id)}_$fileSuffix"
+            override fun getFileName(t: String, id: Identifier): String = "pulverizer/${super.getFileName(t, id)}_$fileSuffix"
         }
     }
 
@@ -209,7 +209,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: ResourceLocation): String = "shaped/raw_${ore}_block"
+            override fun getFileName(t: String, id: Identifier): String = "shaped/raw_${ore}_block"
         }
     }
 
@@ -228,7 +228,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: ResourceLocation): String = "shapeless/raw_${ore}"
+            override fun getFileName(t: String, id: Identifier): String = "shapeless/raw_${ore}"
         }
     }
     private fun createTag(item: String): JsonFactory<String> {
@@ -242,7 +242,7 @@ class DataGeneratorManager(namespace: String) {
                 return obj
             }
 
-            override fun getFileName(t: String, id: ResourceLocation): String = "${super.getFileName(t, id)}s"
+            override fun getFileName(t: String, id: Identifier): String = "${super.getFileName(t, id)}s"
         }
     }
 
@@ -270,7 +270,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: ResourceLocation): String = "fluid_infusing/harden_${color}_concrete_powder"
+            override fun getFileName(t: String, id: Identifier): String = "fluid_infusing/harden_${color}_concrete_powder"
         }
     }
 
@@ -289,7 +289,7 @@ class DataGeneratorManager(namespace: String) {
                 return json
             }
 
-            override fun getFileName(t: String, id: ResourceLocation): String = "upgrade/${super.getFileName(t, id)}"
+            override fun getFileName(t: String, id: Identifier): String = "upgrade/${super.getFileName(t, id)}"
         }
     }
 }

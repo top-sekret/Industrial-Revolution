@@ -28,10 +28,10 @@ class BiomassGeneratorScreenHandler(
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.biomass_generator", ctx, playerInventory, blockInventory)
+        configure("block.indrev.biomass_generator", ctx, playerInventory, blockInventory!!)
 
         // Fuel input
-        root.add(WItemSlot.of(blockInventory, 2), 4, 2)
+        root.add(WItemSlot.of(blockInventory!!, 2), 4, 2)
         // Burning widget
 
         val wFuel = query<BiomassGeneratorBlockEntity, WCustomBar> { be -> fuelBar(be) }
@@ -41,7 +41,7 @@ class BiomassGeneratorScreenHandler(
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("biomass_generator")

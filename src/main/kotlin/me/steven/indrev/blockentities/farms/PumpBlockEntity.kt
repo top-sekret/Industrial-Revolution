@@ -188,12 +188,12 @@ class PumpBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     override fun fromTag(tag: CompoundTag) {
-        pipePosition = tag.getDouble("MovingTicks")
+        pipePosition = tag.getDouble("MovingTicks").orElse(0.0)
         super.fromTag(tag)
     }
 
     override fun fromClientTag(tag: CompoundTag) {
-        pipePosition = tag.getDouble("MovingTicks")
+        pipePosition = tag.getDouble("MovingTicks").orElse(0.0)
     }
 
     override fun toClientTag(tag: CompoundTag) {

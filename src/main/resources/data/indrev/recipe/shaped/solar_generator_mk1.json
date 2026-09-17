@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "NMN",
+    "IBI"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk1",
+    "I": "#c:bronze_plates",
+    "N": "indrev:nikolite_dust",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:solar_generator_mk1"
+  }
+}

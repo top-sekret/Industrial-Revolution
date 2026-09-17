@@ -27,13 +27,13 @@ class CompressorFactoryScreenHandler (
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.compressor_factory", ctx, playerInventory, blockInventory, widgetPos = 0.15)
+        configure("block.indrev.compressor_factory", ctx, playerInventory, blockInventory!!, widgetPos = 0.15)
         withBlockEntity<CompressorFactoryBlockEntity> { blockEntity ->
             val slotsAmount = 5
             val offset = 2.2
 
             for ((index, slot) in blockEntity.inventoryComponent!!.inventory.inputSlots.withIndex()) {
-                val inputSlot = WItemSlot.of(blockInventory, slot)
+                val inputSlot = WItemSlot.of(blockInventory!!, slot)
                 root.add(inputSlot, offset + (index * 1.4), 0.6)
             }
 
@@ -43,7 +43,7 @@ class CompressorFactoryScreenHandler (
             }
 
             for ((index, slot) in blockEntity.inventoryComponent!!.inventory.outputSlots.withIndex()) {
-                val outputSlot = WItemSlot.of(blockInventory, slot)
+                val outputSlot = WItemSlot.of(blockInventory!!, slot)
                 root.add(outputSlot, offset + (index * 1.4), 2.9)
                 outputSlot.addChangeListener { _, _, _, _ ->
                     val player = playerInventory.player
@@ -58,7 +58,7 @@ class CompressorFactoryScreenHandler (
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("compressor_factory_screen")

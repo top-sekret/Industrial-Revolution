@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:lilac"
+    },
+    {
+      "ingredient": "minecraft:bone_meal"
+    }
+  ],
+  "output": [
+    {
+      "item": "minecraft:lilac",
+      "count": 2
+    }
+  ],
+  "processTime": 600
+}

@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [
+    "indrev:raw_lead_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "indrev:raw_lead"
+  }
+}

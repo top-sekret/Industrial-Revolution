@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "GMG",
+    "BNB"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk4",
+    "I": "#c:steel_plates",
+    "N": "indrev:enriched_nikolite_ingot",
+    "B": "indrev:battery",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "indrev:modular_workbench_mk4"
+  }
+}

@@ -36,15 +36,15 @@ class SlaughterScreenHandler(
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.slaughter", ctx, playerInventory, blockInventory)
+        configure("block.indrev.slaughter", ctx, playerInventory, blockInventory!!)
 
         val outputFrame = WSprite(identifier("textures/gui/output_frame.png"))
         root.add(outputFrame, 5.1, 0.7)
         outputFrame.setSize(58, 62)
 
         val outputSlot = WTooltipedItemSlot.of(
-            blockInventory,
-            (blockInventory as IRInventory).outputSlots.first(),
+            blockInventory!!,
+            (blockInventory!! as IRInventory).outputSlots.first(),
             3,
             3,
             translatable("gui.indrev.output_slot_type")
@@ -52,8 +52,8 @@ class SlaughterScreenHandler(
         outputSlot.isInsertingAllowed = false
         root.add(outputSlot, 5.2, 1.0)
 
-        val swordSlot = WTooltipedItemSlot.of(blockInventory, 1, translatable("gui.indrev.slaughter_input_sword"))
-        swordSlot.setIcon(ctx, blockInventory, 1, SWORD_ICON)
+        val swordSlot = WTooltipedItemSlot.of(blockInventory!!, 1, translatable("gui.indrev.slaughter_input_sword"))
+        swordSlot.setIcon(ctx, blockInventory!!, 1, SWORD_ICON)
         root.add(swordSlot, 2.5, 1.5)
 
         val slider = WSlider(1, 10, Axis.HORIZONTAL)
@@ -73,7 +73,7 @@ class SlaughterScreenHandler(
         root.validate(this)
     }
 
-    override fun removed(player: Player?) {
+    override fun removed(player: Player) {
         super.removed(player)
         AOEMachineBlockEntity.sendValueUpdatePacket(value, ctx)
     }

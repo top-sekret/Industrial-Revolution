@@ -1,0 +1,10 @@
+{
+  "type": "indrev:selfremainder",
+  "ingredients": [
+    "#c:tin_ingots",
+    "indrev:hammer"
+  ],
+  "result": {
+    "id": "indrev:tin_plate"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "BLB",
+    "NBN"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk4",
+    "N": "indrev:enriched_nikolite_ingot",
+    "P": "#c:lead_plates",
+    "L": "indrev:lazuli_flux_container_mk3",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:lazuli_flux_container_mk4"
+  }
+}

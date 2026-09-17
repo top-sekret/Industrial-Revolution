@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "#minecraft:copper_ores"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_copper_still",
+      "amount": 36000
+    }
+  ],
+  "processTime": 600
+}

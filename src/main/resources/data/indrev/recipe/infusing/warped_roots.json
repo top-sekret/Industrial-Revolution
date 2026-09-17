@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:warped_roots"
+    },
+    {
+      "ingredient": "minecraft:bone_meal"
+    }
+  ],
+  "output": [
+    {
+      "item": "minecraft:warped_roots",
+      "count": 2
+    }
+  ],
+  "processTime": 600
+}

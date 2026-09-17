@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smelting",
+  "group": "electrum_ingots",
+  "ingredient": "#c:electrum_dusts",
+  "result": "indrev:electrum_ingot",
+  "cookingtime": 200
+}

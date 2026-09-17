@@ -12,14 +12,16 @@ import me.steven.indrev.recipes.machines.ModuleRecipe
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.tools.modular.ArmorModule
 import me.steven.indrev.tools.modular.IRModularItem
+import me.steven.indrev.tools.modular.Module
 import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
 import me.steven.indrev.utils.getRecipes
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.item.ItemStack
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.core.BlockPos
+import net.minecraft.server.level.ServerLevel
 
 class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     : MachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.MODULAR_WORKBENCH_REGISTRY, pos, state) {
@@ -52,11 +54,11 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     private var state: State by autosync(STATE_ID, State.IDLE, State.values())
 
-    var selectedRecipe: ResourceLocation? = null
+    var selectedRecipe: Identifier? = null
     var recipe: ModuleRecipe? = null
         get() {
             if (selectedRecipe != null)
-                field = level!!.recipeManager.getRecipes(ModuleRecipe.TYPE)[selectedRecipe]!!
+                field = (level as ServerLevel).recipeAccess().getRecipes(ModuleRecipe.TYPE)[selectedRecipe]!!
             return field
         }
 
@@ -113,7 +115,7 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                 processTime += config.processSpeed.toInt()
                 if (processTime >= maxProcessTime) {
                     inventory.setItem(1, ItemStack.EMPTY)
-                    val tag = targetStack.orCreateTag
+                    val tag = Module.selectedModules(targetStack)
                     when {
                         module == ArmorModule.COLOR -> {
                             if (targetItem !is IRModularArmorItem) return
@@ -121,16 +123,19 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
                             targetItem.setColor(targetStack, colorModuleItem.color)
                         }
                         tag.contains(module.key) -> {
-                            val level = tag.getInt(module.key) + 1
-                            tag.putInt(module.key, level.coerceAtMost(module.maxLevel))
+                            tag.putInt(module.key, (tag.getIntOr(module.key, 0) + 1).coerceAtMost(module.maxLevel))
+                            Module.setSelectedModules(targetStack, tag)
                         }
-                        else -> tag.putInt(module.key, 1)
+                        else -> {
+                            tag.putInt(module.key, 1)
+                            Module.setSelectedModules(targetStack, tag)
+                        }
                     }
                     processTime = 0
                     state = State.IDLE
                 }
             } else if (energy > 0 && !targetStack.isEmpty && !moduleStack.isEmpty && compatible.contains(module)) {
-                val tag = targetStack.orCreateTag
+                val tag = Module.selectedModules(targetStack)
                 if (tag.contains(module.key)) {
                     val level = module.getMaxInstalledLevel(targetStack)
                     if (module != ArmorModule.COLOR && level >= module.maxLevel) {
@@ -151,9 +156,9 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     private fun isProcessing(): Boolean = processTime > 0 && energy > 0
 
     override fun fromTag(tag: CompoundTag) {
-        processTime = tag.getInt("ProcessTime")
+        processTime = tag.getInt("ProcessTime").orElse(0)
         if (tag.contains("SelectedRecipe"))
-            selectedRecipe = ResourceLocation(tag.getString("SelectedRecipe"))
+            selectedRecipe = Identifier.parse(tag.getString("SelectedRecipe").orElse(""))
         super.fromTag(tag)
     }
 
@@ -166,7 +171,7 @@ class ModularWorkbenchBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     override fun fromClientTag(tag: CompoundTag) {
         if (tag.contains("SelectedRecipe"))
-            selectedRecipe = ResourceLocation(tag.getString("SelectedRecipe"))
+            selectedRecipe = Identifier.parse(tag.getString("SelectedRecipe").orElse(""))
         inventoryComponent!!.readNbt(tag)
     }
 

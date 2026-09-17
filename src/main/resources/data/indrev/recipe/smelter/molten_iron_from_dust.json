@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "#c:iron_dusts"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_iron_still",
+      "amount": 9000
+    }
+  ],
+  "processTime": 600
+}

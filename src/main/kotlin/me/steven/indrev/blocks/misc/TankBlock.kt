@@ -8,6 +8,7 @@ import me.steven.indrev.utils.*
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.EntityBlock
 import net.minecraft.world.level.block.state.BlockState
@@ -15,7 +16,6 @@ import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityTicker
 import net.minecraft.world.level.block.entity.BlockEntityType
-import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.context.BlockPlaceContext
@@ -25,7 +25,6 @@ import net.minecraft.stats.Stats
 import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.level.block.state.properties.BooleanProperty
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
-import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.phys.shapes.BooleanOp
@@ -34,10 +33,12 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.phys.shapes.VoxelShape
 import net.minecraft.world.phys.shapes.Shapes
-import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.LevelReader
+import net.minecraft.world.level.ScheduledTickAccess
 import net.minecraft.world.level.chunk.ChunkAccess
+import net.minecraft.util.RandomSource
 import java.util.stream.Stream
 
 class TankBlock(settings: Properties) : Block(settings), EntityBlock {
@@ -46,26 +47,26 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
         this.registerDefaultState(stateDefinition.any().setValue(UP, false).setValue(DOWN, false))
     }
 
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
-        builder?.add(UP, DOWN)
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        builder.add(UP, DOWN)
     }
 
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = TankBlockEntity(pos, state)
 
-    override fun <T : BlockEntity?> getTicker(
+    override fun <T : BlockEntity> getTicker(
         world: Level,
-        state: BlockState?,
-        type: BlockEntityType<T>?
+        state: BlockState,
+        type: BlockEntityType<T>
     ): BlockEntityTicker<T>? {
         return if (world.isClientSide) null
         else BlockEntityTicker { world, pos, state, blockEntity -> TankBlockEntity.tick(world, pos, state, blockEntity as TankBlockEntity) }
     }
 
-    override fun getShape(
+    override fun getCollisionShape(
         state: BlockState,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
+        level: net.minecraft.world.level.BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
     ): VoxelShape {
         val isDown = state.getValue(DOWN)
         val isUp = state.getValue(UP)
@@ -77,8 +78,9 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
         }
     }
 
-    override fun use(
-        state: BlockState?,
+    override fun useItemOn(
+        itemStack: ItemStack,
+        state: BlockState,
         world: Level,
         pos: BlockPos,
         player: Player,
@@ -97,27 +99,17 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
     }
 
     override fun playerDestroy(
-        world: Level?,
-        player: Player?,
-        pos: BlockPos?,
-        state: BlockState?,
-        blockEntity: BlockEntity?,
-        toolStack: ItemStack?
-    ) {
-        if (world?.isClientSide == true) return
-        player?.awardStat(Stats.BLOCK_MINED.get(this))
-        player?.causeFoodExhaustion(0.005f)
-        writeNbtComponents(world, player, pos, state, blockEntity, toolStack)
-    }
-
-    override fun onRemove(
-        state: BlockState?,
-        world: Level,
+        level: Level,
+        player: Player,
         pos: BlockPos,
-        newState: BlockState?,
-        moved: Boolean
+        state: BlockState,
+        blockEntity: BlockEntity?,
+        destroyedWith: ItemStack
     ) {
-        super.onRemove(state, world, pos, newState, moved)
+        if (level.isClientSide) return
+        player.awardStat(Stats.BLOCK_MINED.get(this))
+        player.causeFoodExhaustion(0.005f)
+        writeNbtComponents(level, player, pos, state, blockEntity, destroyedWith)
     }
 
     fun writeNbtComponents(
@@ -128,63 +120,51 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
         blockEntity: BlockEntity?,
         toolStack: ItemStack?
     ) {
-        if (world is ServerLevel) {
-            getDrops(state, world, pos, blockEntity, player, toolStack).forEach { stack ->
+        if (world is ServerLevel && state != null && pos != null) {
+            getDrops(state, world, pos, blockEntity, player, toolStack ?: ItemStack.EMPTY).forEach { stack ->
                 if (blockEntity is TankBlockEntity) {
-                    val tag = stack.orCreateTag
+                    val tag = CompoundTag()
                     blockEntity.fluidComponent.toTag(tag)
+                    stack.set(me.steven.indrev.components.IRDataComponents.TANK_DATA, tag)
                 }
                 popResource(world, pos, stack)
             }
-            state!!.spawnAfterBreak(world, pos, toolStack, true)
+            state.spawnAfterBreak(world, pos, toolStack ?: ItemStack.EMPTY, true)
         }
     }
 
     override fun updateShape(
         state: BlockState,
-        direction: Direction?,
-        newState: BlockState,
-        world: LevelAccessor,
+        level: LevelReader,
+        ticks: ScheduledTickAccess,
         pos: BlockPos,
-        posFrom: BlockPos
+        directionToNeighbour: Direction,
+        neighbourPos: BlockPos,
+        neighbourState: BlockState,
+        random: RandomSource
     ): BlockState {
-        if (world.isClientSide) return state
-        val connects = isConnectable(world as Level, pos, posFrom)
-        return when (direction) {
-            Direction.UP -> state.setValue(UP, newState.`is`(this) && newState.getValue(DOWN) && connects)
-            Direction.DOWN -> state.setValue(DOWN, newState.`is`(this) && newState.getValue(UP) && connects)
+        if (level.isClientSide) return state
+        val connects = isConnectable(level as Level, pos, neighbourPos)
+        return when (directionToNeighbour) {
+            Direction.UP -> state.setValue(UP, neighbourState.`is`(this) && neighbourState.getValue(DOWN) && connects)
+            Direction.DOWN -> state.setValue(DOWN, neighbourState.`is`(this) && neighbourState.getValue(UP) && connects)
             else -> state
         }
     }
 
     override fun setPlacedBy(
-        world: Level,
+        level: Level,
         pos: BlockPos,
         state: BlockState,
         placer: LivingEntity?,
-        itemStack: ItemStack?
+        itemStack: ItemStack
     ) {
-        val tag = itemStack?.tag
-        if (world.isClientSide) return
-        val tankEntity = world.getBlockEntity(pos) as? TankBlockEntity ?: return
-        if (tag?.isEmpty == false) {
+        val tag = itemStack.components[me.steven.indrev.components.IRDataComponents.TANK_DATA]
+        if (level.isClientSide) return
+        val tankEntity = level.getBlockEntity(pos) as? TankBlockEntity ?: return
+        if (tag != null && !tag.isEmpty) {
             tankEntity.fluidComponent.fromTag(tag)
         }
-    }
-
-    override fun appendHoverText(
-        stack: ItemStack?,
-        world: BlockGetter?,
-        tooltip: MutableList<Component>?,
-        options: TooltipFlag?
-    ) {
-        val tag = stack?.tag
-        val tanksTag = tag?.getCompound("tanks") ?: return
-        val volume = tanksTag.allKeys?.map { key ->
-            val tankTag = tanksTag.getCompound(key).getCompound("fluids")
-            IRFluidAmount(FluidVariant.fromNbt(tankTag.getCompound("variant")), tankTag.getLong("amt"))
-        }?.firstOrNull() ?: return
-        tooltip?.addAll(getTooltip(volume.resource, volume.amount, bucket*8))
     }
 
     override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
@@ -195,8 +175,9 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
                 TODO("Not yet implemented")
             }
         } }, bucket, 1)
-        if (ctx.itemInHand.tag != null && !ctx.itemInHand.tag!!.isEmpty)
-            fluidComponent.fromTag(ctx.itemInHand.tag)
+        val handTag = ctx.itemInHand.components[me.steven.indrev.components.IRDataComponents.TANK_DATA]
+        if (handTag != null && !handTag.isEmpty)
+            fluidComponent.fromTag(handTag)
         val connectsUp = isConnectable(world, fluidComponent, blockPos.above())
         val connectsDown = isConnectable(world, fluidComponent, blockPos.below())
         return defaultBlockState()
@@ -219,18 +200,11 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
         else firstInv[0].variant == secondInv.initialFluid
     }
 
-    override fun getCloneItemStack(world: BlockGetter?, pos: BlockPos?, state: BlockState?): ItemStack {
-        val stack = super.getCloneItemStack(world, pos, state)
-        val blockEntity = world?.getBlockEntity(pos) as? TankBlockEntity ?: return stack
-        blockEntity.fluidComponent.toTag(stack.orCreateTag)
-        return stack
-    }
-
     companion object {
 
         val UP: BooleanProperty = BooleanProperty.create("up")
         val DOWN: BooleanProperty = BooleanProperty.create("down")
-        
+
         val SINGLE_TANK_SHAPE = Stream.of(
             box(1.0, 14.0, 1.0, 15.0, 15.0, 15.0),
             box(1.0, 0.0, 1.0, 15.0, 1.0, 15.0),

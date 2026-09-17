@@ -1,0 +1,16 @@
+{
+  "type": "indrev:recycle",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:beetroot",
+      "count": 2
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:biomass",
+      "count": 3
+    }
+  ],
+  "processTime": 200
+}

@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:lily_of_the_valley"
+    },
+    {
+      "ingredient": "minecraft:bone_meal"
+    }
+  ],
+  "output": [
+    {
+      "item": "minecraft:lily_of_the_valley",
+      "count": 2
+    }
+  ],
+  "processTime": 600
+}

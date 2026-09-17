@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 
-object NetworkEvents : ServerTickEvents.EndWorldTick, ServerBlockEntityEvents.Load, ServerLifecycleEvents.ServerStopping {
+object NetworkEvents : ServerTickEvents.EndLevelTick, ServerBlockEntityEvents.Load, ServerLifecycleEvents.ServerStopping {
     override fun onEndTick(world: ServerLevel) {
         Network.Type.ENERGY.getNetworkState(world).tick(world)
         Network.Type.FLUID.getNetworkState(world).tick(world)

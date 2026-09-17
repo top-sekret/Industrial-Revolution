@@ -1,6 +1,6 @@
 package me.steven.indrev.datagen
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.io.File
 
 abstract class DataGenerator<T, P>(val dir: File, val namespace: String, val fallback: (T) -> DataFactory<T, P>) {
@@ -17,12 +17,12 @@ abstract class DataGenerator<T, P>(val dir: File, val namespace: String, val fal
         generators[obj] = factory
     }
 
-    fun generate(identifier: ResourceLocation, obj: T): Boolean {
+    fun generate(identifier: Identifier, obj: T): Boolean {
         val jsonFactory = this[obj]
         return generate(identifier, obj, jsonFactory)
     }
 
-    fun generate(identifier: ResourceLocation, obj: T, factory: DataFactory<T, P>): Boolean {
+    fun generate(identifier: Identifier, obj: T, factory: DataFactory<T, P>): Boolean {
         val file = File(dir, "${factory.getFileName(obj, identifier)}.${factory.extension}")
         file.parentFile.mkdirs()
         val output = factory.generate()

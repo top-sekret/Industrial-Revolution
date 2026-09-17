@@ -3,21 +3,36 @@ package me.steven.indrev.packets.common
 import me.steven.indrev.blockentities.farms.AOEMachineBlockEntity
 import me.steven.indrev.utils.identifier
 import me.steven.indrev.utils.isLoaded
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
+import net.minecraft.core.BlockPos
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 
-object UpdateAOEMachineRangePacket  {
+object UpdateAOEMachineRangePacket {
 
-    val UPDATE_VALUE_PACKET_ID = identifier("update_value_packet") 
+    val TYPE = CustomPacketPayload.Type<Payload>(identifier("update_value_packet"))
 
-     fun register() {
-        ServerPlayNetworking.registerGlobalReceiver(UPDATE_VALUE_PACKET_ID) { server, player, _, buf, _ ->
-            val value = buf.readInt()
-            val pos = buf.readBlockPos()
-            val world = player.level()
-            server.execute {
-                if (world.isLoaded(pos)) {
-                    val blockEntity = world.getBlockEntity(pos) as? AOEMachineBlockEntity<*> ?: return@execute
-                    blockEntity.range = value
+    data class Payload(val value: Int, val pos: BlockPos) : CustomPacketPayload {
+        override fun type() = TYPE
+    }
+
+    val CODEC: StreamCodec<RegistryFriendlyByteBuf, Payload> = CustomPacketPayload.codec(
+        { p, buf -> buf.writeVarInt(p.value); buf.writeBlockPos(p.pos) },
+        { buf -> Payload(buf.readVarInt(), buf.readBlockPos()) }
+    )
+
+    fun register() {
+        PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC)
+        ServerPlayNetworking.registerGlobalReceiver(TYPE) { payload, context ->
+            val server = context.server()
+            val player = context.player()
+            server.run {
+                val world = player.level()
+                if (world.isLoaded(payload.pos)) {
+                    val blockEntity = world.getBlockEntity(payload.pos) as? AOEMachineBlockEntity<*> ?: return@run
+                    blockEntity.range = payload.value
                     blockEntity.setChanged()
                     blockEntity.sync()
                 }

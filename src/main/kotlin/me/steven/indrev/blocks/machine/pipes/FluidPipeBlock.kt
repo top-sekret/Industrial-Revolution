@@ -22,13 +22,8 @@ import net.minecraft.world.level.BlockGetter
 import java.util.function.IntFunction
 
 class FluidPipeBlock(settings: Properties, tier: Tier) : BasePipeBlock(settings, tier, Network.Type.FLUID) {
-    override fun appendHoverText(
-        stack: ItemStack?,
-        world: BlockGetter?,
-        tooltip: MutableList<Component>?,
-        options: TooltipFlag?
-    ) {
-        tooltip?.add(
+    override fun appendExtraTooltip(builder: java.util.function.Consumer<Component>) {
+        builder.accept(
             translatable("gui.indrev.tooltip.maxTransferRate").withStyle(ChatFormatting.AQUA)
                 .append(translatable("gui.indrev.tooltip.fluidsec", getMaxTransferRate()).withStyle(ChatFormatting.GRAY))
         )

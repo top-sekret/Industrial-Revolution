@@ -50,7 +50,7 @@ class ScrewdriverScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Con
             val configTypeButton = WButton(currentType.title)
             configTypeButton.setOnClick {
                 currentType = currentType.next(availableTypes)
-                configTypeButton.label = currentType.title
+                configTypeButton.setLabel(currentType.title)
                 root.remove(widget)
                 widget = configs[currentType]?.getConfigurationPanel(world, pos, blockEntity, playerInventory, currentType) ?: return@setOnClick
                 root.add(widget, 0, configY)
@@ -64,13 +64,13 @@ class ScrewdriverScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Con
         root.validate(this)
     }
 
-    override fun removed(player: Player?) {
+    override fun removed(player: Player) {
         super.removed(player)
         if (player is ServerPlayer) {
             ctx.execute { world, pos ->
                 val blockEntity = world.getBlockEntity(pos) as? LazuliFluxContainerBlockEntity ?: return@execute
                 blockEntity.sync()
-                world.blockUpdated(pos, blockEntity.blockState.block)
+                world.updateNeighborsAt(pos, blockEntity.blockState.block)
             }
         }
     }

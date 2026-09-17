@@ -24,15 +24,15 @@ class SawmillScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.sawmill", ctx, playerInventory, blockInventory)
+        configure("block.indrev.sawmill", ctx, playerInventory, blockInventory!!)
 
-        val inputSlot = WItemSlot.of(blockInventory, 2)
+        val inputSlot = WItemSlot.of(blockInventory!!, 2)
         root.add(inputSlot, 3.0, 1.8)
 
         val processWidget = query<SawmillBlockEntity, WCustomBar> { be -> processBar(be, SawmillBlockEntity.CRAFTING_COMPONENT_ID) }
         root.add(processWidget, 4.15, 1.8)
 
-        val outputSlots = WItemSlot.of(blockInventory, 3, 2, 2)
+        val outputSlots = WItemSlot.of(blockInventory!!, 3, 2, 2)
         outputSlots.isInsertingAllowed = false
         root.add(outputSlots, 5.5, 1.3)
 

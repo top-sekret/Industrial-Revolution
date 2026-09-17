@@ -1,14 +1,16 @@
 package me.steven.indrev.blocks.misc
 
+import me.steven.indrev.utils.sidedSuccess
+import me.steven.indrev.utils.withId
 import me.steven.indrev.blockentities.farms.BiomassComposterBlockEntity
 import me.steven.indrev.registry.IRBlockRegistry
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.bucket
-import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
+import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.ComposterBlock
@@ -27,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.Level
 
-class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)), EntityBlock {
+class BiomassComposterBlock(id: String) : Block(BlockBehaviour.Properties.ofFullCopy(Blocks.COMPOSTER).withId(id)), EntityBlock {
 
     init {
         this.registerDefaultState(stateDefinition.any().setValue(CLOSED, false))
@@ -35,7 +37,7 @@ class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)
 
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = BiomassComposterBlockEntity(pos, state)
 
-    override fun <T : BlockEntity?> getTicker(
+    override fun <T : BlockEntity> getTicker(
         world: Level,
         state: BlockState,
         type: BlockEntityType<T>
@@ -48,17 +50,18 @@ class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)
         }
     }
 
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
-        builder?.add(CLOSED)
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        builder.add(CLOSED)
     }
 
-    override fun use(
+    override fun useItemOn(
+        itemStack: ItemStack,
         state: BlockState,
         world: Level,
         pos: BlockPos,
         player: Player,
         hand: InteractionHand,
-        hit: BlockHitResult?
+        hit: BlockHitResult
     ): InteractionResult {
         val stack = player.getItemInHand(hand)
         val blockEntity = world.getBlockEntity(pos) as? BiomassComposterBlockEntity ?: return InteractionResult.PASS
@@ -68,7 +71,7 @@ class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)
             blockEntity.setChanged()
             if (!world.isClientSide)
                 blockEntity.sync()
-            return InteractionResult.sidedSuccess(world.isClientSide)
+            return sidedSuccess(world.isClientSide)
         } else if (ComposterBlock.COMPOSTABLES.contains(stack.item) || stack.isEmpty) {
             compost(stack, player, blockEntity, world)
         } else if (state.getValue(CLOSED)) {
@@ -81,7 +84,7 @@ class BiomassComposterBlock : Block(FabricBlockSettings.copyOf(Blocks.COMPOSTER)
                 stack.shrink(1)
         } else return InteractionResult.FAIL
 
-        return InteractionResult.sidedSuccess(world.isClientSide)
+        return sidedSuccess(world.isClientSide)
     }
 
     private fun compost(stack: ItemStack, player: Player, blockEntity: BiomassComposterBlockEntity, world: Level) {

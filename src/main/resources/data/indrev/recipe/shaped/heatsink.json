@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "FCF",
+    "TCT"
+  ],
+  "key": {
+    "C": "indrev:coolant_bucket",
+    "T": "#c:tin_plates",
+    "F": "indrev:fan"
+  },
+  "result": {
+    "id": "indrev:heatsink"
+  }
+}

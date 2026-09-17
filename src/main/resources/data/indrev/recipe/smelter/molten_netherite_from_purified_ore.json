@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "indrev:netherite_scrap_purified_ore"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_netherite_still",
+      "amount": 1000
+    }
+  ],
+  "processTime": 600
+}

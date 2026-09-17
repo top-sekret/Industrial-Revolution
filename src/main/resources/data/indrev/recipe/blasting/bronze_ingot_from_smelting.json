@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:blasting",
+  "group": "bronze_ingots",
+  "ingredient": "#c:bronze_dusts",
+  "result": "indrev:bronze_ingot",
+  "cookingtime": 200
+}

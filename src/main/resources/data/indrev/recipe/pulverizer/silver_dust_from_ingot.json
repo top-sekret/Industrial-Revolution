@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "#c:silver_ingots"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:silver_dust",
+      "count": 1
+    }
+  ],
+  "processTime": 150
+}

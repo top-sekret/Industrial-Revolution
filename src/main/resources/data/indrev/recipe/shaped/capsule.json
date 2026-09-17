@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PMP",
+    "M M",
+    "LML"
+  ],
+  "key": {
+    "M": "minecraft:glass",
+    "P": "#c:tungsten_plates",
+    "L": "#c:lead_plates"
+  },
+  "result": {
+    "id": "indrev:capsule"
+  }
+}

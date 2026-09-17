@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "OCO",
+    " O "
+  ],
+  "key": {
+    "O": "indrev:cooler_cell",
+    "C": "indrev:circuit_mk1",
+    "E": "indrev:empty_enhancer"
+  },
+  "result": {
+    "id": "indrev:speed_enhancer"
+  }
+}

@@ -17,33 +17,35 @@ import net.minecraft.ChatFormatting
 import net.minecraft.world.Containers
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.level.Level
 
 class IRServoItem(settings: Properties, val type: EndpointData.Type) : Item(settings) {
 
     override fun appendHoverText(
         stack: ItemStack,
-        world: Level?,
-        tooltip: MutableList<Component>,
-        context: TooltipFlag?
+        context: Item.TooltipContext,
+        display: net.minecraft.world.item.component.TooltipDisplay,
+        builder: java.util.function.Consumer<Component>,
+        flag: TooltipFlag
     ) {
-        tooltip.add(translatable("$descriptionId.tooltip"))
-        tooltip.add(EMPTY)
+        val lines = mutableListOf<Component>()
+        lines.add(translatable("$descriptionId.tooltip"))
+        lines.add(EMPTY)
         val modeString = getMode(stack).toString().lowercase()
-        tooltip.add(translatable("item.indrev.servo.mode")
+        lines.add(translatable("item.indrev.servo.mode")
             .append(translatable("item.indrev.servo.mode.$modeString").withStyle(ChatFormatting.BLUE)))
-        tooltip.add(translatable("item.indrev.servo.mode.$modeString.tooltip").withStyle(ChatFormatting.DARK_GRAY))
+        lines.add(translatable("item.indrev.servo.mode.$modeString.tooltip").withStyle(ChatFormatting.DARK_GRAY))
+        lines.forEach { builder.accept(it) }
     }
 
-    override fun use(world: Level?, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack> {
-        if (world?.isClientSide == true) return InteractionResultHolder.pass(user.getItemInHand(hand))
-        val stack = user.getItemInHand(hand)
+    override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResult {
+        if (level.isClientSide) return InteractionResult.PASS
+        val stack = player.getItemInHand(hand) ?: return InteractionResult.FAIL
         val newMode = getMode(stack).next()
-        stack.orCreateTag.putString("mode", newMode.toString())
-        user.displayClientMessage(translatable("item.indrev.servo.mode")
-            .append(translatable("item.indrev.servo.mode.${newMode.toString().lowercase()}").withStyle(ChatFormatting.BLUE)), true)
-        return InteractionResultHolder.consume(stack)
+        stack.set(me.steven.indrev.components.IRDataComponents.SERVO_MODE, newMode.toString())
+        player.sendOverlayMessage(translatable("item.indrev.servo.mode")
+            .append(translatable("item.indrev.servo.mode.${newMode.toString().lowercase()}").withStyle(ChatFormatting.BLUE)))
+        return InteractionResult.CONSUME
     }
 
     override fun useOn(context: UseOnContext): InteractionResult {
@@ -75,7 +77,7 @@ class IRServoItem(settings: Properties, val type: EndpointData.Type) : Item(sett
                                 else -> {}
                             }
                         }
-                        val data = networkState.getEndpointData(pos, dir, true) ?: return@also context.player!!.displayClientMessage(literal("Failed to put servo"), true)
+                        val data = networkState.getEndpointData(pos, dir, true) ?: return@also context.player!!.sendOverlayMessage(literal("Failed to put servo"))
                         data.type = type
                         data.mode = getMode(stack)
                         networkState.version++
@@ -92,7 +94,7 @@ class IRServoItem(settings: Properties, val type: EndpointData.Type) : Item(sett
 
     companion object {
         fun getMode(itemStack: ItemStack): EndpointData.Mode {
-            val m = itemStack.orCreateTag.getString("mode")
+            val m = itemStack.components.getOrDefault(me.steven.indrev.components.IRDataComponents.SERVO_MODE, "")
             if (m.isNullOrEmpty()) return EndpointData.Mode.NEAREST_FIRST
             return EndpointData.Mode.valueOf(m.uppercase())
         }

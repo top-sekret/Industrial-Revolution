@@ -4,7 +4,7 @@ import me.steven.indrev.blockentities.BaseBlockEntity
 import me.steven.indrev.gui.properties.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.RegistryFriendlyByteBuf
 
 class GuiSyncableComponent  {
 
@@ -28,10 +28,10 @@ interface SyncableObject {
 
     fun markDirty(condition: () -> Boolean = { true })
 
-    fun toPacket(buf: FriendlyByteBuf)
+    fun toPacket(buf: RegistryFriendlyByteBuf)
 
     @Environment(EnvType.CLIENT)
-    fun fromPacket(buf: FriendlyByteBuf)
+    fun fromPacket(buf: RegistryFriendlyByteBuf)
 }
 
 open class DefaultSyncableObject : SyncableObject {
@@ -42,10 +42,10 @@ open class DefaultSyncableObject : SyncableObject {
         if (isDirty || condition()) isDirty = true
     }
 
-    override fun toPacket(buf: FriendlyByteBuf) {
+    override fun toPacket(buf: RegistryFriendlyByteBuf) {
     }
 
-    override fun fromPacket(buf: FriendlyByteBuf) {
+    override fun fromPacket(buf: RegistryFriendlyByteBuf) {
     }
 }
 
@@ -56,9 +56,9 @@ fun <T : SyncableObject> wrapTrackedObject(index: Int, obj: T): SyncableProperty
             get() = obj.isDirty
             set(value) { obj.isDirty = value }
 
-        override fun toPacket(buf: FriendlyByteBuf) = obj.toPacket(buf)
+        override fun toPacket(buf: RegistryFriendlyByteBuf) = obj.toPacket(buf)
 
-        override fun fromPacket(buf: FriendlyByteBuf) = obj.fromPacket(buf)
+        override fun fromPacket(buf: RegistryFriendlyByteBuf) = obj.fromPacket(buf)
     }
 }
 

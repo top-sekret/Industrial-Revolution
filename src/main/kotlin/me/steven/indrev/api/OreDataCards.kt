@@ -10,7 +10,7 @@ import net.minecraft.nbt.ListTag
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
 import net.minecraft.tags.TagKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.util.RandomSource
 import kotlin.math.pow
 
@@ -23,51 +23,49 @@ object OreDataCards {
     val INVALID_DATA = Data(emptyList(), mutableMapOf(), -1.0, -1, -1, -1, -1, -1)
 
     fun isAllowed(stack: ItemStack): Boolean {
-        return IRConfig.miningRigConfig.allowedTags.any { stack.`is`(TagKey.create(Registries.ITEM, ResourceLocation(it.key))) }
+        return IRConfig.miningRigConfig.allowedTags.any { stack.`is`(TagKey.create(Registries.ITEM, Identifier.parse(it.key))) }
     }
 
     fun getCost(stack: ItemStack): Int {
-        return IRConfig.miningRigConfig.allowedTags.firstNotNullOfOrNull { if (stack.`is`(TagKey.create(Registries.ITEM, ResourceLocation(it.key)))) it.value else null } ?: 0
+        return IRConfig.miningRigConfig.allowedTags.firstNotNullOfOrNull { if (stack.`is`(TagKey.create(Registries.ITEM, Identifier.parse(it.key)))) it.value else null } ?: 0
     }
 
     fun readNbt(stack: ItemStack): Data? {
         if (!stack.`is`(IRItemRegistry.ORE_DATA_CARD)) return null
-        val nbt = stack.getTagElement("CardData") ?: return null
+        val nbt = stack.get(me.steven.indrev.components.IRDataComponents.CARD_DATA) ?: return null
 
-        val entriesNbt = nbt.getList("Entries", 10)
         val entries = mutableListOf<OreEntry>()
-        entriesNbt.forEach { element ->
-            val itemId = (element as CompoundTag).getString("ItemId")
-            val optional = BuiltInRegistries.ITEM.getOptional(ResourceLocation(itemId))
-            if (!optional.isPresent) {
+        for (element in nbt.getList("Entries").orElseGet { ListTag() }) {
+            val entryNbt = element as CompoundTag
+            val itemId = entryNbt.getString("ItemId").orElse("")
+            val item = BuiltInRegistries.ITEM.get(Identifier.parse(itemId)).orElse(null)?.value()
+            if (item == null) {
                 return INVALID_DATA
             }
-
-            val count = element.getInt("Count")
-            entries.add(OreEntry(optional.get(), count))
+            entries.add(OreEntry(item, entryNbt.getInt("Count").orElse(0)))
         }
 
-        val modifiersNbt = nbt.getList("ModifiersUsed", 10)
         val modifiers = mutableMapOf<Modifier, Int>()
-        modifiersNbt.forEach { element ->
-            val modifierId = (element as CompoundTag).getInt("Modifier")
-            val level = element.getInt("Level")
-            modifiers[Modifier.values()[modifierId]] = level
+        for (element in nbt.getList("ModifiersUsed").orElseGet { ListTag() }) {
+            val modifierNbt = element as CompoundTag
+            val modifierId = modifierNbt.getInt("Modifier").orElse(0)
+            val level = modifierNbt.getInt("Level").orElse(0)
+            modifiers[Modifier.entries[modifierId]] = level
         }
 
-        val richness = nbt.getDouble("Richness")
-        val size = nbt.getInt("Size")
-        val used = nbt.getInt("Used")
-        val speed = nbt.getInt("Speed")
-        val rng = nbt.getInt("Rng")
-        val energy = nbt.getInt("Energy")
+        val richness = nbt.getDouble("Richness").orElse(0.0)
+        val size = nbt.getInt("Size").orElse(0)
+        val used = nbt.getInt("Used").orElse(0)
+        val speed = nbt.getInt("Speed").orElse(0)
+        val rng = nbt.getInt("Rng").orElse(0)
+        val energy = nbt.getInt("Energy").orElse(0)
 
         return Data(entries.toList(), modifiers, richness, speed, rng, energy, size, used)
     }
 
     fun writeNbt(stack: ItemStack, data: Data) {
         if (!stack.`is`(IRItemRegistry.ORE_DATA_CARD)) return
-        val nbt = stack.getOrCreateTagElement("CardData")
+        val nbt = CompoundTag()
 
         val entriesNbt = ListTag()
         data.entries.forEach { entry ->
@@ -93,6 +91,7 @@ object OreDataCards {
         nbt.putInt("Speed", data.speed)
         nbt.putInt("Rng", data.rng)
         nbt.putInt("Energy", data.energyRequired)
+        stack.set(me.steven.indrev.components.IRDataComponents.CARD_DATA, nbt)
     }
 
     data class Data(val entries: List<OreEntry>, val modifiersUsed: MutableMap<Modifier, Int>, val richness: Double, val speed: Int, val rng: Int, val energyRequired: Int, val maxCycles: Int, var used: Int) {
@@ -115,7 +114,7 @@ object OreDataCards {
     data class OreEntry(val item: Item, val count: Int, var order: Float = 0.0f)
 
     enum class Modifier(val item: Item) {
-        RICHNESS(IRItemRegistry.ENRICHED_NIKOLITE_DUST()),
+        RICHNESS(IRItemRegistry.ENRICHED_NIKOLITE_DUST().orElseThrow().value()),
         SPEED(Items.REDSTONE),
         SIZE(Items.STONE),
         RNG(Items.EMERALD);

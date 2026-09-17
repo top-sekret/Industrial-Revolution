@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SES",
+    "ECE",
+    "SES"
+  ],
+  "key": {
+    "E": "indrev:nikolite_ingot",
+    "C": "indrev:circuit_mk1",
+    "S": "#c:silver_plates"
+  },
+  "result": {
+    "id": "indrev:circuit_mk2"
+  }
+}

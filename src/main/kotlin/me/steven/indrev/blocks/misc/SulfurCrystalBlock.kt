@@ -7,14 +7,14 @@ import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.block.state.StateDefinition
-import net.minecraft.world.level.block.state.properties.DirectionProperty
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.world.level.block.state.properties.EnumProperty
+import net.minecraft.world.level.redstone.Orientation
 import net.minecraft.world.phys.shapes.BooleanOp
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.phys.shapes.VoxelShape
 import net.minecraft.world.phys.shapes.Shapes
-import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelReader
 import java.util.stream.Stream
@@ -25,11 +25,11 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP))
     }
 
-    override fun getShape(
+    override fun getCollisionShape(
         state: BlockState,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
+        level: net.minecraft.world.level.BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
     ): VoxelShape = when (state.getValue(FACING)) {
         Direction.DOWN -> DOWN_SHAPE
         Direction.NORTH -> NORTH_SHAPE
@@ -41,16 +41,14 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
 
     override fun neighborChanged(
         state: BlockState,
-        world: Level?,
+        level: Level,
         pos: BlockPos,
-        block: Block?,
-        fromPos: BlockPos,
-        notify: Boolean
+        block: Block,
+        orientation: Orientation?,
+        movedByPiston: Boolean
     ) {
-        val vec = pos.subtract(fromPos)
-        val dir = Direction.fromDelta(vec.x, vec.y, vec.z)
-        if (state.getValue(FACING) == dir) {
-            world?.destroyBlock(pos, true)
+        if (!canSurvive(state, level, pos)) {
+            level.destroyBlock(pos, true)
         }
     }
 
@@ -61,12 +59,12 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
         return blockState.isFaceSturdy(world, blockPos, direction)
     }
 
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
-        builder?.add(FACING)
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        builder.add(FACING)
     }
 
-    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
-        return defaultBlockState().setValue(FACING, ctx?.nearestLookingDirection?.opposite)
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
+        return defaultBlockState().setValue(FACING, ctx.getNearestLookingDirection().opposite)
     }
 
     override fun asItem(): Item {
@@ -74,8 +72,8 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
     }
 
     companion object {
-        val FACING: DirectionProperty = BlockStateProperties.FACING
-        private val UP_SHAPE = Stream.of(
+        val FACING: EnumProperty<Direction> = BlockStateProperties.FACING
+        private val UP_SHAPE: VoxelShape = Stream.of(
             box(2.0, 5.0, 4.0, 3.0, 6.0, 5.0),
             box(2.0, 4.0, 4.0, 4.0, 5.0, 6.0),
             box(1.0, 0.0, 3.0, 4.0, 4.0, 6.0),
@@ -91,9 +89,9 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
             box(8.0, 5.0, 9.0, 11.0, 8.0, 12.0),
             box(9.0, 8.0, 10.0, 10.0, 10.0, 11.0),
             box(11.0, 0.0, 12.0, 14.0, 3.0, 15.0)
-        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
 
-        private val DOWN_SHAPE = Stream.of(
+        private val DOWN_SHAPE: VoxelShape = Stream.of(
             box(13.0, 11.0, 4.0, 14.0, 12.0, 5.0),
             box(12.0, 12.0, 4.0, 14.0, 13.0, 6.0),
             box(12.0, 13.0, 3.0, 15.0, 17.0, 6.0),
@@ -109,9 +107,9 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
             box(5.0, 9.0, 9.0, 8.0, 12.0, 12.0),
             box(6.0, 7.0, 10.0, 7.0, 9.0, 11.0),
             box(2.0, 14.0, 12.0, 5.0, 17.0, 15.0)
-        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
 
-        private val EAST_SHAPE = Stream.of(
+        private val EAST_SHAPE: VoxelShape = Stream.of(
             box(5.0, 11.0, 13.0, 6.0, 12.0, 14.0),
             box(4.0, 10.0, 12.0, 5.0, 12.0, 14.0),
             box(0.0, 10.0, 12.0, 4.0, 13.0, 15.0),
@@ -127,9 +125,9 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
             box(5.0, 4.0, 5.0, 8.0, 7.0, 8.0),
             box(8.0, 5.0, 6.0, 10.0, 6.0, 7.0),
             box(0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
-        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
 
-        private val SOUTH_SHAPE = Stream.of(
+        private val SOUTH_SHAPE: VoxelShape = Stream.of(
             box(1.0, 4.0, 0.0, 3.0, 6.0, 2.0),
             box(3.0, 3.0, 5.0, 4.0, 4.0, 6.0),
             box(3.0, 2.0, 4.0, 5.0, 4.0, 5.0),
@@ -145,9 +143,9 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
             box(5.0, 9.0, 5.0, 8.0, 12.0, 8.0),
             box(6.0, 10.0, 8.0, 7.0, 11.0, 10.0),
             box(2.0, 12.0, 0.0, 5.0, 15.0, 3.0)
-        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
 
-        private val NORTH_SHAPE = Stream.of(
+        private val NORTH_SHAPE: VoxelShape = Stream.of(
             box(13.0, 4.0, 14.0, 15.0, 6.0, 16.0),
             box(12.0, 3.0, 10.0, 13.0, 4.0, 11.0),
             box(11.0, 2.0, 11.0, 13.0, 4.0, 12.0),
@@ -163,9 +161,9 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
             box(8.0, 9.0, 8.0, 11.0, 12.0, 11.0),
             box(9.0, 10.0, 6.0, 10.0, 11.0, 8.0),
             box(11.0, 12.0, 13.0, 14.0, 15.0, 16.0)
-        ).reduce { v1: VoxelShape?, v2: VoxelShape? -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
 
-        private val WEST_SHAPE = Stream.of(
+        private val WEST_SHAPE: VoxelShape = Stream.of(
             box(10.0, 11.0, 2.0, 11.0, 12.0, 3.0),
             box(11.0, 10.0, 2.0, 12.0, 12.0, 4.0),
             box(12.0, 10.0, 1.0, 16.0, 13.0, 4.0),
@@ -181,6 +179,6 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
             box(8.0, 4.0, 8.0, 11.0, 7.0, 11.0),
             box(6.0, 5.0, 9.0, 8.0, 6.0, 10.0),
             box(13.0, 1.0, 11.0, 16.0, 4.0, 14.0)
-        ).reduce { v1, v2 -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
     }
 }

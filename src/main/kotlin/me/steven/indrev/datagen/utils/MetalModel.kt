@@ -1,7 +1,7 @@
 package me.steven.indrev.datagen.utils
 
 import me.steven.indrev.utils.identifier
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class MetalModel private constructor(val holders: Array<SpriteColorHolder>, val type: TransformationType) {
 
@@ -10,7 +10,7 @@ class MetalModel private constructor(val holders: Array<SpriteColorHolder>, val 
         private val holders: MutableList<SpriteColorHolder> = mutableListOf()
         private var transformationType: TransformationType = TransformationType.AUTO
 
-        fun with(id: ResourceLocation, color: Long): Builder {
+        fun with(id: Identifier, color: Long): Builder {
             holders.add(SpriteColorHolder(id, color.toInt()))
             return this
         }
@@ -243,17 +243,17 @@ class MetalModel private constructor(val holders: Array<SpriteColorHolder>, val 
 
         fun bucket(): Builder {
             transformationType = TransformationType.HANDHELD
-            return with(ResourceLocation("bucket"), -1)
+            return with(Identifier.parse("bucket"), -1)
         }
 
         fun ore(): Builder {
             transformationType = TransformationType.BLOCK
-            return with(ResourceLocation("stone"), -1)
+            return with(Identifier.parse("stone"), -1)
         }
 
         fun deepslateOre(): Builder {
             transformationType = TransformationType.BLOCK
-            return with(ResourceLocation("deepslate"), -1)
+            return with(Identifier.parse("deepslate"), -1)
         }
 
         fun block(): Builder {

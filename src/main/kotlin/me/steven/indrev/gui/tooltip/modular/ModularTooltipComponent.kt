@@ -1,17 +1,15 @@
 package me.steven.indrev.gui.tooltip.modular
 
 import me.steven.indrev.gui.tooltip.energy.EnergyTooltipComponent
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.renderer.entity.ItemRenderer
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.ItemStack
 import kotlin.math.ceil
 
 class ModularTooltipComponent(private val data: ModularTooltipData) : EnergyTooltipComponent(data) {
 
-    override fun getHeight(): Int = if (Screen.hasShiftDown()) 18 else 18 + 18 * (ceil(data.modules.size / 5.0).toInt())
+    override fun getHeight(font: Font): Int = if (Minecraft.getInstance().hasShiftDown()) 18 else 18 + 18 * (ceil(data.modules.size / 5.0).toInt())
 
     override fun getWidth(textRenderer: Font): Int {
         val energyWidth = super.getWidth(textRenderer)
@@ -25,9 +23,9 @@ class ModularTooltipComponent(private val data: ModularTooltipData) : EnergyTool
         return cX.coerceAtLeast(energyWidth)
     }
 
-    override fun renderImage(textRenderer: Font, x: Int, y: Int, ctx: GuiGraphics) {
-        super.renderImage(textRenderer, x, y, ctx)
-        if (Screen.hasShiftDown()) return
+    override fun extractImage(font: Font, x: Int, y: Int, w: Int, h: Int, ctx: GuiGraphicsExtractor) {
+        super.extractImage(font, x, y, w, h, ctx)
+        if (Minecraft.getInstance().hasShiftDown()) return
 
         var cX = x
         var cY = y + 18
@@ -36,7 +34,7 @@ class ModularTooltipComponent(private val data: ModularTooltipData) : EnergyTool
             cX += level * 5
             repeat(level) {
                 cX -= 5
-                ctx.renderItem(ItemStack(module.item.asItem()), cX, cY)
+                ctx.item(ItemStack(module.item.asItem()), cX, cY)
             }
             cX += (level * 5) + 18
             if (index + 1 % 5 == 0) {

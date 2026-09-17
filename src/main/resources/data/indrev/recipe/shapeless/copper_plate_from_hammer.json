@@ -1,0 +1,10 @@
+{
+  "type": "indrev:selfremainder",
+  "ingredients": [
+    "#c:copper_ingots",
+    "indrev:hammer"
+  ],
+  "result": {
+    "id": "indrev:copper_plate"
+  }
+}

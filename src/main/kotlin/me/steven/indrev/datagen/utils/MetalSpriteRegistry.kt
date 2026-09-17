@@ -1,10 +1,10 @@
 package me.steven.indrev.datagen.utils
 
 import me.steven.indrev.utils.identifier
-import net.minecraft.client.resources.model.ModelResourceLocation
+import net.minecraft.resources.Identifier
 
 object MetalSpriteRegistry {
-        val MATERIAL_PROVIDERS: HashMap<ModelResourceLocation, MetalModel> = hashMapOf()
+        val MATERIAL_PROVIDERS: HashMap<Identifier, MetalModel> = hashMapOf()
 
         init {
             put("lead_ingot", MetalModel.Builder().ingotBase(LEAD_BASE).ingotHighlight(LEAD_HIGHLIGHT).build())
@@ -304,11 +304,10 @@ object MetalSpriteRegistry {
         }
 
         private fun put(id: String, model: MetalModel) {
-            MATERIAL_PROVIDERS[ModelResourceLocation(identifier(id), "inventory")] = model
+            MATERIAL_PROVIDERS[identifier(id)] = model
         }
 
         private fun putBlock(id: String, model: MetalModel) {
-            MATERIAL_PROVIDERS[ModelResourceLocation(identifier(id), "inventory")] = model
-            MATERIAL_PROVIDERS[ModelResourceLocation(identifier(id), "")] = model
+            MATERIAL_PROVIDERS[identifier(id)] = model
         }
 }

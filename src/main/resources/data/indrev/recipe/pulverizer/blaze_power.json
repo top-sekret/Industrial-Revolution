@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:blaze_rod"
+    }
+  ],
+  "output": [
+    {
+      "item": "minecraft:blaze_powder",
+      "count": 4
+    }
+  ],
+  "processTime": 200
+}

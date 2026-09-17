@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LCF",
+    "NMN",
+    "NBN"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk1",
+    "N": "#c:bronze_plates",
+    "F": "minecraft:feather",
+    "L": "minecraft:milk_bucket",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:rancher_mk1"
+  }
+}

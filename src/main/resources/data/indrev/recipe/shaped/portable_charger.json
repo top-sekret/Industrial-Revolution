@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NCN",
+    "SBS",
+    "BEB"
+  ],
+  "key": {
+    "B": "indrev:battery",
+    "C": "indrev:circuit_mk4",
+    "S": "#c:steel_plates",
+    "E": "indrev:enriched_nikolite_ingot",
+    "N": "indrev:nikolite_dust"
+  },
+  "result": {
+    "id": "indrev:portable_charger"
+  }
+}

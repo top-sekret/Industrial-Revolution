@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    " I ",
+    " I "
+  ],
+  "key": {
+    "S": "#c:copper_ingots",
+    "I": "minecraft:stick"
+  },
+  "result": {
+    "id": "indrev:copper_pickaxe"
+  }
+}

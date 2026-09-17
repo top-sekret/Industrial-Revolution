@@ -15,14 +15,14 @@ import net.minecraft.world.level.Level
 
 class HeliostatBlock(settings: Properties) : Block(settings), EntityBlock {
 
-    override fun getRenderShape(state: BlockState?): RenderShape = RenderShape.ENTITYBLOCK_ANIMATED
+    override fun getRenderShape(state: BlockState): RenderShape = RenderShape.MODEL
 
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = HeliostatBlockEntity(pos, state)
 
-    override fun <T : BlockEntity?> getTicker(
+    override fun <T : BlockEntity> getTicker(
         world: Level,
-        state: BlockState?,
-        type: BlockEntityType<T>?
+        state: BlockState,
+        type: BlockEntityType<T>
     ): BlockEntityTicker<T>? {
         return if (world.isClientSide) null
         else return BlockEntityTicker { world, pos, state, blockEntity ->

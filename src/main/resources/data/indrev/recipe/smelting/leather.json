@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": "indrev:untanned_leather",
+  "result": "minecraft:leather",
+  "cookingtime": 250
+}

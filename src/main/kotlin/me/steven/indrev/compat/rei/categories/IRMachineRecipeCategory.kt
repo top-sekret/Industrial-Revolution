@@ -16,16 +16,16 @@ import me.steven.indrev.recipes.machines.IRFluidRecipe
 import me.steven.indrev.utils.createREIFluidWidget
 import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 open class IRMachineRecipeCategory(
-    private val identifier: ResourceLocation,
+    private val identifier: Identifier,
     private val logo: EntryStack<*>,
     private val categoryName: String
 ) : DisplayCategory<IRMachinePlugin> {
 
     override fun setupDisplay(recipeDisplay: IRMachinePlugin, bounds: Rectangle): MutableList<Widget> {
-        val recipe = recipeDisplay.recipe
+        val recipe = recipeDisplay.recipe!!
         val startPoint = Point(bounds.centerX - 41, bounds.centerY - 27)
         val widgets = super.setupDisplay(recipeDisplay, bounds).toMutableList()
         widgets.add(Widgets.createArrow(Point(startPoint.x + 24, startPoint.y + 18)))
@@ -47,11 +47,11 @@ open class IRMachineRecipeCategory(
         if (recipe is IRFluidRecipe) {
             if (recipe.fluidOutput.isNotEmpty() && recipe.fluidOutput[0].amount > 0) {
                 val outputFluidPoint = Point(startPoint.x + 83, startPoint.y)
-                createREIFluidWidget(widgets, outputFluidPoint, recipe.fluidOutput[0])
+                createREIFluidWidget(widgets, outputFluidPoint.x, outputFluidPoint.y, recipe.fluidOutput[0])
             }
             if (recipe.fluidInput.isNotEmpty() && recipe.fluidInput[0].amount > 0) {
                 val inputFluidPoint = Point(startPoint.x - 20, startPoint.y)
-                createREIFluidWidget(widgets, inputFluidPoint, recipe.fluidInput[0])
+                createREIFluidWidget(widgets, inputFluidPoint.x, inputFluidPoint.y, recipe.fluidInput[0])
             }
         }
         return widgets
@@ -64,7 +64,7 @@ open class IRMachineRecipeCategory(
 
     override fun getDisplayHeight(): Int = 66
 
-    override fun getIdentifier(): ResourceLocation = identifier
+    override fun getIdentifier(): Identifier = identifier
 
     override fun getIcon(): Renderer {
         return logo

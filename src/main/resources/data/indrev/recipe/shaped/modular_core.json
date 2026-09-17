@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NCN",
+    "PNP",
+    "PCP"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk4",
+    "N": "indrev:enriched_nikolite_ingot",
+    "P": "#c:tungsten_plates"
+  },
+  "result": {
+    "id": "indrev:modular_core"
+  }
+}

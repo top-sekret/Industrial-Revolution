@@ -7,6 +7,7 @@ import me.steven.indrev.blocks.machine.MachineBlock
 import me.steven.indrev.components.autosync
 import me.steven.indrev.registry.MachineRegistry
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.nbt.CompoundTag
@@ -29,8 +30,9 @@ abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegist
                 burnTime = getFuelMap()[invStack.item] ?: return false
                 maxBurnTime = burnTime
                 invStack.shrink(1)
-                if (item.hasCraftingRemainingItem())
-                    inventory.setItem(2, ItemStack(item.craftingRemainingItem))
+                invStack.get(DataComponents.USE_REMAINDER)?.let { remainder ->
+                    inventory.setItem(2, remainder.convertInto().create())
+                }
             }
             setChanged()
         }
@@ -60,8 +62,8 @@ abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegist
 
     override fun fromTag(tag: CompoundTag) {
         super.fromTag(tag)
-        burnTime = tag?.getInt("BurnTime") ?: 0
-        maxBurnTime = tag?.getInt("MaxBurnTime") ?: 0
+        burnTime = tag.getInt("BurnTime").orElse(0)
+        maxBurnTime = tag.getInt("MaxBurnTime").orElse(0)
     }
 
     override fun toTag(tag: CompoundTag) {

@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:iron_ingot"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_iron_still",
+      "amount": 9000
+    }
+  ],
+  "processTime": 600
+}

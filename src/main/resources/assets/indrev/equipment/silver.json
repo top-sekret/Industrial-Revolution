@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "minecraft:silver"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "minecraft:silver"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "minecraft:silver"
+      }
+    ]
+  }
+}

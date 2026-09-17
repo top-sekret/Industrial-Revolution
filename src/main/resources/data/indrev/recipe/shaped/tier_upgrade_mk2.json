@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "PCP",
+    "NPN"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk2",
+    "P": "#c:silver_plates",
+    "N": "indrev:nikolite_ingot"
+  },
+  "result": {
+    "id": "indrev:tier_upgrade_mk2"
+  }
+}

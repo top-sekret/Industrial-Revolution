@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "NMN",
+    "NBN"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk2",
+    "N": "#c:silver_plates",
+    "B": "indrev:battery",
+    "P": "indrev:planks"
+  },
+  "result": {
+    "id": "indrev:fisher_mk2"
+  }
+}

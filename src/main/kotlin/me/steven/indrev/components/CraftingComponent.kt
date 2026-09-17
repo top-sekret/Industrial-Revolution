@@ -12,7 +12,7 @@ import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.minecraft.world.item.ItemStack
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
 import kotlin.math.ceil
@@ -120,7 +120,7 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
         val inventory = inventoryComponent.inventory
         for (outputSlot in outputSlots!!) {
             val outStack = inventory.getItem(outputSlot)
-            if (stack.item == outStack.item && stack.tag == outStack.tag && stack.count + outStack.count <= stack.maxStackSize)
+            if (ItemStack.isSameItemSameComponents(stack, outStack) && stack.count + outStack.count <= stack.maxStackSize)
                 outStack.grow(stack.count)
             else if (outStack.isEmpty)
                 inventory.setItem(outputSlot, stack)
@@ -132,7 +132,7 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
     fun fits(stack: ItemStack): Boolean {
         for (outputSlot in outputSlots!!) {
             val outStack = inventoryComponent.inventory.getItem(outputSlot)
-            if (outStack.isEmpty || (stack.item == outStack.item && stack.tag == outStack.tag && stack.count + outStack.count <= stack.maxStackSize))
+            if (outStack.isEmpty || (ItemStack.isSameItemSameComponents(stack, outStack) && stack.count + outStack.count <= stack.maxStackSize))
                 return true
         }
         return false
@@ -159,8 +159,8 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
     private fun isProcessing() = totalProcessTime > 0 && processTime < totalProcessTime
 
     fun readNbt(tag: CompoundTag?) {
-        processTime = tag?.getInt("ProcessTime") ?: 0
-        totalProcessTime = tag?.getInt("MaxProcessTime") ?: 0
+        processTime = tag?.getIntOr("ProcessTime", 0) ?: 0
+        totalProcessTime = tag?.getIntOr("MaxProcessTime", 0) ?: 0
     }
 
     fun writeNbt(tag: CompoundTag): CompoundTag {
@@ -169,13 +169,13 @@ open class CraftingComponent<T : IRRecipe>(private val index: Int, val machine: 
         return tag
     }
 
-    override fun toPacket(buf: FriendlyByteBuf) {
+    override fun toPacket(buf: RegistryFriendlyByteBuf) {
         buf.writeInt(processTime)
         buf.writeInt(totalProcessTime)
     }
 
     @Environment(EnvType.CLIENT)
-    override fun fromPacket(buf: FriendlyByteBuf) {
+    override fun fromPacket(buf: RegistryFriendlyByteBuf) {
         this.processTime = buf.readInt()
         this.totalProcessTime = buf.readInt()
     }

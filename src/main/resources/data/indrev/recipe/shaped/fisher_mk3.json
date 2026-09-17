@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NCN",
+    "SMS",
+    "SBS"
+  ],
+  "key": {
+    "M": "indrev:fisher_mk2",
+    "C": "indrev:circuit_mk3",
+    "N": "indrev:enriched_nikolite_dust",
+    "S": "#c:electrum_plates",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:fisher_mk3"
+  }
+}

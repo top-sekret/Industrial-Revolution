@@ -32,7 +32,7 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ct
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.mining_rig", ctx, playerInventory, blockInventory, invPos = 6.0, widgetPos = 1.5)
+        configure("block.indrev.mining_rig", ctx, playerInventory, blockInventory!!, invPos = 6.0, widgetPos = 1.5)
 
 
         ctx.execute { world, pos ->
@@ -44,7 +44,7 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ct
 
             root.add(WText(literal("Insert"), HorizontalAlignment.CENTER, 0x8080), 7.5, 1.9)
             root.add(WText(literal("data card"), HorizontalAlignment.CENTER, 0x8080), 7.5, 2.6)
-            val cardSlot = WTooltipedItemSlot.of(blockInventory, 0, translatable("gui.indrev.scan_output_slo1t_type"))
+            val cardSlot = WTooltipedItemSlot.of(blockInventory!!, 0, translatable("gui.indrev.scan_output_slo1t_type"))
             root.add(cardSlot, 7.0, 3.3)
 
             root.add(WText(translatable("block.indrev.drill.active"), HorizontalAlignment.CENTER, 0x8080), 3.35, 1.0)
@@ -53,8 +53,8 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ct
             when {
                 component!!.get<Double>(MachineBlockEntity.ENERGY_ID) < requiredPower -> {
                     val sprite = object : WSprite(identifier("textures/gui/not_enough_power.png")) {
-                        override fun addTooltip(tooltip: TooltipBuilder?) {
-                            tooltip?.add(
+                        override fun addTooltip(tooltip: TooltipBuilder) {
+                            tooltip.add(
                                 translatable("block.indrev.drill.not_enough_power").withStyle(ChatFormatting.DARK_RED),
                                 translatable("block.indrev.drill.power_required", requiredPower)
                                     .withStyle(ChatFormatting.DARK_RED)
@@ -77,7 +77,7 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ct
             }
         }
         root.add(WText({
-            val data = OreDataCards.readNbt(blockInventory.getItem(0)) ?: return@WText literal("")
+            val data = OreDataCards.readNbt(blockInventory!!.getItem(0)) ?: return@WText literal("")
             val remaining = data.maxCycles - data.used
             literal("$remaining")
         }, HorizontalAlignment.CENTER, 0x8080), 3.35, 4.4)
@@ -100,12 +100,12 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ct
 
             val index = MiningRigBlockEntity.VALID_DRILL_POSITIONS.indexOf(offset)
             val progress = object : WCircleProgressBar({ component!!.get<Double>(MiningRigBlockEntity.START_DRILL_ID + index).toInt() }, { component!![MiningRigBlockEntity.MAX_SPEED_ID] }, { _, _ -> 0xFF007E7E.toInt()}) {
-                override fun addTooltip(tooltip: TooltipBuilder?) {
-                    tooltip?.add(itemStack.hoverName)
+                override fun addTooltip(tooltip: TooltipBuilder) {
+                    tooltip.add(itemStack.hoverName)
                     val seconds = blockEntity.getSpeedMultiplier()
-                    tooltip?.add(translatable("block.indrev.drill.faster", seconds).withStyle(ChatFormatting.DARK_GRAY))
+                    tooltip.add(translatable("block.indrev.drill.faster", seconds).withStyle(ChatFormatting.DARK_GRAY))
                     if (blockEntity.position > 0)
-                        tooltip?.add(translatable("block.indrev.drill.activating").withStyle(ChatFormatting.DARK_GRAY))
+                        tooltip.add(translatable("block.indrev.drill.activating").withStyle(ChatFormatting.DARK_GRAY))
                 }
             }
             panel.add(progress, 0, 0)
@@ -114,7 +114,7 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ct
         return panel
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("mining_rig")

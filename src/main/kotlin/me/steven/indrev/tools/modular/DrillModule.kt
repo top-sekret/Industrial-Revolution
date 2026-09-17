@@ -4,7 +4,6 @@ import me.steven.indrev.registry.IRItemRegistry
 import net.minecraft.world.level.ItemLike
 import net.minecraft.world.item.ItemStack
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.NbtUtils
 import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
 import net.minecraft.ChatFormatting
@@ -31,14 +30,35 @@ enum class DrillModule(
         val COMPATIBLE: Array<Module> = arrayOf(RANGE, FORTUNE, SILK_TOUCH, MiningToolModule.EFFICIENCY, CONTROLLED_DESTRUCTION, MATTER_PROJECTOR)
 
         fun getBlacklistedPositions(stack: ItemStack): List<BlockPos> {
-            val nbt = stack.tag ?: return emptyList()
             if (
-                !nbt.contains("BlacklistedPositions")
-                || (CONTROLLED_DESTRUCTION.getLevel(stack) <= 0 && MATTER_PROJECTOR.getLevel(stack) <= 0)
+                (CONTROLLED_DESTRUCTION.getLevel(stack) <= 0 && MATTER_PROJECTOR.getLevel(stack) <= 0)
                 || RANGE.getLevel(stack) <= 0
             ) return emptyList()
-            val list = nbt.getList("BlacklistedPositions", 10)
-            return list.map { element -> NbtUtils.readBlockPos(element as CompoundTag) }
+            val list = stack.get(me.steven.indrev.components.IRDataComponents.BLACKLISTED_POSITIONS) ?: return emptyList()
+            return list.map { element ->
+                val tag = element as CompoundTag
+                BlockPos(
+                    tag.getIntOr("X", 0), 
+                    tag.getIntOr("Y", 0),
+                    tag.getIntOr("Z", 0)
+                )
+            }
+        }
+
+        fun setBlacklistedPositions(stack: ItemStack, blacklist: List<BlockPos>) {
+            if (blacklist.isEmpty()) {
+                stack.remove(me.steven.indrev.components.IRDataComponents.BLACKLISTED_POSITIONS)
+                return
+            }
+            val tagList = net.minecraft.nbt.ListTag()
+            blacklist.forEach { pos ->
+                val tag = net.minecraft.nbt.CompoundTag()
+                tag.putInt("X", pos.x)
+                tag.putInt("Y", pos.y)
+                tag.putInt("Z", pos.z)
+                tagList.add(tag)
+            }
+            stack.set(me.steven.indrev.components.IRDataComponents.BLACKLISTED_POSITIONS, tagList)
         }
     }
 }

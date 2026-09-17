@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "#c:nikolite_ores"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:nikolite_dust",
+      "count": 7
+    }
+  ],
+  "processTime": 200
+}

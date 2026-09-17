@@ -1,5 +1,6 @@
 package me.steven.indrev.blocks.machine.pipes
 
+import net.minecraft.server.level.ServerPlayer
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.blockentities.cables.BasePipeBlockEntity
@@ -30,37 +31,31 @@ import net.minecraft.world.level.Level
 import java.util.function.IntFunction
 
 class ItemPipeBlock(settings: Properties, tier: Tier) : BasePipeBlock(settings, tier, Network.Type.ITEM) {
-    override fun appendHoverText(
-        stack: ItemStack?,
-        world: BlockGetter?,
-        tooltip: MutableList<Component>?,
-        options: TooltipFlag?
-    ) {
-        tooltip?.add(
+    override fun appendExtraTooltip(builder: java.util.function.Consumer<Component>) {
+        builder.accept(
             translatable("gui.indrev.tooltip.maxTransferRate").withStyle(ChatFormatting.AQUA)
                 .append(translatable("gui.indrev.tooltip.itemsec", getMaxTransferRate()).withStyle(ChatFormatting.GRAY))
         )
     }
 
-    override fun use(
+    override fun useWithoutItem(
         state: BlockState,
         world: Level,
         pos: BlockPos,
         player: Player,
-        hand: InteractionHand,
         hit: BlockHitResult
     ): InteractionResult {
         val dir = getSideFromHit(hit.location, pos)
         val blockEntity = world.getBlockEntity(pos) as? BasePipeBlockEntity ?: return InteractionResult.PASS
-        if (hand == InteractionHand.MAIN_HAND && !world.isClientSide && player.getItemInHand(hand).isEmpty && dir != null && blockEntity.connections[dir]!!.isConnected()) {
+        if (!world.isClientSide && dir != null && blockEntity.connections[dir]!!.isConnected()) {
             val type = Network.Type.ITEM
             val networkState = type.getNetworkState(world as ServerLevel)
             if (networkState.networksByPos.get(pos.asLong())?.containers?.containsKey(pos.relative(dir)) == true) {
-                player.openMenu(PipeFilterScreenFactory(::PipeFilterScreenHandler, pos, dir))
+                (player as? ServerPlayer)?.openMenu(PipeFilterScreenFactory(::PipeFilterScreenHandler, pos, dir))
                 return InteractionResult.SUCCESS
             }
         }
-        return super.use(state, world, pos, player, hand, hit)
+        return super.useWithoutItem(state, world, pos, player, hit)
     }
 
     override fun isConnectable(world: ServerLevel, pos: BlockPos, dir: Direction): Boolean {

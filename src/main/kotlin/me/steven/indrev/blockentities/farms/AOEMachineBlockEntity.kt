@@ -35,20 +35,19 @@ abstract class AOEMachineBlockEntity<T : IConfig>(tier: Tier, registry: MachineR
 
     override fun fromTag(tag: CompoundTag) {
         super.fromTag(tag)
-        range = tag.getInt("range")
+        range = tag.getIntOr("range", 0)
     }
 
     override fun fromClientTag(tag: CompoundTag) {
-        range = tag.getInt("range")
+        range = tag.getIntOr("range", 0)
     }
 
     companion object {
         fun sendValueUpdatePacket(value: Int, ctx: ContainerLevelAccess) {
             if (value > 0) {
-                val packet = FriendlyByteBuf(Unpooled.buffer())
-                packet.writeInt(value)
-                ctx.execute { _, pos -> packet.writeBlockPos(pos) }
-                ClientPlayNetworking.send(UpdateAOEMachineRangePacket.UPDATE_VALUE_PACKET_ID, packet)
+                ctx.execute { _, pos ->
+                    ClientPlayNetworking.send(UpdateAOEMachineRangePacket.Payload(value, pos))
+                }
             }
         }
 

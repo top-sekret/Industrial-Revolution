@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SI",
+    " I"
+  ],
+  "key": {
+    "S": "#c:tin_ingots",
+    "I": "minecraft:stick"
+  },
+  "result": {
+    "id": "indrev:tin_axe"
+  }
+}

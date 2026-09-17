@@ -24,9 +24,9 @@ class FluidInfuserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.fluid_infuser", ctx, playerInventory, blockInventory)
+        configure("block.indrev.fluid_infuser", ctx, playerInventory, blockInventory!!)
 
-        val firstInput = WItemSlot.of(blockInventory, 2)
+        val firstInput = WItemSlot.of(blockInventory!!, 2)
         root.add(firstInput, 3.7, 1.8)
 
         withBlockEntity<FluidInfuserBlockEntity> { be ->
@@ -36,7 +36,7 @@ class FluidInfuserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
             val processWidget = processBar(be, FluidInfuserBlockEntity.CRAFTING_COMPONENT_ID)
             root.add(processWidget, 5.0, 1.8)
 
-            val outputStack = WItemSlot.of(blockInventory, 3)
+            val outputStack = WItemSlot.of(blockInventory!!, 3)
             root.add(outputStack, 6.4, 1.8)
 
             val outputFluid = fluidTank(be, FluidInfuserBlockEntity.OUTPUT_TANK_ID)
@@ -46,7 +46,7 @@ class FluidInfuserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("fluid_infuser")

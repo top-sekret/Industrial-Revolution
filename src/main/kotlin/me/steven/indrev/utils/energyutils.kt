@@ -3,7 +3,7 @@ package me.steven.indrev.utils
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction
 import net.minecraft.world.Container
 import net.minecraft.world.item.ItemStack
@@ -27,7 +27,7 @@ fun energyOf(itemStack: ItemStack?): EnergyStorage? {
 fun energyOf(inv: Container?, slot: Int): EnergyStorage? {
     val itemStack = inv?.getItem(slot)
     return if (itemStack == null || itemStack.isEmpty) null
-    else EnergyStorage.ITEM.find(itemStack, ContainerItemContext.ofSingleSlot(InventoryStorage.of(inv, null).getSlot(slot)))
+    else EnergyStorage.ITEM.find(itemStack, ContainerItemContext.ofSingleSlot(ContainerStorage.of(inv, null).getSlot(slot)))
 }
 
 fun extract(inv: Container?, slot: Int, amount: Long): Boolean {

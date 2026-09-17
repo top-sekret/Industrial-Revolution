@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NEN",
+    " C ",
+    " B "
+  ],
+  "key": {
+    "C": "indrev:circuit_mk1",
+    "B": "indrev:battery",
+    "E": "indrev:empty_enhancer",
+    "N": "indrev:enriched_nikolite_dust"
+  },
+  "result": {
+    "id": "indrev:buffer_enhancer"
+  }
+}

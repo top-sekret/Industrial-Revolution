@@ -5,19 +5,20 @@ import me.steven.indrev.blockentities.miningrig.DataCardWriterBlockEntity
 import me.steven.indrev.gui.screenhandlers.machines.DataCardWriterScreenHandler
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.client.Minecraft
-import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.TooltipFlag
 import me.steven.indrev.utils.literal
 import net.minecraft.network.chat.Component
 import me.steven.indrev.utils.translatable
 import net.minecraft.ChatFormatting
 
 object MiningRigInfoTooltipCallback : ItemTooltipCallback {
-    override fun getTooltip(stack: ItemStack, ctx: TooltipFlag, lines: MutableList<Component>) {
+    override fun getTooltip(stack: ItemStack, ctx: Item.TooltipContext, tooltipFlag: TooltipFlag, lines: MutableList<Component>) {
         val handler = Minecraft.getInstance().player?.containerMenu
         if (handler is DataCardWriterScreenHandler) {
 
-            val index = lines.size - if (ctx.isAdvanced) 1 else 0
+            val index = lines.size
 
             handler.ctx.execute { world, pos ->
                 val blockEntity = world.getBlockEntity(pos) as? DataCardWriterBlockEntity ?: return@execute

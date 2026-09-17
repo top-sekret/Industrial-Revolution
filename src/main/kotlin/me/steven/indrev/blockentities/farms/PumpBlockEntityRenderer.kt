@@ -1,99 +1,66 @@
 package me.steven.indrev.blockentities.farms
 
-import me.steven.indrev.utils.identifier
+import me.steven.indrev.registry.IRExtraModels
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.client.renderer.RenderType
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.LevelRenderer
+import net.minecraft.client.renderer.Sheets
+import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
-import net.minecraft.client.resources.model.ModelResourceLocation
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer
+import net.minecraft.client.renderer.state.level.CameraRenderState
+import net.minecraft.client.renderer.texture.OverlayTexture
 import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.util.RandomSource
+import net.minecraft.world.phys.Vec3
 import kotlin.math.floor
 
-class PumpBlockEntityRenderer : BlockEntityRenderer<PumpBlockEntity> {
-    override fun render(
+class PumpRenderState : BlockEntityRenderState() {
+        var model: BlockStateModel? = null
+        var pipePosition: Double = 0.0
+    }
+
+class PumpBlockEntityRenderer : BlockEntityRenderer<PumpBlockEntity, PumpRenderState> {
+
+    override fun createRenderState(): PumpRenderState = PumpRenderState()
+
+    override fun extractRenderState(
         entity: PumpBlockEntity,
+        state: PumpRenderState,
         tickDelta: Float,
-        matrices: PoseStack,
-        vertexConsumers: MultiBufferSource,
-        light: Int,
-        overlay: Int
+        cameraPosition: Vec3,
+        breakProgress: ModelFeatureRenderer.CrumblingOverlay?
     ) {
-        matrices.run {
+        super.extractRenderState(entity, state, tickDelta, cameraPosition, breakProgress)
+        state.model = Minecraft.getInstance().modelManager.getModel(IRExtraModels.PUMP_PIPE)
+        state.pipePosition = entity.pipePosition
+    }
 
-            pushPose()
-            /*val inputVolume = entity.fluidComponent!![0]
-            if (!inputVolume.isEmpty) {
+    override fun submit(state: PumpRenderState, poseStack: PoseStack, collector: SubmitNodeCollector, camera: CameraRenderState) {
+        val model = state.model ?: return
+        val parts = mutableListOf<BlockStateModelPart>()
+        model.collectParts(RandomSource.create(), parts)
 
-                translate(0.5, 0.5, 0.5)
-                var direction = entity.cachedState[HorizontalFacingMachineBlock.HORIZONTAL_FACING]
-                if (direction.axis == Direction.Axis.X) direction = direction.opposite
-                multiply(RotationAxis.POSITIVE_Y.rotationDegrees(direction.asRotation()))
-                translate(-0.5, -0.5, -0.5)
-                push()
-                multiply(RotationAxis.NEGATIVE_X.rotationDegrees(22.5f))
-                renderFluid(inputVolume, vertexConsumers)
-                pop()
+        fun renderModel() {
+            collector.submitBlockModel(poseStack, Sheets.cutoutBlockItemSheet(), parts, intArrayOf(), state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
+        }
 
-                push()
-                multiply(RotationAxis.NEGATIVE_Z.rotationDegrees(22.5f))
-                translate(0.5, 0.5, 0.5)
-                multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(90f))
-                translate(-0.5, -0.5, -0.5)
-                matrices.translate(0.0, 0.38, 0.0765)
-                renderFluid(inputVolume, vertexConsumers)
-                pop()
-
-                push()
-                multiply(RotationAxis.POSITIVE_Z.rotationDegrees(22.5f))
-                translate(0.5, 0.5, 0.5)
-                multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(180f))
-                translate(-0.5, -0.5, -0.5)
-                matrices.translate(0.1284, 0.0, 0.1285)
-                renderFluid(inputVolume, vertexConsumers)
-                pop()
-            }*/
-            popPose()
-            val currentY = floor(entity.pipePosition).toInt()
-            for (y in 1..currentY) {
-                pushPose()
-                translate(0.0, -y.toDouble(), 0.0)
-                renderModel(vertexConsumers, entity)
-                popPose()
-            }
-            if (currentY.toDouble() != entity.pipePosition) {
-                pushPose()
-                scale(1.01f, 1f, 1.01f)
-                translate(-0.005, -entity.pipePosition, -0.005)
-                renderModel(vertexConsumers, entity)
-                popPose()
-            }
+        val currentY = floor(state.pipePosition).toInt()
+        for (y in 1..currentY) {
+            poseStack.pushPose()
+            poseStack.translate(0.0, -y.toDouble(), 0.0)
+            renderModel()
+            poseStack.popPose()
+        }
+        if (currentY.toDouble() != state.pipePosition) {
+            poseStack.pushPose()
+            poseStack.scale(1.01f, 1f, 1.01f)
+            poseStack.translate(-0.005, -state.pipePosition, -0.005)
+            renderModel()
+            poseStack.popPose()
         }
     }
 
-    private fun PoseStack.renderModel(vertexConsumers: MultiBufferSource, entity: PumpBlockEntity) {
-        val model = Minecraft.getInstance().modelManager.getModel(ModelResourceLocation(identifier("pump_pipe"), ""))
-        val buffer = vertexConsumers.getBuffer(RenderType.solid())
-        val light = LevelRenderer.getLightColor(entity.level, entity.blockPos)
-        Minecraft.getInstance().blockRenderer.modelRenderer.renderModel(
-            last(), buffer, null, model, -1f, -1f, -1f, light, OverlayTexture.NO_OVERLAY
-        )
-    }
-
- //   private fun MatrixStack.renderFluid(inputVolume: IRFluidTank, vcp: VertexConsumerProvider) {
-
-      //  inputVolume.render(FACES, vcp, this)
-   // }
-
-    override fun shouldRenderOffScreen(blockEntity: PumpBlockEntity?): Boolean = true
-
-    companion object {
-    /*    val FACES = listOf(
-            FluidRenderFace.createFlatFaceZ(0.443, 0.15, 0.32, 0.556, 0.31, 0.32, 2.0, false, false),
-            FluidRenderFace.createFlatFaceZ(0.443, 0.15, 0.32+ (0.55-0.443), 0.556, 0.31, 0.32+ (0.55-0.443), 2.0, true, false),
-            FluidRenderFace.createFlatFaceX(0.443, 0.15, 0.323, 0.443, 0.31, 0.426, 2.0, false, false),
-            FluidRenderFace.createFlatFaceX(0.443+ (0.55-0.443), 0.15, 0.323, 0.443+ (0.55-0.443), 0.31, 0.426, 2.0, true, false)
-        )*/
-    }
+    override fun shouldRenderOffScreen(): Boolean = true
 }

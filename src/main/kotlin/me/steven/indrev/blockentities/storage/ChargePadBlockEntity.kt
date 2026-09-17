@@ -81,8 +81,8 @@ class ChargePadBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : Machi
         private fun collectItemIos(): MutableList<EnergyStorage> {
             return level!!.getEntitiesOfClass(LivingEntity::class.java, AABB(worldPosition)) { true }.flatMap { entity ->
                 when (entity) {
-                    is Player -> Iterables.concat(entity.inventory.armor.mapIndexed { index, _ ->  energyOf(entity.inventory, 36 + index) },
-                        listOf(energyOf(entity.inventory, entity.inventory.selected), energyOf(entity.inventory, 40)))
+                    is Player -> Iterables.concat((0 until 4).map { i -> energyOf(entity.inventory, 36 + i) },
+                        listOf(energyOf(entity.inventory, entity.inventory.selectedSlot), energyOf(entity.inventory, 40)))
                     else -> emptyList()
                 }
             }.filterNotNull().asMutableList()

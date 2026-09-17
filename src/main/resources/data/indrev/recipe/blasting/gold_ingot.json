@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": "#c:gold_dusts",
+  "result": "minecraft:gold_ingot",
+  "cookingtime": 150
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "NMN",
+    "NBN"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk1",
+    "N": "#c:copper_plates",
+    "B": "indrev:battery",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "indrev:solid_infuser_mk1"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "IFI",
+    "IBI"
+  ],
+  "key": {
+    "F": "minecraft:furnace",
+    "C": "indrev:circuit_mk1",
+    "I": "#c:bronze_plates",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:electric_furnace_mk1"
+  }
+}

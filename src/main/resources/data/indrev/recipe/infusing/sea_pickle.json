@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:sea_pickle"
+    },
+    {
+      "ingredient": "minecraft:bone_meal"
+    }
+  ],
+  "output": [
+    {
+      "item": "minecraft:sea_pickle",
+      "count": 2
+    }
+  ],
+  "processTime": 600
+}

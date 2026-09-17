@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:blasting",
+  "group": "silver_ingots",
+  "ingredient": "#c:raw_silver_ores",
+  "result": "indrev:silver_ingot",
+  "cookingtime": 150
+}

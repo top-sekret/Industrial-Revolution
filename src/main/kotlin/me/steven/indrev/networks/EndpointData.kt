@@ -21,8 +21,8 @@ data class EndpointData(var type: Type, var mode: Mode?) {
     }
 
     fun readNbt(tag: CompoundTag): EndpointData {
-        val type = Type.VALUES[tag.getInt("t")]
-        val mode = if (tag.contains("m")) Mode.VALUES[tag.getInt("m")] else null
+        val type = Type.VALUES[tag.getIntOr("t", 0)]
+        val mode = if (tag.contains("m")) Mode.VALUES[tag.getIntOr("m", 0)] else null
         return EndpointData(type, mode)
     }
 

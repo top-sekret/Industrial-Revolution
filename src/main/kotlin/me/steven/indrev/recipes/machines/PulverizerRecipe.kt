@@ -1,13 +1,13 @@
 package me.steven.indrev.recipes.machines
 
+import me.steven.indrev.recipes.machines.IRRecipe.Companion.irRecipeSerializer
 import me.steven.indrev.recipes.machines.entries.InputEntry
 import me.steven.indrev.recipes.machines.entries.OutputEntry
 import me.steven.indrev.utils.identifier
 import net.minecraft.world.item.crafting.RecipeSerializer
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class PulverizerRecipe(
-    override val identifier: ResourceLocation,
     override val input: Array<InputEntry>,
     override val outputs: Array<OutputEntry>,
     override val ticks: Int
@@ -15,15 +15,13 @@ class PulverizerRecipe(
 
     override fun getType(): IRRecipeType<*> = TYPE
 
-    override fun canCraftInDimensions(width: Int, height: Int): Boolean = true
 
-    override fun getSerializer(): RecipeSerializer<*> = SERIALIZER
+    override fun getSerializer(): RecipeSerializer<PulverizerRecipe> = SERIALIZER
 
     companion object {
         val IDENTIFIER = identifier("pulverize")
         val TYPE = IRRecipeType<PulverizerRecipe>(IDENTIFIER)
-        val SERIALIZER = Serializer()
 
-        class Serializer : IRRecipe.IRRecipeSerializer<PulverizerRecipe>({ id, input, output, ticks -> PulverizerRecipe(id,  input, output, ticks) })
+        val SERIALIZER = irRecipeSerializer<PulverizerRecipe> { input, output, ticks -> PulverizerRecipe(input, output, ticks) }
     }
 }

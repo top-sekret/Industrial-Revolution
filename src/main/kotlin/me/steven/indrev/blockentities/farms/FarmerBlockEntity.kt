@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.CocoaBlock
 import net.minecraft.world.level.block.CropBlock
 import net.minecraft.world.level.block.NetherWartBlock
 import net.minecraft.world.level.block.StemBlock
-import net.minecraft.world.level.block.StemGrownBlock
 import net.minecraft.world.level.block.SweetBerryBushBlock
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.item.BlockItem
@@ -88,7 +87,7 @@ class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
             val item = stack.item
             val isCropBlock = block is CropBlock || block is StemBlock || block is SweetBerryBushBlock || block is CocoaBlock || block is NetherWartBlock
             when {
-                item is BoneMealItem && isCropBlock && (block as? BonemealableBlock)?.isValidBonemealTarget(world, pos, state, false) == true && block.isBonemealSuccess(world, world.random, pos, state) -> {
+                item is BoneMealItem && isCropBlock && (block as? BonemealableBlock)?.isValidBonemealTarget(world, pos, state) == true && block.isBonemealSuccess(world, world.random, pos, state) -> {
                     stack.shrink(1)
                     block.performBonemeal(world, world.random, pos, state)
                     world.levelEvent(2005, pos, 0)
@@ -153,7 +152,7 @@ class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         (((block is CropBlock && block.isMaxAge(state))
                 || (block is SweetBerryBushBlock && state.getValue(SweetBerryBushBlock.AGE) == 2))
                 && (item is BlockItem && item.block == block || slot == 4))
-                || block is StemGrownBlock
+                || block is StemBlock
                 || block == Blocks.SUGAR_CANE
                 || (block is CocoaBlock && state.getValue(CocoaBlock.AGE) == 2)
                 || (block is NetherWartBlock && state.getValue(NetherWartBlock.AGE) == 3)

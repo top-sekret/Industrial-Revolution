@@ -2,6 +2,8 @@ package me.steven.indrev
 
 import me.steven.indrev.api.IRServerPlayerEntityExtension
 import me.steven.indrev.api.machines.Tier
+import me.steven.indrev.components.IRDataComponents
+import me.steven.indrev.items.armor.ReinforcedElytraItem
 import me.steven.indrev.config.IRConfig
 import me.steven.indrev.datagen.DataGeneratorManager
 import me.steven.indrev.events.common.IRLootTableCallback
@@ -17,13 +19,16 @@ import me.steven.indrev.utils.hide
 import me.steven.indrev.utils.identifier
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
+import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
-import net.fabricmc.fabric.api.loot.v2.LootTableEvents
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes
 import net.fabricmc.fabric.impl.datagen.FabricDataGenHelper
@@ -39,12 +44,14 @@ import net.minecraft.tags.TagKey
 import net.minecraft.sounds.SoundSource
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 
 object IndustrialRevolution : ModInitializer {
     override fun onInitialize() {
+
+        IRDataComponents
 
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, identifier("mod_group"), MOD_GROUP)
 
@@ -63,6 +70,11 @@ object IndustrialRevolution : ModInitializer {
         WorldGeneration.addFeatures()
 
         LootTableEvents.MODIFY.register(IRLootTableCallback)
+
+        // modular armor chestplates with an elytra module can glide without the glider component
+        EntityElytraEvents.CUSTOM.register { entity, tickElytra ->
+            !tickElytra && entity is LivingEntity && ReinforcedElytraItem.canFallFly(entity.getItemBySlot(EquipmentSlot.CHEST))
+        }
 
         MachineRegistry
 
@@ -95,7 +107,7 @@ object IndustrialRevolution : ModInitializer {
 
         PacketRegistry.registerServer()
 
-        ServerTickEvents.END_WORLD_TICK.register(NetworkEvents)
+        ServerTickEvents.END_LEVEL_TICK.register(NetworkEvents)
         ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register(NetworkEvents)
         ServerLifecycleEvents.SERVER_STOPPING.register(NetworkEvents)
 
@@ -123,7 +135,7 @@ object IndustrialRevolution : ModInitializer {
         }
 
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register { s, _, _ ->
-            s.recipeManager.recipes.keys.filterIsInstance<IRRecipeType<*>>().forEach { it.clearCache() }
+            s.recipeManager.getRecipes().map { it.value().getType() }.filterIsInstance<IRRecipeType<*>>().forEach { it.clearCache() }
         }
 
         LOGGER.info("Industrial Revolution has initialized.")
@@ -136,17 +148,17 @@ object IndustrialRevolution : ModInitializer {
     val MOD_GROUP_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, identifier("mod_group"))
 
     val MOD_GROUP: CreativeModeTab =
-        FabricItemGroup.builder().icon { ItemStack { MachineRegistry.PULVERIZER_REGISTRY.block(Tier.MK4).asItem() } }.title(Component.literal("indrev.indrev_group")).build()
+        FabricCreativeModeTab.builder().icon { ItemStack { MachineRegistry.PULVERIZER_REGISTRY.block(Tier.MK4).asItem() } }.title(Component.literal("indrev.indrev_group")).build()
 
     val COOLERS_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, identifier("coolers"))
-    val WRENCH_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:wrenches"))
-    val SCREWDRIVER_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:screwdrivers"))
-    val NIKOLITE_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:nikolite_ores"))
-    val TIN_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:tin_ores"))
-    val LEAD_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:lead_ores"))
-    val SILVER_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:silver_ores"))
-    val TUNGSTEN_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:tungsten_ores"))
-    val ANCIENT_DEBRIS_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, ResourceLocation("c:ancient_debris_ores"))
+    val WRENCH_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:wrenches"))
+    val SCREWDRIVER_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:screwdrivers"))
+    val NIKOLITE_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:nikolite_ores"))
+    val TIN_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:tin_ores"))
+    val LEAD_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:lead_ores"))
+    val SILVER_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:silver_ores"))
+    val TUNGSTEN_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:tungsten_ores"))
+    val ANCIENT_DEBRIS_ORES: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:ancient_debris_ores"))
 
     val LASER_SOUND_ID = identifier("laser")
     val LASER_SOUND_EVENT = SoundEvent.createVariableRangeEvent(LASER_SOUND_ID)

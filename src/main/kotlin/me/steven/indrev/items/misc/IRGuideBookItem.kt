@@ -6,16 +6,16 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.level.Level
 import vazkii.patchouli.api.PatchouliAPI
 
 class IRGuideBookItem(settings: Properties) : Item(settings) {
-    override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack> {
+    override fun use(world: Level, user: Player, hand: InteractionHand): InteractionResult {
         if (!world.isClientSide) {
             PatchouliAPI.get().openBookGUI(user as ServerPlayer, identifier("indrev"))
-            return InteractionResultHolder.success(user.getItemInHand(hand))
+            return InteractionResult.SUCCESS
         }
-        return InteractionResultHolder.consume(user.getItemInHand(hand))
+        return InteractionResult.CONSUME
     }
 }

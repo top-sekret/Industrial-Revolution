@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:gold_block"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_gold_still",
+      "amount": 81000
+    }
+  ],
+  "processTime": 600
+}

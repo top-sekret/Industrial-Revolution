@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "#c:copper_ingots"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:copper_dust",
+      "count": 1
+    }
+  ],
+  "processTime": 150
+}

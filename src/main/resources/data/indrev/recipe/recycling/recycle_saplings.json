@@ -1,0 +1,15 @@
+{
+  "type": "indrev:recycle",
+  "ingredients": [
+    {
+      "ingredient": "#minecraft:saplings"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:biomass",
+      "count": 1
+    }
+  ],
+  "processTime": 200
+}

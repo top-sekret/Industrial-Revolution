@@ -4,6 +4,7 @@ import io.github.cottonmc.cotton.gui.client.ScreenDrawing
 import io.github.cottonmc.cotton.gui.widget.TooltipBuilder
 import io.github.cottonmc.cotton.gui.widget.WWidget
 import io.github.cottonmc.cotton.gui.widget.data.InputResult
+import net.minecraft.client.input.MouseButtonEvent
 import io.github.cottonmc.cotton.gui.widget.data.Texture
 import io.netty.buffer.Unpooled
 import me.steven.indrev.blockentities.BaseBlockEntity
@@ -18,7 +19,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.network.FriendlyByteBuf
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.ChatFormatting
 import net.minecraft.util.Mth
 
@@ -26,7 +27,7 @@ open class WCustomBar(val bg: Texture, val bar: Texture, val value: () -> Int, v
 
     override fun canResize(): Boolean = false
 
-    override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+    override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
         val matrices = ctx.pose()
         ScreenDrawing.texturedRect(ctx, x, y, getWidth(), getHeight(), bg, -0x1)
 
@@ -62,7 +63,7 @@ open class WCustomBar(val bg: Texture, val bar: Texture, val value: () -> Int, v
         }
     }
 
-    open fun drawBar(ctx: GuiGraphics, left: Int, top: Int, width: Int, height: Int,  u1: Float, v1: Float, u2: Float, v2: Float) {
+    open fun drawBar(ctx: GuiGraphicsExtractor, left: Int, top: Int, width: Int, height: Int,  u1: Float, v1: Float, u2: Float, v2: Float) {
         ScreenDrawing.texturedRect(ctx, left, top, width, height, bar.image(), u1, v1, u2, v2, -1);
     }
 
@@ -86,7 +87,7 @@ val TANK_TOP = Texture(identifier("textures/gui/tank_top.png"))
 fun fluidTank(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val tank = object : WCustomBar(TANK_BOTTOM, TANK_TOP, { 1 }, { 1 }, Direction.UP) {
-        override fun drawBar(ctx: GuiGraphics, left: Int, top: Int, width: Int, height: Int, u1: Float, v1: Float, u2: Float, v2: Float) {
+        override fun drawBar(ctx: GuiGraphicsExtractor, left: Int, top: Int, width: Int, height: Int, u1: Float, v1: Float, u2: Float, v2: Float) {
 
             val maxVal: Long = properties.get<IRFluidTank>(index).capacity
             var percent: Float = (properties.get<IRFluidTank>(index).amount / maxVal.toFloat()).coerceIn(0f, 1f)
@@ -100,7 +101,7 @@ fun fluidTank(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
                 val tank = properties.get<IRFluidTank>(index)
                 tank
                     .renderGuiRect(
-                        ctx.pose(),
+                        ctx,
                         left + 1,
                         top + height - 1,
                         width - 2,
@@ -110,16 +111,14 @@ fun fluidTank(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
             ScreenDrawing.texturedRect(ctx, left, top, this.width, this.height, TANK_TOP, -1)
         }
 
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             val tank = properties.get<IRFluidTank>(index)
             if (!tank.isEmpty)
-                tooltip?.add(*getTooltip(tank.variant, tank.amount, tank.capacity).toTypedArray())
+                tooltip.add(*getTooltip(tank.variant, tank.amount, tank.capacity).toTypedArray())
         }
 
-        override fun onClick(x: Int, y: Int, button: Int): InputResult {
-            val packet = FriendlyByteBuf(Unpooled.buffer())
-            packet.writeInt(properties.get<IRFluidTank>(index).index)
-            ClientPlayNetworking.send(FluidGuiHandInteractionPacket.FLUID_CLICK_PACKET, packet)
+        override fun onClick(event: MouseButtonEvent, isRightClick: Boolean): InputResult {
+            ClientPlayNetworking.send(FluidGuiHandInteractionPacket.Payload(properties.get<IRFluidTank>(index).index))
             return InputResult.PROCESSED
         }
     }
@@ -133,11 +132,11 @@ val ENERGY_FULL = Texture(identifier("textures/gui/widget_energy_full.png"))
 fun energyBar(blockEntity: BaseBlockEntity): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val energy = object : WCustomBar(ENERGY_EMPTY, ENERGY_FULL, { properties.get<Double>(0).toInt() }, { properties.get<Double>(1).toInt() }, Direction.UP) {
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             val energy = getEnergyString(properties[0])
             val maxEnergy = getEnergyString(properties[1])
-            tooltip?.add(translatable("gui.widget.energy").withStyle(ChatFormatting.BLUE))
-            tooltip?.add(literal("$energy / $maxEnergy LF"))
+            tooltip.add(translatable("gui.widget.energy").withStyle(ChatFormatting.BLUE))
+            tooltip.add(literal("$energy / $maxEnergy LF"))
         }
     }
     energy.setSize(10, 64)
@@ -150,7 +149,7 @@ private val FULL_HEAT = Texture(identifier("textures/gui/widget_temperature_full
 fun temperatureBar(blockEntity: BaseBlockEntity): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val temp = object : WCustomBar(EMPTY_HEAT, FULL_HEAT, { properties.get<Double>(2).toInt() }, { properties.get<Double>(3).toInt() }, Direction.UP) {
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             val temperature = properties.get<Double>(2).toInt()
             val maxTemperature = properties.get<Double>(3).toInt()
 
@@ -164,9 +163,9 @@ fun temperatureBar(blockEntity: BaseBlockEntity): WCustomBar {
                 else ->
                     translatable("gui.widget.temperature_info.low").formatted(Formatting.GREEN, Formatting.ITALIC)
             }
-            tooltip?.add(translatable("gui.widget.temperature").formatted(Formatting.BLUE))*/
-            tooltip?.add(literal("$temperature / $maxTemperature °C"))
-            //tooltip?.add(info)
+            tooltip.add(translatable("gui.widget.temperature").formatted(Formatting.BLUE))*/
+            tooltip.add(literal("$temperature / $maxTemperature °C"))
+            //tooltip.add(info)
         }
     }
     temp.setSize(10, 43)
@@ -185,12 +184,12 @@ val UP_PROCESS_FULL = Texture(identifier("textures/gui/widget_processing_full_ve
 fun processBar(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val process = object : WCustomBar(RIGHT_PROCESS_EMPTY, RIGHT_PROCESS_FULL, { properties.get<CraftingComponent<*>>(index).processTime }, { properties.get<CraftingComponent<*>>(index).totalProcessTime }, Direction.RIGHT) {
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             val progress = properties.get<CraftingComponent<*>>(index).processTime
             val max = properties.get<CraftingComponent<*>>(index).totalProcessTime
             if (max <= 0) return
             val percentage = progress * 100 / max
-            tooltip?.add(translatable("gui.widget.process", percentage).append(literal("%")))
+            tooltip.add(translatable("gui.widget.process", percentage).append(literal("%")))
         }
     }
     return process
@@ -199,10 +198,10 @@ fun processBar(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
 fun processBar(blockEntity: BaseBlockEntity, progress: Int, max: Int): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val process = object : WCustomBar(RIGHT_PROCESS_EMPTY, RIGHT_PROCESS_FULL,  { properties[progress] }, { properties[max] }, Direction.RIGHT) {
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             if (properties.get<Int>(max) <= 0) return
             val percentage = properties.get<Int>(progress) * 100 / properties.get<Int>(max)
-            tooltip?.add(translatable("gui.widget.process", percentage).append(literal("%")))
+            tooltip.add(translatable("gui.widget.process", percentage).append(literal("%")))
         }
     }
     return process
@@ -211,12 +210,12 @@ fun processBar(blockEntity: BaseBlockEntity, progress: Int, max: Int): WCustomBa
 fun upProcessBar(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val process = object : WCustomBar(UP_PROCESS_EMPTY, UP_PROCESS_FULL, { properties.get<CraftingComponent<*>>(index).processTime }, { properties.get<CraftingComponent<*>>(index).totalProcessTime }, Direction.DOWN) {
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             val progress = properties.get<CraftingComponent<*>>(index).processTime
             val max = properties.get<CraftingComponent<*>>(index).totalProcessTime
             if (max <= 0) return
             val percentage = progress * 100 / max
-            tooltip?.add(translatable("gui.widget.process", percentage).append(literal("%")))
+            tooltip.add(translatable("gui.widget.process", percentage).append(literal("%")))
         }
     }
     return process
@@ -226,10 +225,10 @@ fun upProcessBar(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
 fun upProcessBar(blockEntity: BaseBlockEntity, progress: Int, max: Int): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val process = object : WCustomBar(UP_PROCESS_EMPTY, UP_PROCESS_FULL, { properties[progress] }, { properties[max] }, Direction.DOWN) {
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             if (properties.get<Int>(max) <= 0) return
             val percentage = properties.get<Int>(progress) * 100 / properties.get<Int>(max)
-            tooltip?.add(translatable("gui.widget.process", percentage).append(literal("%")))
+            tooltip.add(translatable("gui.widget.process", percentage).append(literal("%")))
         }
     }
     return process
@@ -239,12 +238,12 @@ fun upProcessBar(blockEntity: BaseBlockEntity, progress: Int, max: Int): WCustom
 fun leftProcessBar(blockEntity: BaseBlockEntity, index: Int): WCustomBar {
     val properties = blockEntity.guiSyncableComponent ?: error("$blockEntity does not provide gui_syncable component")
     val process = object : WCustomBar(LEFT_PROCESS_EMPTY, LEFT_PROCESS_FULL, { properties.get<CraftingComponent<*>>(index).processTime }, { properties.get<CraftingComponent<*>>(index).totalProcessTime }, Direction.LEFT) {
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             val progress = properties.get<CraftingComponent<*>>(index).processTime
             val max = properties.get<CraftingComponent<*>>(index).totalProcessTime
             if (max <= 0) return
             val percentage = progress * 100 / max
-            tooltip?.add(translatable("gui.widget.process", percentage).append(literal("%")))
+            tooltip.add(translatable("gui.widget.process", percentage).append(literal("%")))
         }
     }
     return process

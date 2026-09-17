@@ -23,9 +23,10 @@ class DirtOxygenatorBlockEntity(pos: BlockPos, state: BlockState) : MachineBlock
 
     override fun machineTick() {
         val target = worldPosition.relative(blockState.getValue(FacingMachineBlock.FACING)).above()
-        val targetState = level!!.getBlockState(target)
+        val lvl = level ?: return
+        val targetState = lvl.getBlockState(target)
         val block = targetState.block
-        if (block !is BonemealableBlock || !targetState.canSurvive(level, target)) return
+        if (block !is BonemealableBlock || !targetState.canSurvive(lvl, target)) return
         if (fluidInv.amount <= 0) {
             ticksUntilReset--
             if (ticksUntilReset <= 0)
@@ -38,10 +39,10 @@ class DirtOxygenatorBlockEntity(pos: BlockPos, state: BlockState) : MachineBlock
         val chance = (streak / 300.0).coerceIn(0.0, 1.0) * 0.6
         if (level!!.random.nextDouble() < chance) {
             if (
-                block.isValidBonemealTarget(level, worldPosition, targetState, false)
-                && block.isBonemealSuccess(level, level!!.random, target, targetState)
+                block.isValidBonemealTarget(lvl, target, targetState)
+                && block.isBonemealSuccess(lvl, lvl.random, target, targetState)
             ) {
-                block.performBonemeal(level as ServerLevel, level!!.random, target, targetState)
+                block.performBonemeal(lvl as ServerLevel, lvl.random, target, targetState)
             }
         }
 

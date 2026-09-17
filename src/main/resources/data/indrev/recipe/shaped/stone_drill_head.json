@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "III",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:stone"
+  },
+  "result": {
+    "id": "indrev:stone_drill_head"
+  }
+}

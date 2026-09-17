@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [
+    "indrev:sawmill_mk1",
+    "indrev:tier_upgrade_mk2"
+  ],
+  "result": {
+    "id": "indrev:sawmill_mk2"
+  }
+}

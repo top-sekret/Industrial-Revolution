@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "#c:electrum_ingots"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:electrum_dust",
+      "count": 1
+    }
+  ],
+  "processTime": 150
+}

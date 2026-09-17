@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DCD",
+    "NMN",
+    "SBS"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk2",
+    "N": "indrev:nikolite_dust",
+    "D": "minecraft:composter",
+    "S": "#c:silver_plates",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:recycler_mk2"
+  }
+}

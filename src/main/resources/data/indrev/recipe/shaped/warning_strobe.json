@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "N",
+    "B"
+  ],
+  "key": {
+    "B": "#c:iron_plates",
+    "N": "minecraft:redstone"
+  },
+  "result": {
+    "id": "indrev:warning_strobe"
+  }
+}

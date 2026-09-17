@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "indrev:silver_purified_ore"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_silver_still",
+      "amount": 45000
+    }
+  ],
+  "processTime": 600
+}

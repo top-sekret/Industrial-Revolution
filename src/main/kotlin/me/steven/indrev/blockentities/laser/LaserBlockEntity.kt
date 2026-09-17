@@ -2,6 +2,7 @@ package me.steven.indrev.blockentities.laser
 
 import me.steven.indrev.IndustrialRevolution
 import me.steven.indrev.api.machines.Tier
+import me.steven.indrev.components.IRDataComponents
 import me.steven.indrev.blockentities.MachineBlockEntity
 import me.steven.indrev.blocks.machine.FacingMachineBlock
 import me.steven.indrev.blocks.machine.LaserBlock
@@ -91,19 +92,18 @@ class LaserBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<Ma
             }
         }
         level?.getEntitiesOfClass(Entity::class.java, damageArea) { true }?.forEach {
-            it.setSecondsOnFire(1000)
+            it.igniteForTicks(1000)
          //   it.damage(LaserBlock.LASER_DAMAGE_SOURCE, 2f)
         }
 
-        val tag = stack.orCreateTag
-        val progress = tag.getDouble("Progress")
+        val progress = stack.components.getOrDefault(IRDataComponents.LASER_PROGRESS, 0.0)
         if (progress >= recipe!!.ticks) {
             container.inventory[0] = recipe!!.craft(null as RandomSource?).first()
             container.setChanged()
             container.sync()
-            level?.blockUpdated(containerPos, container.blockState.block)
+            level?.updateNeighborsAt(containerPos, container.blockState.block, null)
         } else
-            tag.putDouble("Progress", progress + config.energyCost)
+            stack.set(IRDataComponents.LASER_PROGRESS, progress + config.energyCost)
     }
 
     @Environment(EnvType.CLIENT)
@@ -146,6 +146,7 @@ class LaserBlockEntity(pos: BlockPos, state: BlockState) : MachineBlockEntity<Ma
             val velocity = pos.relative(facing, 4).toVec3d().add(x, y, z).subtract(source).normalize().scale(0.18)
             world.addParticle(
                 if (isFire) ParticleTypes.SMOKE else IndustrialRevolution.LASER_PARTICLE,
+                true,
                 true,
                 source.x,
                 source.y,

@@ -1,0 +1,22 @@
+{
+  "type": "indrev:fluid_infuse",
+  "ingredients": [
+    {
+      "ingredient": "#c:sulfur_dusts"
+    }
+  ],
+  "fluidInput": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 81000
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:sulfuric_acid_still",
+      "amount": 81000
+    }
+  ],
+  "output": [],
+  "processTime": 600
+}

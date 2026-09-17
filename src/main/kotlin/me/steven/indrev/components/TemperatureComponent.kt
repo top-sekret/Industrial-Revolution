@@ -29,8 +29,8 @@ class TemperatureComponent(
     private var ticks = 0
 
     fun readNbt(tag: CompoundTag?) {
-        temperature = tag?.getDouble("Temperature") ?: 0.0
-        cooling = tag?.getBoolean("Cooling") ?: false
+        temperature = tag?.getDoubleOr("Temperature", 0.0) ?: 0.0
+        cooling = tag?.getBooleanOr("Cooling", false) ?: false
     }
 
     fun writeNbt(tag: CompoundTag): CompoundTag {
@@ -60,7 +60,7 @@ class TemperatureComponent(
             temperature -= heatingSpeed / if (isHeatingUp) 3 + modifier else 1
 
             if (coolerStack.isDamageableItem && ticks % 120 == 0)
-                coolerStack.hurt(1, random, null)
+                coolerStack.damageValue += 1
             if (coolerStack.damageValue >= coolerStack.maxDamage) {
                 coolerStack.shrink(1)
             }

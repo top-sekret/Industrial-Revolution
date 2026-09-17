@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "IRI",
+    " I "
+  ],
+  "key": {
+    "I": "#c:iron_plates",
+    "S": "minecraft:glass",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "indrev:ore_data_card"
+  }
+}

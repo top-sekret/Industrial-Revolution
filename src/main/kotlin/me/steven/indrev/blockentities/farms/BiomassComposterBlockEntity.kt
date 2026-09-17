@@ -6,6 +6,9 @@ import me.steven.indrev.registry.IRBlockRegistry
 import me.steven.indrev.registry.IRFluidRegistry
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.bucket
+import me.steven.indrev.utils.fluidVariantFromNbt
+import me.steven.indrev.utils.itemVariantFromNbt
+import me.steven.indrev.utils.toNbt
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions
@@ -72,7 +75,7 @@ class BiomassComposterBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockE
 
         override fun canExtract(variant: FluidVariant): Boolean = variant.isOf(IRFluidRegistry.METHANE_STILL)
 
-        override fun getCapacity(variant: FluidVariant?): Long = bucket
+        override fun getCapacity(variant: FluidVariant): Long = bucket
 
         override fun getBlankVariant(): FluidVariant = FluidVariant.blank()
 
@@ -86,7 +89,7 @@ class BiomassComposterBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockE
 
         override fun canInsert(variant: ItemVariant): Boolean = ComposterBlock.COMPOSTABLES.contains(variant.item) && biomassLevel < 7 && !doneInsertionThisTick
 
-        override fun insert(insertedVariant: ItemVariant, maxAmount: Long, transaction: TransactionContext?): Long {
+        override fun insert(insertedVariant: ItemVariant, maxAmount: Long, transaction: TransactionContext): Long {
             StoragePreconditions.notBlankNotNegative(insertedVariant, maxAmount)
 
             if ((insertedVariant == variant || variant.isBlank) && canInsert(insertedVariant)) {
@@ -132,11 +135,11 @@ class BiomassComposterBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockE
     }
 
     override fun fromTag(tag: CompoundTag) {
-        ticks = tag.getInt("ticks")
-        biomassLevel = tag.getInt("level")
-        fluidInv.variant = FluidVariant.fromNbt(tag.getCompound("fluidVariant"))
-        fluidInv.amount = tag.getLong("fluidAmt")
-        itemInv.variant = ItemVariant.fromNbt(tag.getCompound("itemVariant"))
-        itemInv.amount = tag.getLong("itemAmt")
+        ticks = tag.getInt("ticks").orElse(0)
+        biomassLevel = tag.getInt("level").orElse(0)
+        fluidInv.variant = fluidVariantFromNbt(tag.getCompoundOrEmpty("fluidVariant"))
+        fluidInv.amount = tag.getLong("fluidAmt").orElse(0L)
+        itemInv.variant = itemVariantFromNbt(tag.getCompoundOrEmpty("itemVariant"))
+        itemInv.amount = tag.getLong("itemAmt").orElse(0L)
     }
 }

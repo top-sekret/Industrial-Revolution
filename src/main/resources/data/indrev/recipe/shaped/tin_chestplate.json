@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:tin_ingots"
+  },
+  "result": {
+    "id": "indrev:tin_chestplate"
+  }
+}

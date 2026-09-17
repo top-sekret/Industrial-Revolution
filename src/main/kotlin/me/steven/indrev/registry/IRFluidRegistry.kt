@@ -4,7 +4,7 @@ import me.steven.indrev.blocks.misc.AcidFluidBlock
 import me.steven.indrev.datagen.utils.*
 import me.steven.indrev.fluids.BaseFluid
 import me.steven.indrev.utils.*
-import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
+import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.LiquidBlock
 import net.minecraft.world.item.BucketItem
@@ -93,98 +93,98 @@ object IRFluidRegistry {
         BaseFluid.Still(COOLANT_IDENTIFIER, { COOLANT }, { COOLANT_BUCKET }, 0x0C2340) { COOLANT_FLOWING }
     val COOLANT_FLOWING =
         BaseFluid.Flowing(COOLANT_IDENTIFIER, { COOLANT }, { COOLANT_BUCKET }, 0x0C2340) { COOLANT_STILL }
-    val COOLANT_BUCKET = BucketItem(COOLANT_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val COOLANT = object : LiquidBlock(COOLANT_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val COOLANT_BUCKET = BucketItem(COOLANT_STILL, itemSettings("coolant_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val COOLANT = object : LiquidBlock(COOLANT_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("coolant")) {}
 
     val MOLTEN_NETHERITE_IDENTIFIER = identifier("molten_netherite")
     val MOLTEN_NETHERITE_STILL: BaseFluid.Still = BaseFluid.Still(MOLTEN_NETHERITE_IDENTIFIER, { MOLTEN_NETHERITE }, { MOLTEN_NETHERITE_BUCKET }, NETHERITE_SCRAP_BASE.toInt()) { MOLTEN_NETHERITE_FLOWING }
     val MOLTEN_NETHERITE_FLOWING = BaseFluid.Flowing(MOLTEN_NETHERITE_IDENTIFIER, { MOLTEN_NETHERITE }, { MOLTEN_NETHERITE_BUCKET }, NETHERITE_SCRAP_BASE.toInt()) { MOLTEN_NETHERITE_STILL }
-    val MOLTEN_NETHERITE_BUCKET = BucketItem(MOLTEN_NETHERITE_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val MOLTEN_NETHERITE = object : LiquidBlock(MOLTEN_NETHERITE_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val MOLTEN_NETHERITE_BUCKET = BucketItem(MOLTEN_NETHERITE_STILL, itemSettings("molten_netherite_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val MOLTEN_NETHERITE = object : LiquidBlock(MOLTEN_NETHERITE_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("molten_netherite")) {}
 
     val MOLTEN_IRON_IDENTIFIER = identifier("molten_iron")
     val MOLTEN_IRON_STILL: BaseFluid.Still = BaseFluid.Still(MOLTEN_IRON_IDENTIFIER, { MOLTEN_IRON }, { MOLTEN_IRON_BUCKET }, 0x7A0019) { MOLTEN_IRON_FLOWING }
     val MOLTEN_IRON_FLOWING = BaseFluid.Flowing(MOLTEN_IRON_IDENTIFIER, { MOLTEN_IRON }, { MOLTEN_IRON_BUCKET }, 0x7A0019) { MOLTEN_IRON_STILL }
-    val MOLTEN_IRON_BUCKET = BucketItem(MOLTEN_IRON_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val MOLTEN_IRON = object : LiquidBlock(MOLTEN_IRON_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val MOLTEN_IRON_BUCKET = BucketItem(MOLTEN_IRON_STILL, itemSettings("molten_iron_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val MOLTEN_IRON = object : LiquidBlock(MOLTEN_IRON_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("molten_iron")) {}
 
     val MOLTEN_GOLD_IDENTIFIER = identifier("molten_gold")
     val MOLTEN_GOLD_STILL: BaseFluid.Still = BaseFluid.Still(MOLTEN_GOLD_IDENTIFIER, { MOLTEN_GOLD }, { MOLTEN_GOLD_BUCKET }, 0xFFCC00) { MOLTEN_GOLD_FLOWING }
     val MOLTEN_GOLD_FLOWING = BaseFluid.Flowing(MOLTEN_GOLD_IDENTIFIER, { MOLTEN_GOLD }, { MOLTEN_GOLD_BUCKET }, 0xFFCC00) { MOLTEN_GOLD_STILL }
-    val MOLTEN_GOLD_BUCKET = BucketItem(MOLTEN_GOLD_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val MOLTEN_GOLD = object : LiquidBlock(MOLTEN_GOLD_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val MOLTEN_GOLD_BUCKET = BucketItem(MOLTEN_GOLD_STILL, itemSettings("molten_gold_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val MOLTEN_GOLD = object : LiquidBlock(MOLTEN_GOLD_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("molten_gold")) {}
 
     val MOLTEN_COPPER_IDENTIFIER = identifier("molten_copper")
     val MOLTEN_COPPER_STILL: BaseFluid.Still = BaseFluid.Still(MOLTEN_COPPER_IDENTIFIER, { MOLTEN_COPPER }, { MOLTEN_COPPER_BUCKET }, COPPER_BASE.toInt()) { MOLTEN_COPPER_FLOWING }
     val MOLTEN_COPPER_FLOWING = BaseFluid.Flowing(MOLTEN_COPPER_IDENTIFIER, { MOLTEN_COPPER }, { MOLTEN_COPPER_BUCKET }, COPPER_BASE.toInt()) { MOLTEN_COPPER_STILL }
-    val MOLTEN_COPPER_BUCKET = BucketItem(MOLTEN_COPPER_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val MOLTEN_COPPER = object : LiquidBlock(MOLTEN_COPPER_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val MOLTEN_COPPER_BUCKET = BucketItem(MOLTEN_COPPER_STILL, itemSettings("molten_copper_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val MOLTEN_COPPER = object : LiquidBlock(MOLTEN_COPPER_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("molten_copper")) {}
 
     val MOLTEN_TIN_IDENTIFIER = identifier("molten_tin")
     val MOLTEN_TIN_STILL: BaseFluid.Still =
         BaseFluid.Still(MOLTEN_TIN_IDENTIFIER, { MOLTEN_TIN }, { MOLTEN_TIN_BUCKET }, TIN_BASE.toInt()) { MOLTEN_TIN_FLOWING }
     val MOLTEN_TIN_FLOWING =
         BaseFluid.Flowing(MOLTEN_TIN_IDENTIFIER, { MOLTEN_TIN }, { MOLTEN_TIN_BUCKET }, TIN_BASE.toInt()) { MOLTEN_TIN_STILL }
-    val MOLTEN_TIN_BUCKET = BucketItem(MOLTEN_TIN_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val MOLTEN_TIN = object : LiquidBlock(MOLTEN_TIN_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val MOLTEN_TIN_BUCKET = BucketItem(MOLTEN_TIN_STILL, itemSettings("molten_tin_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val MOLTEN_TIN = object : LiquidBlock(MOLTEN_TIN_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("molten_tin")) {}
 
     val MOLTEN_LEAD_IDENTIFIER = identifier("molten_lead")
     val MOLTEN_LEAD_STILL: BaseFluid.Still =
         BaseFluid.Still(MOLTEN_LEAD_IDENTIFIER, { MOLTEN_LEAD }, { MOLTEN_LEAD_BUCKET }, LEAD_BASE.toInt()) { MOLTEN_LEAD_FLOWING }
     val MOLTEN_LEAD_FLOWING =
         BaseFluid.Flowing(MOLTEN_LEAD_IDENTIFIER, { MOLTEN_LEAD }, { MOLTEN_LEAD_BUCKET }, LEAD_BASE.toInt()) { MOLTEN_LEAD_STILL }
-    val MOLTEN_LEAD_BUCKET = BucketItem(MOLTEN_LEAD_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val MOLTEN_LEAD = object : LiquidBlock(MOLTEN_LEAD_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val MOLTEN_LEAD_BUCKET = BucketItem(MOLTEN_LEAD_STILL, itemSettings("molten_lead_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val MOLTEN_LEAD = object : LiquidBlock(MOLTEN_LEAD_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("molten_lead")) {}
 
     val MOLTEN_SILVER_IDENTIFIER = identifier("molten_silver")
     val MOLTEN_SILVER_STILL: BaseFluid.Still =
         BaseFluid.Still(MOLTEN_SILVER_IDENTIFIER, { MOLTEN_SILVER }, { MOLTEN_SILVER_BUCKET }, SILVER_BASE.toInt()) { MOLTEN_SILVER_FLOWING }
     val MOLTEN_SILVER_FLOWING =
         BaseFluid.Flowing(MOLTEN_SILVER_IDENTIFIER, { MOLTEN_SILVER }, { MOLTEN_SILVER_BUCKET }, SILVER_BASE.toInt()) { MOLTEN_SILVER_STILL }
-    val MOLTEN_SILVER_BUCKET = BucketItem(MOLTEN_SILVER_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val MOLTEN_SILVER = object : LiquidBlock(MOLTEN_SILVER_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val MOLTEN_SILVER_BUCKET = BucketItem(MOLTEN_SILVER_STILL, itemSettings("molten_silver_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val MOLTEN_SILVER = object : LiquidBlock(MOLTEN_SILVER_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("molten_silver")) {}
 
     val SULFURIC_ACID_IDENTIFIER = identifier("sulfuric_acid")
     val SULFURIC_ACID_STILL: BaseFluid.Still = BaseFluid.Still(SULFURIC_ACID_IDENTIFIER, { SULFURIC_ACID }, { SULFURIC_ACID_BUCKET }, 0x003D1E) { SULFURIC_ACID_FLOWING }
     val SULFURIC_ACID_FLOWING = BaseFluid.Flowing(SULFURIC_ACID_IDENTIFIER, { SULFURIC_ACID }, { SULFURIC_ACID_BUCKET }, 0x003D1E) { SULFURIC_ACID_STILL }
-    val SULFURIC_ACID_BUCKET = BucketItem(SULFURIC_ACID_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val SULFURIC_ACID = AcidFluidBlock(SULFURIC_ACID_STILL, FabricBlockSettings.copy(Blocks.WATER).randomTicks())
+    val SULFURIC_ACID_BUCKET = BucketItem(SULFURIC_ACID_STILL, itemSettings("sulfuric_acid_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val SULFURIC_ACID = AcidFluidBlock(SULFURIC_ACID_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).randomTicks().withId("sulfuric_acid"))
 
     val TOXIC_MUD_IDENTIFIER = identifier("toxic_mud")
     val TOXIC_MUD_STILL: BaseFluid.Still =
         BaseFluid.Still(TOXIC_MUD_IDENTIFIER, { TOXIC_MUD }, { TOXIC_MUD_BUCKET }, 0x5c3b0e) { TOXIC_MUD_FLOWING }
     val TOXIC_MUD_FLOWING =
         BaseFluid.Flowing(TOXIC_MUD_IDENTIFIER, { TOXIC_MUD }, { TOXIC_MUD_BUCKET }, 0x5c3b0e) { TOXIC_MUD_STILL }
-    val TOXIC_MUD_BUCKET = BucketItem(TOXIC_MUD_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val TOXIC_MUD = object : LiquidBlock(TOXIC_MUD_STILL, FabricBlockSettings.copy(Blocks.WATER)) {}
+    val TOXIC_MUD_BUCKET = BucketItem(TOXIC_MUD_STILL, itemSettings("toxic_mud_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val TOXIC_MUD = object : LiquidBlock(TOXIC_MUD_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).withId("toxic_mud")) {}
 
     val HYDROGEN_IDENTIFIER = identifier("hydrogen")
     val HYDROGEN_STILL: BaseFluid.Still =
         BaseFluid.Still(HYDROGEN_IDENTIFIER, { HYDROGEN }, { HYDROGEN_BUCKET }, -1) { HYDROGEN_FLOWING }
     val HYDROGEN_FLOWING =
         BaseFluid.Flowing(HYDROGEN_IDENTIFIER, { HYDROGEN }, { HYDROGEN_BUCKET }, -1) { HYDROGEN_STILL }
-    val HYDROGEN_BUCKET = BucketItem(HYDROGEN_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val HYDROGEN = object : LiquidBlock(HYDROGEN_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val HYDROGEN_BUCKET = BucketItem(HYDROGEN_STILL, itemSettings("hydrogen_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val HYDROGEN = object : LiquidBlock(HYDROGEN_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("hydrogen")) {}
 
     val OXYGEN_IDENTIFIER = identifier("oxygen")
     val OXYGEN_STILL: BaseFluid.Still =
         BaseFluid.Still(OXYGEN_IDENTIFIER, { OXYGEN }, { OXYGEN_BUCKET }, 0xfcfccf) { OXYGEN_FLOWING }
     val OXYGEN_FLOWING =
         BaseFluid.Flowing(OXYGEN_IDENTIFIER, { OXYGEN }, { OXYGEN_BUCKET }, 0xfcfccf) { OXYGEN_STILL }
-    val OXYGEN_BUCKET = BucketItem(OXYGEN_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val OXYGEN = object : LiquidBlock(OXYGEN_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val OXYGEN_BUCKET = BucketItem(OXYGEN_STILL, itemSettings("oxygen_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val OXYGEN = object : LiquidBlock(OXYGEN_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("oxygen")) {}
 
     val METHANE_IDENTIFIER = identifier("methane")
     val METHANE_STILL: BaseFluid.Still =
         BaseFluid.Still(METHANE_IDENTIFIER, { METHANE }, { METHANE_BUCKET }, 0xe8ffbf) { METHANE_FLOWING }
     val METHANE_FLOWING =
         BaseFluid.Flowing(METHANE_IDENTIFIER, { METHANE }, { METHANE_BUCKET }, 0xe8ffbf) { METHANE_STILL }
-    val METHANE_BUCKET = BucketItem(METHANE_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val METHANE = object : LiquidBlock(METHANE_STILL, FabricBlockSettings.copyOf(Blocks.LAVA)) {}
+    val METHANE_BUCKET = BucketItem(METHANE_STILL, itemSettings("methane_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val METHANE = object : LiquidBlock(METHANE_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.LAVA).withId("methane")) {}
 
     val STEAM_IDENTIFIER = identifier("steam")
     val STEAM_STILL: BaseFluid.Still = BaseFluid.Still(STEAM_IDENTIFIER, { STEAM }, { STEAM_BUCKET }, -1) { STEAM_FLOWING }
     val STEAM_FLOWING = BaseFluid.Flowing(STEAM_IDENTIFIER, { STEAM }, { STEAM_BUCKET }, -1) { STEAM_STILL }
-    val STEAM_BUCKET = BucketItem(STEAM_STILL, itemSettings().craftRemainder(Items.BUCKET).stacksTo(1))
-    val STEAM = object : LiquidBlock(STEAM_STILL, FabricBlockSettings.copy(Blocks.WATER)) {}
+    val STEAM_BUCKET = BucketItem(STEAM_STILL, itemSettings("steam_bucket").craftRemainder(Items.BUCKET).stacksTo(1))
+    val STEAM = object : LiquidBlock(STEAM_STILL, BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).withId("steam")) {}
 }

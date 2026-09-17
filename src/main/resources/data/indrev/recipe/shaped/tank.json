@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "GBG",
+    "III"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "I": "#c:steel_plates",
+    "B": "minecraft:bucket"
+  },
+  "result": {
+    "id": "indrev:tank"
+  }
+}

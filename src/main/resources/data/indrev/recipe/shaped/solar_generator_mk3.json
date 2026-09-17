@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "NSN",
+    "EBE"
+  ],
+  "key": {
+    "S": "indrev:solar_generator_mk1",
+    "C": "indrev:circuit_mk3",
+    "N": "indrev:enriched_nikolite_ingot",
+    "E": "#c:electrum_plates",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:solar_generator_mk3"
+  }
+}

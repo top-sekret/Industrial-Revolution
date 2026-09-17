@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [
+    "indrev:solid_infuser_mk2",
+    "indrev:tier_upgrade_mk3"
+  ],
+  "result": {
+    "id": "indrev:solid_infuser_mk3"
+  }
+}

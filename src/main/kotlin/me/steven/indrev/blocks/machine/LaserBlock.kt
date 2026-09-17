@@ -24,31 +24,30 @@ class LaserBlock(registry: MachineRegistry, settings: Properties) : FacingMachin
     registry, settings, Tier.MK4, IRConfig.machines.laser, ::LaserEmitterScreenHandler
 ) {
 
-    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
         return super.getStateForPlacement(ctx)?.setValue(POWERED, false)
     }
 
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
         super.createBlockStateDefinition(builder)
-        builder?.add(POWERED)
+        builder.add(POWERED)
     }
 
-    @Suppress("DEPRECATION")
     override fun neighborChanged(
-        state: BlockState?,
-        world: Level?,
-        pos: BlockPos?,
-        block: Block?,
-        fromPos: BlockPos?,
-        notify: Boolean
+        state: BlockState,
+        level: Level,
+        pos: BlockPos,
+        block: Block,
+        orientation: net.minecraft.world.level.redstone.Orientation?,
+        movedByPiston: Boolean
     ) {
-        super.neighborChanged(state, world, pos, block, fromPos, notify)
+        super.neighborChanged(state, level, pos, block, orientation, movedByPiston)
 
-        world?.setBlockAndUpdate(pos, state?.setValue(POWERED, world.hasNeighborSignal(pos)))
+        level.setBlockAndUpdate(pos, state.setValue(POWERED, level.hasNeighborSignal(pos)))
     }
 
-    override fun animateTick(state: BlockState?, world: Level, pos: BlockPos, random: RandomSource?) {
-        if (state!!.getValue(POWERED) && random!!.nextDouble() > 0.9) {
+    override fun animateTick(state: BlockState, world: Level, pos: BlockPos, random: RandomSource) {
+        if (state.getValue(POWERED) && random.nextDouble() > 0.9) {
             val (x, y, z) = pos
             world.playLocalSound(x.toDouble() + 0.5, y.toDouble(), z.toDouble() + 0.5,
                 IndustrialRevolution.LASER_SOUND_EVENT, SoundSource.BLOCKS, 0.4f, 1f, false

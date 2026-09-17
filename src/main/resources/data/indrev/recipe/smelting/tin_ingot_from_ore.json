@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smelting",
+  "group": "tin_ingots",
+  "ingredient": "#c:tin_ores",
+  "result": "indrev:tin_ingot",
+  "cookingtime": 200
+}

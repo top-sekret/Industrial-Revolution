@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "NMN",
+    "NBN"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk4",
+    "N": "#c:lead_plates",
+    "G": "indrev:netherite_drill_head",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:mining_rig_mk4"
+  }
+}

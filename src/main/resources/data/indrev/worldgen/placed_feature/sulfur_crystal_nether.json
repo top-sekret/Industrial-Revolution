@@ -1,8 +1,5 @@
 {
-  "feature": {
-    "type": "indrev:sulfur_crystal",
-    "config": {}
-  },
+  "feature": "indrev:sulfur_crystal_nether",
   "placement": [
     {
       "type": "minecraft:count",

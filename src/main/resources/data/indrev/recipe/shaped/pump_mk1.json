@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FCF",
+    "NMN",
+    "NBN"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk1",
+    "N": "#c:bronze_plates",
+    "F": "minecraft:bucket",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:pump_mk1"
+  }
+}

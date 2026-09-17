@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "#c:tin_blocks"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_tin_still",
+      "amount": 81000
+    }
+  ],
+  "processTime": 600
+}

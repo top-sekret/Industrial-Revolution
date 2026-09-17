@@ -1,0 +1,15 @@
+{
+  "type": "indrev:recycle",
+  "ingredients": [
+    {
+      "ingredient": "#minecraft:logs"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:biomass",
+      "count": 4
+    }
+  ],
+  "processTime": 500
+}

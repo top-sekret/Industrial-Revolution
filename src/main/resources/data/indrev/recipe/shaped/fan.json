@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "T T",
+    " T "
+  ],
+  "key": {
+    "T": "#c:tin_plates"
+  },
+  "result": {
+    "id": "indrev:fan"
+  }
+}

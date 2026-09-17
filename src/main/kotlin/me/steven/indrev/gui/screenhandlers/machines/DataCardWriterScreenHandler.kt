@@ -14,7 +14,6 @@ import me.steven.indrev.gui.add
 import me.steven.indrev.gui.configure
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ContainerLevelAccess
@@ -36,22 +35,21 @@ class DataCardWriterScreenHandler(syncId: Int, playerInventory: Inventory, ctx: 
             }
         }
         setRootPanel(root)
-        configure("block.indrev.data_card_writer", ctx, playerInventory, blockInventory, invPos = 5.7, widgetPos = 0.85)
+        configure("block.indrev.data_card_writer", ctx, playerInventory, blockInventory!!, invPos = 5.7, widgetPos = 0.85)
 
-        val cardSlot = WItemSlot.of(blockInventory, 0)
+        val cardSlot = WItemSlot.of(blockInventory!!, 0)
         root.add(cardSlot, 4.0, 1.0)
 
-        val inputOres = WItemSlot.of(blockInventory, 1, 6, 2)
+        val inputOres = WItemSlot.of(blockInventory!!, 1, 6, 2)
         root.add(inputOres, 1.5, 3.5)
 
-        val modifierSlots = WItemSlot.of(blockInventory, 13, 1, 3)
+        val modifierSlots = WItemSlot.of(blockInventory!!, 13, 1, 3)
         root.add(modifierSlots, 8.0, 0.5)
 
         startButton.onClick = Runnable {
-
-            val buf = PacketByteBufs.create()
-            ctx.execute { _, pos -> buf.writeBlockPos(pos) }
-            ClientPlayNetworking.send(DataCardWriteStartPacket.START_PACKET, buf)
+            ctx.execute { _, pos ->
+                ClientPlayNetworking.send(DataCardWriteStartPacket.Payload(pos))
+            }
         }
         root.add(startButton, 7.65, 4.5)
         startButton.setSize(28, 20)
@@ -65,13 +63,13 @@ class DataCardWriterScreenHandler(syncId: Int, playerInventory: Inventory, ctx: 
             val remaining = (totalProcessTime - processTime) / 20
             if (remaining > 0) "${remaining}s" else ""
         }
-        timeLabel.setAlignment(HorizontalAlignment.CENTER)
+        timeLabel.setHorizontalAlignment(HorizontalAlignment.CENTER)
         root.add(timeLabel, 4.1, 2.1)
 
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("data_card_writer_screen")

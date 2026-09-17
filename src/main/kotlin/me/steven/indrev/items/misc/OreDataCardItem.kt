@@ -15,16 +15,17 @@ import net.minecraft.world.level.Level
 import java.util.*
 import kotlin.math.roundToInt
 
-class OreDataCardItem : Item(itemSettings().stacksTo(1)) {
+class OreDataCardItem(id: String) : Item(itemSettings(id).stacksTo(1)) {
     override fun appendHoverText(
         stack: ItemStack,
-        world: Level?,
-        tooltip: MutableList<Component>,
-        context: TooltipFlag?
+        context: Item.TooltipContext,
+        display: net.minecraft.world.item.component.TooltipDisplay,
+        builder: java.util.function.Consumer<Component>,
+        flag: TooltipFlag
     ) {
         val data = OreDataCards.readNbt(stack) ?: return
         if (!data.isValid()) {
-            tooltip.add(literal("Invalid data card!").withStyle(ChatFormatting.RED))
+            builder.accept(literal("Invalid data card!").withStyle(ChatFormatting.RED))
         }
     }
 

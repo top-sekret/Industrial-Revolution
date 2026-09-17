@@ -23,12 +23,12 @@ class FisherScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Containe
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.fisher", ctx, playerInventory, blockInventory)
+        configure("block.indrev.fisher", ctx, playerInventory, blockInventory!!)
 
-        root.add(WItemSlot.of(blockInventory, 2, 2, 2), 3.7, 0.7)
+        root.add(WItemSlot.of(blockInventory!!, 2, 2, 2), 3.7, 0.7)
 
-        val fishingRodSlot = WTooltipedItemSlot.of(blockInventory, 1, translatable("gui.indrev.fishingrod"))
-        fishingRodSlot.setIcon(ctx, blockInventory, 1, FISHING_ROD_ICON)
+        val fishingRodSlot = WTooltipedItemSlot.of(blockInventory!!, 1, translatable("gui.indrev.fishingrod"))
+        fishingRodSlot.setIcon(ctx, blockInventory!!, 1, FISHING_ROD_ICON)
         root.add(fishingRodSlot, 4.2, 3.0)
 
         root.validate(this)

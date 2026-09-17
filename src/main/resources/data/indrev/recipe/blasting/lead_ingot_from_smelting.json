@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:blasting",
+  "group": "lead_ingots",
+  "ingredient": "#c:lead_dusts",
+  "result": "indrev:lead_ingot",
+  "cookingtime": 150
+}

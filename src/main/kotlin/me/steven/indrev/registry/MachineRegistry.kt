@@ -13,9 +13,9 @@ import me.steven.indrev.blockentities.storage.ChargePadBlockEntity
 import me.steven.indrev.blockentities.storage.LazuliFluxContainerBlockEntity
 import me.steven.indrev.blocks.machine.*
 import me.steven.indrev.blocks.machine.solarpowerplant.SteamTurbineBlock
-import me.steven.indrev.blocks.models.LazuliFluxContainerBakedModel
-import me.steven.indrev.blocks.models.MachineBakedModel
-import me.steven.indrev.blocks.models.MinerBakedModel
+import me.steven.indrev.blocks.models.LazuliFluxContainerBlockStateModel
+import me.steven.indrev.blocks.models.MachineBlockStateModel
+import me.steven.indrev.blocks.models.MinerBlockStateModel
 import me.steven.indrev.config.IConfig
 import me.steven.indrev.config.IRConfig
 import me.steven.indrev.gui.screenhandlers.machines.*
@@ -23,48 +23,43 @@ import me.steven.indrev.items.energy.MachineBlockItem
 import me.steven.indrev.utils.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
 import net.fabricmc.fabric.api.`object`.builder.v1.block.entity.FabricBlockEntityTypeBuilder
-import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
-import net.minecraft.client.renderer.RenderType
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
-import net.minecraft.client.resources.model.UnbakedModel
-import net.minecraft.client.resources.model.Material
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.level.block.SoundType
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import team.reborn.energy.api.EnergyStorage
 import java.util.*
 
-class MachineRegistry(private val key: String, val upgradeable: Boolean = true, vararg val tiers: Tier = Tier.values()) {
+class MachineRegistry(val key: String, val upgradeable: Boolean = true, vararg val tiers: Tier = Tier.values()) {
 
     private val configs: MutableMap<Tier, IConfig> = EnumMap(Tier::class.java)
     private val blocks: MutableMap<Tier, Block> = EnumMap(Tier::class.java)
     val blockEntities: MutableMap<Tier, BlockEntityType<*>> = EnumMap(Tier::class.java)
 
-    val modelProvider: MutableMap<Tier, (String) -> UnbakedModel?> = EnumMap(Tier::class.java)
+    val modelProvider: MutableMap<Tier, (String) -> MachineBlockStateModel?> = EnumMap(Tier::class.java)
 
     fun blockProvider(blockProvider: MachineRegistry.(Tier) -> Block): MachineRegistry {
         tiers.forEach { tier ->
             val block = blockProvider(this, tier)
-            if (FabricLoader.getInstance().environmentType == EnvType.CLIENT)
-                BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout())
             val blockItem =
-                if (block is MachineBlock) MachineBlockItem(block, itemSettings())
-                else BlockItem(block, itemSettings())
+                if (block is MachineBlock) MachineBlockItem(block, itemSettings("${key}_${tier.id}"))
+                else BlockItem(block, itemSettings("${key}_${tier.id}"))
             identifier("${key}_${tier.id}").apply {
                 block(block)
                 item(blockItem)
@@ -103,7 +98,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
     fun block(tier: Tier) = blocks[tier]
         ?: throw java.lang.IllegalStateException("invalid tier for machine $key")
 
-    fun modelProvider(provider: (Tier) -> (String) -> UnbakedModel?): MachineRegistry {
+    fun modelProvider(provider: (Tier) -> (String) -> MachineBlockStateModel?): MachineRegistry {
 
         if (FabricLoader.getInstance().environmentType == EnvType.CLIENT) {
             tiers.forEach { tier -> modelProvider[tier] = provider(tier) }
@@ -116,14 +111,11 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         if (FabricLoader.getInstance().environmentType == EnvType.CLIENT)
             modelProvider { tier ->
                 { id ->
-                    MachineBakedModel(id).also {
+                    MachineBlockStateModel(id).also {
                         it.tierOverlay(tier)
                         if (hasWorkingState)
                             it.workingOverlayIds.add(
-                                Material(
-                                    InventoryMenu.BLOCK_ATLAS,
-                                    identifier("block/${id.replace(Regex("_mk[0-4]"), "")}_on")
-                                )
+                                identifier("block/${id.replace(Regex("_mk[0-4]"), "")}_on")
                             )
                     }
                 }
@@ -162,32 +154,32 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
 
     @Suppress("UNCHECKED_CAST")
     @Environment(EnvType.CLIENT)
-    fun <T : BlockEntity> registerBlockEntityRenderer(renderer: () -> BlockEntityRenderer<T>) {
+    fun registerBlockEntityRenderer(renderer: (BlockEntityRendererProvider.Context) -> BlockEntityRenderer<*, *>) {
         blockEntities.forEach { (_, type) ->
-            BlockEntityRenderers.register(type as BlockEntityType<T>) { _ -> renderer() }
+            // 26.2: the provider is a generic Java interface, so wrap the function in a real SAM instance
+            val provider = BlockEntityRendererProvider<BlockEntity, BlockEntityRenderState> { context ->
+                renderer(context) as BlockEntityRenderer<BlockEntity, BlockEntityRenderState>
+            }
+            BlockEntityRendererRegistry.register(type as BlockEntityType<BlockEntity>, provider)
         }
-    }
-
-    @Environment(EnvType.CLIENT)
-    fun setRenderLayer(layer: RenderType) {
-        blocks.forEach { (_, block) -> BlockRenderLayerMap.INSTANCE.putBlock(block, layer) }
     }
 
     companion object {
 
-        val MAP = hashMapOf<ResourceLocation, MachineRegistry>()
+        val MAP = hashMapOf<Identifier, MachineRegistry>()
 
-        private val SETTINGS = {
-            FabricBlockSettings.copyOf(Blocks.IRON_BLOCK)
+        private val SETTINGS = { id: String ->
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                 .sound(SoundType.METAL)
                 .requiresCorrectToolForDrops()
                 .strength(5.0f, 6.0f)
+                .withId(id)
         }
 
         val COAL_GENERATOR_REGISTRY = MachineRegistry("coal_generator", false, Tier.MK1)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS(), tier, IRConfig.generators.coalGenerator, ::CoalGeneratorScreenHandler
+                    this, SETTINGS("${key}_${tier.id}"), tier, IRConfig.generators.coalGenerator, ::CoalGeneratorScreenHandler
                 )
             }
             .blockEntityProvider { { pos, state -> CoalGeneratorBlockEntity(pos, state) } }
@@ -198,7 +190,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 MachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.generators.solarGeneratorMk1
@@ -213,7 +205,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val BIOMASS_GENERATOR_REGISTRY = MachineRegistry("biomass_generator", false, Tier.MK3)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS(), tier, IRConfig.generators.biomassGenerator, ::BiomassGeneratorScreenHandler
+                    this, SETTINGS("${key}_${tier.id}"), tier, IRConfig.generators.biomassGenerator, ::BiomassGeneratorScreenHandler
                 )
             }
             .blockEntityProvider { tier -> { pos, state -> BiomassGeneratorBlockEntity(tier, pos, state) } }
@@ -223,7 +215,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val HEAT_GENERATOR_REGISTRY = MachineRegistry("heat_generator", false, Tier.MK4)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS().noOcclusion(), tier, IRConfig.generators.heatGenerator, ::HeatGeneratorScreenHandler
+                    this, SETTINGS("${key}_${tier.id}").noOcclusion(), tier, IRConfig.generators.heatGenerator, ::HeatGeneratorScreenHandler
                 )
             }
             .blockEntityProvider { tier -> { pos, state -> HeatGeneratorBlockEntity(tier, pos, state) } }
@@ -234,7 +226,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val GAS_BURNING_GENERATOR_REGISTRY = MachineRegistry("gas_generator", false, Tier.MK4)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS().noOcclusion(), tier, IRConfig.generators.gasGenerator, ::GasBurningGeneratorScreenHandler
+                    this, SETTINGS("${key}_${tier.id}").noOcclusion(), tier, IRConfig.generators.gasGenerator, ::GasBurningGeneratorScreenHandler
                 )
             }
             .blockEntityProvider { { pos, state -> GasBurningGeneratorBlockEntity(pos, state) } }
@@ -243,16 +235,16 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultModelProvider()
 
         val LAZULI_FLUX_CONTAINER_REGISTRY = MachineRegistry("lazuli_flux_container", false)
-            .blockProvider { tier -> LazuliFluxContainerBlock(this, SETTINGS(), tier) }
+            .blockProvider { tier -> LazuliFluxContainerBlock(this, SETTINGS("${key}_${tier.id}"), tier) }
             .blockEntityProvider { tier -> { pos, state -> LazuliFluxContainerBlockEntity(tier, pos, state) } }
             .defaultEnergyProvider()
-            .modelProvider { { id -> LazuliFluxContainerBakedModel(id) } }
+            .modelProvider { { id -> LazuliFluxContainerBlockStateModel(id) } }
 
         val ELECTRIC_FURNACE_REGISTRY = MachineRegistry("electric_furnace")
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(), tier,
+                    SETTINGS("${key}_${tier.id}"), tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.electricFurnaceMk1
                         Tier.MK2 -> IRConfig.machines.electricFurnaceMk2
@@ -265,7 +257,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultEnergyProvider()
             .modelProvider { tier ->
                 { id ->
-                    MachineBakedModel(id).also {
+                    MachineBlockStateModel(id).also {
                         it.workingOverlayIds.add(blockSpriteId("block/electric_furnace_emissive_on"))
                         it.tierOverlay(tier)
                     }
@@ -276,7 +268,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.pulverizerMk1
@@ -294,7 +286,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.compressorMk1
@@ -312,7 +304,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.infuserMk1
@@ -326,7 +318,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultEnergyProvider()
             .modelProvider { tier ->
                 { id ->
-                    MachineBakedModel(id).also {
+                    MachineBlockStateModel(id).also {
                         it.workingOverlayIds.add(blockSpriteId("block/solid_infuser_emissive_on"))
                         it.tierOverlay(tier)
                     }
@@ -337,7 +329,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(), tier,
+                    SETTINGS("${key}_${tier.id}"), tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.sawmillMk1
                         Tier.MK2 -> IRConfig.machines.sawmillMk2
@@ -353,7 +345,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val RECYCLER_REGISTRY = MachineRegistry("recycler", false, Tier.MK2)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS(), tier, IRConfig.machines.recycler, ::RecyclerScreenHandler
+                    this, SETTINGS("${key}_${tier.id}"), tier, IRConfig.machines.recycler, ::RecyclerScreenHandler
                 )
             }
             .blockEntityProvider { tier -> { pos, state -> RecyclerBlockEntity(tier, pos, state) } }
@@ -363,7 +355,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val SMELTER_REGISTRY = MachineRegistry("smelter", false, Tier.MK4)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS(), tier, IRConfig.machines.smelter, ::SmelterScreenHandler
+                    this, SETTINGS("${key}_${tier.id}"), tier, IRConfig.machines.smelter, ::SmelterScreenHandler
                 )
             }
             .blockEntityProvider { tier -> { pos, state -> SmelterBlockEntity(tier, pos, state) } }
@@ -374,7 +366,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val CONDENSER_REGISTRY = MachineRegistry("condenser", false, Tier.MK4)
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
-                    this, SETTINGS(), tier, IRConfig.machines.condenser, ::CondenserScreenHandler
+                    this, SETTINGS("${key}_${tier.id}"), tier, IRConfig.machines.condenser, ::CondenserScreenHandler
                 )
             }
             .blockEntityProvider { tier -> { pos, state -> CondenserBlockEntity(tier, pos, state) } }
@@ -386,7 +378,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     IRConfig.machines.electricFurnaceFactory,
                     ::ElectricFurnaceFactoryScreenHandler
@@ -396,7 +388,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultEnergyProvider()
             .modelProvider {
                 { id ->
-                    MachineBakedModel(id).also {
+                    MachineBlockStateModel(id).also {
                         it.baseSpriteId = blockSpriteId("block/electric_furnace")
                         it.factoryOverlay()
                     }
@@ -407,7 +399,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     IRConfig.machines.pulverizerFactory,
                     ::PulverizerFactoryScreenHandler
@@ -417,7 +409,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultEnergyProvider()
             .modelProvider {
                 { id ->
-                    MachineBakedModel(id).also {
+                    MachineBlockStateModel(id).also {
                         it.baseSpriteId = blockSpriteId("block/pulverizer")
                         it.factoryOverlay()
                     }
@@ -428,7 +420,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     IRConfig.machines.compressorFactory,
                     ::CompressorFactoryScreenHandler
@@ -438,7 +430,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultEnergyProvider()
             .modelProvider {
                 { id ->
-                    MachineBakedModel(id).also {
+                    MachineBlockStateModel(id).also {
                         it.baseSpriteId = blockSpriteId("block/compressor")
                         it.overlayIds.add(blockSpriteId("block/factory_overlay_compressor"))
                     }
@@ -449,7 +441,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     IRConfig.machines.infuserFactory,
                     ::SolidInfuserFactoryScreenHandler
@@ -459,7 +451,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultEnergyProvider()
             .modelProvider {
                 { id ->
-                    MachineBakedModel(id).also {
+                    MachineBlockStateModel(id).also {
                         it.baseSpriteId = blockSpriteId("block/solid_infuser")
                         it.factoryOverlay()
                     }
@@ -469,7 +461,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         val DRAIN_REGISTRY = MachineRegistry("drain", false, Tier.MK1)
             .blockProvider { tier ->
                 MachineBlock(
-                    this, SETTINGS(), tier, IRConfig.machines.drain, null
+                    this, SETTINGS("${key}_${tier.id}"), tier, IRConfig.machines.drain, null
                 )
             }
             .blockEntityProvider { tier -> { pos, state -> DrainBlockEntity(tier, pos, state) } }
@@ -478,7 +470,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultModelProvider(hasWorkingState = false)
 
         val PUMP_REGISTRY = MachineRegistry("pump", false, Tier.MK1)
-            .blockProvider { PumpBlock(this, SETTINGS().noOcclusion()) }
+            .blockProvider { PumpBlock(this, SETTINGS("${key}_${it.id}").noOcclusion()) }
             .blockEntityProvider { tier -> { pos, state -> PumpBlockEntity(tier, pos, state) } }
             .energyProvider { { be, dir -> if (dir == Direction.UP) (be as? MachineBlockEntity<*>)?.storage?.getSideStorage(dir) else null } }
             .fluidStorageProvider { { be, dir -> if (be.blockState.getValue(HorizontalFacingMachineBlock.HORIZONTAL_FACING) == dir) (be as PumpBlockEntity).fluidComponent else null } }
@@ -488,7 +480,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.fluidInfuserMk1
@@ -506,7 +498,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
         
         val ELECTROLYTIC_SEPARATOR_REGISTRY = MachineRegistry("electrolytic_separator", true)
             .blockProvider { tier ->
-                ElectrolyticSeparatorBlock(this, SETTINGS(), tier)
+                ElectrolyticSeparatorBlock(this, SETTINGS("${key}_${tier.id}"), tier)
             }
             .blockEntityProvider { tier -> { pos, state -> ElectrolyticSeparatorBlockEntity(tier, pos, state) } }
             .defaultEnergyProvider()
@@ -517,7 +509,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.chopperMk1
@@ -535,7 +527,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.farmerMk1
@@ -553,7 +545,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.slaughterMk1
@@ -571,7 +563,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK1 -> IRConfig.machines.rancherMk1
@@ -586,17 +578,17 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .defaultModelProvider()
 
         val MINING_RIG_REGISTRY = MachineRegistry("mining_rig", false, Tier.MK4)
-            .blockProvider { tier -> MiningRigBlock(this, SETTINGS(), tier) }
+            .blockProvider { tier -> MiningRigBlock(this, SETTINGS("${key}_${tier.id}"), tier) }
             .blockEntityProvider { tier -> { pos, state -> MiningRigBlockEntity(tier, pos, state) } }
             .defaultEnergyProvider()
             .modelProvider {
-                { id -> MinerBakedModel(id) }
+                { id -> MinerBlockStateModel(id) }
             }
 
         val DATA_CARD_WRITER_REGISTRY = MachineRegistry("data_card_writer", false, Tier.MK4)
             .blockProvider { tier -> HorizontalFacingMachineBlock(
                 this,
-                SETTINGS(),
+                SETTINGS("${key}_${tier.id}"),
                 tier,
                 IRConfig.machines.dataCardWriter,
                 ::DataCardWriterScreenHandler
@@ -609,7 +601,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS(),
+                    SETTINGS("${key}_${tier.id}"),
                     tier,
                     when (tier) {
                         Tier.MK2 -> IRConfig.machines.fishingMk2
@@ -623,7 +615,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .noModelProvider()
 
         val DIRT_OXYGENATOR_REGISTRY = MachineRegistry("dirt_oxygenator", false, Tier.MK1)
-            .blockProvider { DirtOxygenatorBlock(this, SETTINGS()) }
+            .blockProvider { DirtOxygenatorBlock(this, SETTINGS("${key}_${it.id}")) }
             .blockEntityProvider { { pos, state -> DirtOxygenatorBlockEntity(pos, state) } }
             .defaultEnergyProvider()
             .defaultFluidStorageProvider()
@@ -633,7 +625,7 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .blockProvider { tier ->
                 HorizontalFacingMachineBlock(
                     this,
-                    SETTINGS().noOcclusion(),
+                    SETTINGS("${key}_${tier.id}").noOcclusion(),
                     tier,
                     IRConfig.machines.modularWorkbench,
                     ::ModularWorkbenchScreenHandler
@@ -644,19 +636,19 @@ class MachineRegistry(private val key: String, val upgradeable: Boolean = true, 
             .noModelProvider()
 
         val CHARGE_PAD_REGISTRY = MachineRegistry("charge_pad", false, Tier.MK4)
-            .blockProvider { tier -> ChargePadBlock(this, SETTINGS(), tier) }
+            .blockProvider { tier -> ChargePadBlock(this, SETTINGS("${key}_${tier.id}"), tier) }
             .blockEntityProvider { tier -> { pos, state -> ChargePadBlockEntity(tier, pos, state) } }
             .energyProvider { { be, dir -> if (dir == Direction.DOWN) (be as? ChargePadBlockEntity)?.energyIo else null } }
             .noModelProvider()
 
         val LASER_EMITTER_REGISTRY = MachineRegistry("laser_emitter", false, Tier.MK4)
-            .blockProvider { LaserBlock(this, SETTINGS().noOcclusion()) }
+            .blockProvider { LaserBlock(this, SETTINGS("${key}_${it.id}").noOcclusion()) }
             .blockEntityProvider { { pos, state -> LaserBlockEntity(pos, state) } }
             .energyProvider { { be, dir -> if (dir?.opposite == be.blockState.getValue(FacingMachineBlock.FACING)) (be as LaserBlockEntity).storage.getSideStorage(dir) else null } }
             .noModelProvider()
 
         val STEAM_TURBINE_REGISTRY = MachineRegistry("steam_turbine", false, Tier.MK4)
-            .blockProvider { SteamTurbineBlock(this, SETTINGS().noOcclusion()) }
+            .blockProvider { SteamTurbineBlock(this, SETTINGS("${key}_${it.id}").noOcclusion()) }
             .blockEntityProvider { { pos, state -> SteamTurbineBlockEntity(pos, state) } }
             .defaultFluidStorageProvider()
             .defaultModelProvider(true)

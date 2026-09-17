@@ -35,12 +35,12 @@ class ClientNetworkState<T : Network>(val type: Network.Type<T>) {
             nodes.putAll(info.pipes)
 
             positions.forEach { (x, y, z) ->
-                Minecraft.getInstance().levelRenderer.setBlocksDirty(x, y, z, x, y, z)
+                Minecraft.getInstance().level?.setSectionDirtyWithNeighbors(x shr 4, y shr 4, z shr 4)
             }
 
             before.filterKeys { !positions.contains(BlockPos.of(it)) }.forEach {
                 val (x, y, z) = BlockPos.of(it.key)
-                Minecraft.getInstance().levelRenderer.setBlocksDirty(x, y, z, x, y, z)
+                Minecraft.getInstance().level?.setSectionDirtyWithNeighbors(x shr 4, y shr 4, z shr 4)
             }
 
         }

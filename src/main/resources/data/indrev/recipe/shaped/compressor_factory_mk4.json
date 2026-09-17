@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NCN",
+    "IFI",
+    "IBI"
+  ],
+  "key": {
+    "F": "indrev:compressor_mk4",
+    "C": "indrev:circuit_mk4",
+    "I": "#c:lead_plates",
+    "N": "indrev:enriched_nikolite_ingot",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:compressor_factory_mk4"
+  }
+}

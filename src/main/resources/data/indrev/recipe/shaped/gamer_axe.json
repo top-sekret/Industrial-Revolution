@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CSC",
+    "ENE",
+    "SBS"
+  ],
+  "key": {
+    "S": "#c:steel_plates",
+    "E": "indrev:enriched_nikolite_ingot",
+    "N": "minecraft:netherite_axe",
+    "B": "indrev:battery",
+    "C": "indrev:circuit_mk4"
+  },
+  "result": {
+    "id": "indrev:gamer_axe"
+  }
+}

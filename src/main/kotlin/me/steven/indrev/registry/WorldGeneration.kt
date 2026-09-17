@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.Registry
 import net.minecraft.core.Holder
 import net.minecraft.tags.BlockTags
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest
@@ -74,11 +75,11 @@ object WorldGeneration {
     private val tinTargets = ImmutableList.of(
         OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.TIN_ORE().defaultBlockState()
+            IRBlockRegistry.TIN_ORE().orElseThrow().value().defaultBlockState()
         ),
         OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_TIN_ORE().defaultBlockState()
+            IRBlockRegistry.DEEPSLATE_TIN_ORE().orElseThrow().value().defaultBlockState()
         )
     )
 
@@ -99,11 +100,11 @@ object WorldGeneration {
     private val leadTargets = ImmutableList.of(
         OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.LEAD_ORE().defaultBlockState()
+            IRBlockRegistry.LEAD_ORE().orElseThrow().value().defaultBlockState()
         ),
         OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_LEAD_ORE().defaultBlockState()
+            IRBlockRegistry.DEEPSLATE_LEAD_ORE().orElseThrow().value().defaultBlockState()
         )
     )
 
@@ -124,11 +125,11 @@ object WorldGeneration {
     private val silverTargets = ImmutableList.of(
         OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.SILVER_ORE().defaultBlockState()
+            IRBlockRegistry.SILVER_ORE().orElseThrow().value().defaultBlockState()
         ),
         OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_SILVER_ORE().defaultBlockState()
+            IRBlockRegistry.DEEPSLATE_SILVER_ORE().orElseThrow().value().defaultBlockState()
         )
     )
 
@@ -149,7 +150,7 @@ object WorldGeneration {
     private val tungstenTargets = ImmutableList.of(
         OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_TUNGSTEN_ORE().defaultBlockState()
+            IRBlockRegistry.DEEPSLATE_TUNGSTEN_ORE().orElseThrow().value().defaultBlockState()
         )
     )
 
@@ -170,11 +171,11 @@ object WorldGeneration {
     private val nikoliteTargets = ImmutableList.of(
         OreConfiguration.target(
             STONE_ORE_REPLACEABLES,
-            IRBlockRegistry.NIKOLITE_ORE().defaultBlockState()
+            IRBlockRegistry.NIKOLITE_ORE().orElseThrow().value().defaultBlockState()
         ),
         OreConfiguration.target(
             DEEPSLATE_ORE_REPLACEABLES,
-            IRBlockRegistry.DEEPSLATE_NIKOLITE_ORE().defaultBlockState()
+            IRBlockRegistry.DEEPSLATE_NIKOLITE_ORE().orElseThrow().value().defaultBlockState()
         )
     )
 
@@ -231,7 +232,10 @@ object WorldGeneration {
             Feature.LAKE,
             LakeFeature.Configuration(
                 BlockStateProvider.simple(IRFluidRegistry.SULFURIC_ACID.defaultBlockState()),
-                BlockStateProvider.simple(Blocks.COARSE_DIRT.defaultBlockState())
+                BlockStateProvider.simple(Blocks.COARSE_DIRT.defaultBlockState()),
+                BlockPredicate.alwaysTrue(),
+                BlockPredicate.not(BlockPredicate.matchesTag(BlockTags.FEATURES_CANNOT_REPLACE)),
+                BlockPredicate.not(BlockPredicate.matchesTag(BlockTags.LAVA_POOL_STONE_CANNOT_REPLACE))
             )
         ),
 

@@ -4,12 +4,10 @@ import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.blockentities.storage.ChargePadBlockEntity
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.energyOf
-import net.fabricmc.api.EnvType
-import net.fabricmc.api.Environment
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.shapes.CollisionContext
-import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.InsideBlockEffectApplier
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.context.BlockPlaceContext
@@ -25,19 +23,18 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.phys.shapes.VoxelShape
 import net.minecraft.world.phys.shapes.Shapes
-import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
-import java.util.*
 import java.util.stream.Stream
+import java.util.function.Consumer
 
 class ChargePadBlock(registry: MachineRegistry, settings: Properties, tier: Tier) :
     HorizontalFacingMachineBlock(registry, settings, tier, null, null) {
 
-    override fun getShape(
+    override fun getCollisionShape(
         state: BlockState,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
+        level: net.minecraft.world.level.BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
     ): VoxelShape =
         when (state.getValue(HORIZONTAL_FACING)) {
             Direction.NORTH -> FACING_NORTH
@@ -47,42 +44,73 @@ class ChargePadBlock(registry: MachineRegistry, settings: Properties, tier: Tier
             else -> FACING_NORTH
         }
 
-    override fun use(state: BlockState?, world: Level, pos: BlockPos?, player: Player?, hand: InteractionHand?, hit: BlockHitResult?): InteractionResult {
+    override fun useItemOn(
+        itemStack: ItemStack,
+        state: BlockState,
+        world: Level,
+        pos: BlockPos,
+        player: Player,
+        hand: InteractionHand,
+        hit: BlockHitResult
+    ): InteractionResult {
         val blockEntity = world.getBlockEntity(pos) as? ChargePadBlockEntity ?: return InteractionResult.PASS
         val inventory = blockEntity.inventoryComponent?.inventory ?: return InteractionResult.PASS
         val machineStack = inventory.getItem(0)
         if (!machineStack.isEmpty) {
-            player?.inventory?.add(machineStack)
+            player.inventory.add(machineStack)
             return InteractionResult.SUCCESS
         }
-        val handStack = player?.mainHandItem
-        if (energyOf(player?.inventory, player?.inventory?.selected?: return InteractionResult.PASS) != null) {
-            inventory.setItem(0, handStack)
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY)
+        if (energyOf(player.inventory, player.inventory.selectedSlot) != null) {
+            inventory.setItem(0, itemStack)
+            player.setItemInHand(hand, ItemStack.EMPTY)
             return InteractionResult.SUCCESS
         }
         return InteractionResult.PASS
     }
 
-    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
-        super.getStateForPlacement(ctx)
-        return this.defaultBlockState().setValue(HORIZONTAL_FACING, ctx?.horizontalDirection)
+    override fun useWithoutItem(
+        state: BlockState,
+        world: Level,
+        pos: BlockPos,
+        player: Player,
+        hit: BlockHitResult
+    ): InteractionResult {
+        val blockEntity = world.getBlockEntity(pos) as? ChargePadBlockEntity ?: return InteractionResult.PASS
+        val inventory = blockEntity.inventoryComponent?.inventory ?: return InteractionResult.PASS
+        val machineStack = inventory.getItem(0)
+        if (!machineStack.isEmpty) {
+            player.inventory.add(machineStack)
+            return InteractionResult.SUCCESS
+        }
+        return InteractionResult.PASS
     }
 
-    override fun entityInside(state: BlockState?, world: Level?, pos: BlockPos?, entity: Entity?) {
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
+        super.getStateForPlacement(ctx)
+        val dir = ctx.getNearestLookingDirections().firstOrNull { it.axis != Direction.Axis.Y } ?: Direction.NORTH
+        return this.defaultBlockState().setValue(HORIZONTAL_FACING, dir)
+    }
+
+    override fun entityInside(
+        state: BlockState,
+        level: Level,
+        pos: BlockPos,
+        entity: Entity,
+        effectApplier: InsideBlockEffectApplier,
+        isPrecise: Boolean
+    ) {
         if (entity is Player || entity is ArmorStand) {
-            val blockEntity = world?.getBlockEntity(pos) as? ChargePadBlockEntity ?: return
+            val blockEntity = level.getBlockEntity(pos) as? ChargePadBlockEntity ?: return
             blockEntity.hasCollided = true
         }
     }
 
-    override fun appendHoverText(stack: ItemStack?, view: BlockGetter?, tooltip: MutableList<Component>?, options: TooltipFlag?) {
-        super.appendHoverText(stack, view, tooltip, options)
-        tooltip?.add(translatable("block.indrev.charge_pad_mk4.tooltip").withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC))
+    override fun appendExtraTooltip(builder: Consumer<Component>) {
+        builder.accept(translatable("block.indrev.charge_pad_mk4.tooltip").withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC))
     }
 
     companion object {
-        private val FACING_NORTH = Stream.of(
+        private val FACING_NORTH: VoxelShape = Stream.of(
             box(1.0, 0.0, 1.0, 15.0, 0.1, 15.0),
             box(1.25, 0.0, 1.25, 14.75, 0.3, 14.75),
             box(7.0, 0.0, 2.0, 9.0, 15.0, 4.0),
@@ -90,7 +118,7 @@ class ChargePadBlock(registry: MachineRegistry, settings: Properties, tier: Tier
             box(7.0, 15.0, 2.0, 8.0, 15.5, 3.0),
             box(7.0, 15.0, 3.0, 8.0, 15.2, 4.0),
             box(8.0, 15.0, 3.0, 9.0, 15.2, 4.0)
-        ).reduce { v1: VoxelShape?, v2: VoxelShape? -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
         private val FACING_SOUTH: VoxelShape = Stream.of(
             box(1.0, 0.0, 1.0, 15.0, 0.1, 15.0),
             box(1.25, 0.0, 1.25, 14.75, 0.3, 14.75),
@@ -99,8 +127,8 @@ class ChargePadBlock(registry: MachineRegistry, settings: Properties, tier: Tier
             box(8.0, 15.0, 13.0, 9.0, 15.5, 14.0),
             box(8.0, 15.0, 12.0, 9.0, 15.2, 13.0),
             box(7.0, 15.0, 12.0, 8.0, 15.2, 13.0)
-        ).reduce { v1: VoxelShape?, v2: VoxelShape? -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
-        private val FACING_WEST = Stream.of(
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
+        private val FACING_WEST: VoxelShape = Stream.of(
             box(1.0, 0.0, 1.0, 15.0, 0.1, 15.0),
             box(1.25, 0.0, 1.25, 14.75, 0.3, 14.75),
             box(2.0, 0.0, 7.0, 4.0, 15.0, 9.0),
@@ -108,8 +136,8 @@ class ChargePadBlock(registry: MachineRegistry, settings: Properties, tier: Tier
             box(2.0, 15.0, 8.0, 3.0, 15.5, 9.0),
             box(3.0, 15.0, 8.0, 4.0, 15.2, 9.0),
             box(3.0, 15.0, 7.0, 4.0, 15.2, 8.0)
-        ).reduce { v1: VoxelShape?, v2: VoxelShape? -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
-        private val FACING_EAST = Stream.of(
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
+        private val FACING_EAST: VoxelShape = Stream.of(
             box(1.0, 0.0, 1.0, 15.0, 0.1, 15.0),
             box(1.25, 0.0, 1.25, 14.75, 0.3, 14.75),
             box(12.0, 0.0, 7.0, 14.0, 15.0, 9.0),
@@ -117,6 +145,6 @@ class ChargePadBlock(registry: MachineRegistry, settings: Properties, tier: Tier
             box(13.0, 15.0, 7.0, 14.0, 15.5, 8.0),
             box(12.0, 15.0, 7.0, 13.0, 15.2, 8.0),
             box(12.0, 15.0, 8.0, 13.0, 15.2, 9.0)
-        ).reduce { v1: VoxelShape?, v2: VoxelShape? -> Shapes.join(v1, v2, BooleanOp.OR) }.orElse(null)
+        ).reduce { v1: VoxelShape, v2: VoxelShape -> Shapes.join(v1, v2, BooleanOp.OR) }.orElseThrow()
     }
 }

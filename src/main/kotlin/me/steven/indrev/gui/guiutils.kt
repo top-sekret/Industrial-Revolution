@@ -27,7 +27,7 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.Level
 
@@ -96,15 +96,13 @@ fun addSplitStackButton(blockEntity: CraftingMachineBlockEntity<*>, blockPos: Bl
             }
         }
 
-        override fun addTooltip(tooltip: TooltipBuilder?) {
-            tooltip?.add(translatable("gui.indrev.button.auto_split"))
+        override fun addTooltip(tooltip: TooltipBuilder) {
+            tooltip.add(translatable("gui.indrev.button.auto_split"))
         }
     }
     button.setOnClick {
         blockEntity.isSplitOn = !blockEntity.isSplitOn
-        val buf = FriendlyByteBuf(Unpooled.buffer())
-        buf.writeBlockPos(blockPos)
-        ClientPlayNetworking.send(ToggleFactoryStackSplittingPacket.SPLIT_STACKS_PACKET, buf)
+        ClientPlayNetworking.send(ToggleFactoryStackSplittingPacket.Payload(blockPos))
     }
     if (world.isClientSide)
         buttonPanel.backgroundPainter = UPGRADE_SLOT_PANEL_PAINTER
@@ -119,7 +117,7 @@ fun addUpgradeSlots(blockEntity: MachineBlockEntity<*>, blockInventory: Containe
     for ((i, slot) in enhancerComponent.slots.withIndex()) {
         val s =
             object : WTooltipedItemSlot(inventory = blockInventory, startIndex = slot, emptyTooltip = mutableListOf(translatable("gui.indrev.upgrade_slot_type"))) {
-                override fun createSlotPeer(inventory: Container?, index: Int, x: Int, y: Int): ValidatedSlot {
+                override fun createSlotPeer(inventory: Container, index: Int, x: Int, y: Int): ValidatedSlot {
                     return object : ValidatedSlot(inventory, index, x, y) {
                         override fun getMaxStackSize(stack: ItemStack): Int {
                             val upgrade = (stack.item as? IREnhancerItem)?.enhancer ?: return 0
@@ -152,8 +150,8 @@ fun addTemperatureWidget(blockEntity: MachineBlockEntity<*>, panel: WGridPanel, 
 fun addAOEWidgets(world: Level, blockEntity: AOEMachineBlockEntity<*>, panel: WGridPanel) {
     val buttonPanel = WGridPanel()
     val button = object : WButton() {
-        override fun addTooltip(information: TooltipBuilder?) {
-            information?.add(translatable("block.indrev.aoe.toggle.${blockEntity.renderWorkingArea}"))
+        override fun addTooltip(information: TooltipBuilder) {
+            information.add(translatable("block.indrev.aoe.toggle.${blockEntity.renderWorkingArea}"))
         }
     }
     button.setOnClick {
@@ -176,7 +174,7 @@ fun WItemSlot.setPainterSafe(ctx: ContainerLevelAccess, painter: () -> Backgroun
     }
 }
 
-fun WItemSlot.setIcon(ctx: ContainerLevelAccess, inventory: Container, slot: Int, identifier: ResourceLocation) {
+fun WItemSlot.setIcon(ctx: ContainerLevelAccess, inventory: Container, slot: Int, identifier: Identifier) {
     setPainterSafe(ctx) {
         BackgroundPainter { matrices, left, top, widget ->
             BackgroundPainter.SLOT.paintBackground(matrices, left, top, widget)

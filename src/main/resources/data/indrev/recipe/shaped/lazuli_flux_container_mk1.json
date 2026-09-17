@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "BMB",
+    "NBN"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk1",
+    "N": "indrev:nikolite_dust",
+    "M": "indrev:machine_block",
+    "B": "indrev:battery",
+    "P": "#c:bronze_plates"
+  },
+  "result": {
+    "id": "indrev:lazuli_flux_container_mk1"
+  }
+}

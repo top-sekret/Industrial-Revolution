@@ -31,7 +31,7 @@ class HeatGeneratorScreenHandler(
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.heat_generator", ctx, playerInventory, blockInventory, invPos = 4.25)
+        configure("block.indrev.heat_generator", ctx, playerInventory, blockInventory!!, invPos = 4.25)
 
         val info = WStaticTooltip()
         root.add(info, 2.3, 0.9)

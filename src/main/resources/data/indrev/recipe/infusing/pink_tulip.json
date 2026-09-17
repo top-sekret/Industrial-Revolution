@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:pink_tulip"
+    },
+    {
+      "ingredient": "minecraft:bone_meal"
+    }
+  ],
+  "output": [
+    {
+      "item": "minecraft:pink_tulip",
+      "count": 2
+    }
+  ],
+  "processTime": 600
+}

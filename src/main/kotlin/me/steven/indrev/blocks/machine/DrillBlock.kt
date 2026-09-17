@@ -2,6 +2,7 @@ package me.steven.indrev.blocks.machine
 
 import me.steven.indrev.blockentities.miningrig.DrillBlockEntity
 import me.steven.indrev.registry.IRBlockRegistry
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.EntityBlock
 import net.minecraft.world.level.block.state.BlockState
@@ -17,15 +18,14 @@ import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.level.block.state.properties.BooleanProperty
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.Containers
 import net.minecraft.util.StringRepresentable
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
-import net.minecraft.world.level.LevelAccessor
 import net.minecraft.world.level.LevelReader
+import net.minecraft.world.level.ScheduledTickAccess
+import net.minecraft.util.RandomSource
 
 open class DrillBlock private constructor(settings: Properties, val part: DrillPart) : Block(settings) {
 
@@ -40,56 +40,71 @@ open class DrillBlock private constructor(settings: Properties, val part: DrillP
     }
 
     override fun setPlacedBy(
-        world: Level,
+        level: Level,
         pos: BlockPos,
         state: BlockState,
         placer: LivingEntity?,
-        itemStack: ItemStack?
+        itemStack: ItemStack
     ) {
-        world.setBlockAndUpdate(pos.above(2), DRILL_TOP.defaultBlockState())
-        world.setBlockAndUpdate(pos.above(), DRILL_MIDDLE.defaultBlockState())
+        level.setBlockAndUpdate(pos.above(2), DRILL_TOP.defaultBlockState())
+        level.setBlockAndUpdate(pos.above(), DRILL_MIDDLE.defaultBlockState())
     }
 
-    override fun use(
+    override fun useItemOn(
+        itemStack: ItemStack,
         state: BlockState,
         world: Level,
         pos: BlockPos,
-        player: Player?,
-        hand: InteractionHand?,
-        hit: BlockHitResult?
+        player: Player,
+        hand: InteractionHand,
+        hit: BlockHitResult
     ): InteractionResult {
         if (!world.isClientSide) {
             val blockEntity = world.getBlockEntity(part.getBlockEntityPos(pos)) as? DrillBlockEntity ?: return InteractionResult.PASS
-            player?.openMenu(blockEntity)
+            (player as? ServerPlayer)?.openMenu(blockEntity)
+        }
+        return InteractionResult.CONSUME
+    }
+
+    override fun useWithoutItem(
+        state: BlockState,
+        world: Level,
+        pos: BlockPos,
+        player: Player,
+        hit: BlockHitResult
+    ): InteractionResult {
+        if (!world.isClientSide) {
+            val blockEntity = world.getBlockEntity(part.getBlockEntityPos(pos)) as? DrillBlockEntity ?: return InteractionResult.PASS
+            (player as? ServerPlayer)?.openMenu(blockEntity)
         }
         return InteractionResult.CONSUME
     }
 
     override fun updateShape(
         state: BlockState,
-        direction: Direction?,
-        newState: BlockState,
-        world: LevelAccessor,
+        level: LevelReader,
+        ticks: ScheduledTickAccess,
         pos: BlockPos,
-        posFrom: BlockPos?
+        directionToNeighbour: Direction,
+        neighbourPos: BlockPos,
+        neighbourState: BlockState,
+        random: RandomSource
     ): BlockState {
-        return if (newState.block is DrillBlock) state.setValue(WORKING, newState.getValue(WORKING))
-        else if (!part.test(world, pos)) Blocks.AIR.defaultBlockState()
+        return if (neighbourState.block is DrillBlock) state.setValue(WORKING, neighbourState.getValue(WORKING))
+        else if (!part.test(level, pos)) Blocks.AIR.defaultBlockState()
         else state
     }
 
-    override fun playerWillDestroy(world: Level, pos: BlockPos, state: BlockState, player: Player) {
-        if (!world.isClientSide && player.isCreative && part != DrillPart.BOTTOM) {
+    override fun playerWillDestroy(level: Level, pos: BlockPos, state: BlockState, player: Player): BlockState {
+        if (!level.isClientSide && player.isCreative && part != DrillPart.BOTTOM) {
             val bottom = part.getBlockEntityPos(pos)
-            world.setBlockAndUpdate(bottom, Blocks.AIR.defaultBlockState())
+            level.setBlockAndUpdate(bottom, Blocks.AIR.defaultBlockState())
         }
-        super.playerWillDestroy(world, pos, state, player)
+        return super.playerWillDestroy(level, pos, state, player)
     }
 
-    override fun getCloneItemStack(world: BlockGetter, pos: BlockPos, state: BlockState): ItemStack = ItemStack(DRILL_BOTTOM)
-
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
-        builder?.add(WORKING)
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        builder.add(WORKING)
     }
 
     enum class DrillPart(val str: String) : StringRepresentable {
@@ -132,29 +147,13 @@ open class DrillBlock private constructor(settings: Properties, val part: DrillP
 
         override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = DrillBlockEntity(pos, state)
 
-        override fun <T : BlockEntity?> getTicker(
+        override fun <T : BlockEntity> getTicker(
             world: Level,
-            state: BlockState?,
-            type: BlockEntityType<T>?
+            state: BlockState,
+            type: BlockEntityType<T>
         ): BlockEntityTicker<T>? {
             return if (world.isClientSide) null
             else BlockEntityTicker { world, pos, state, blockEntity -> DrillBlockEntity.tick(world, pos, state, blockEntity as DrillBlockEntity) }
-        }
-
-        override fun onRemove(
-            state: BlockState,
-            world: Level?,
-            pos: BlockPos?,
-            newState: BlockState,
-            moved: Boolean
-        ) {
-
-            if (!newState.`is`(this)) {
-                (world?.getBlockEntity(pos) as? DrillBlockEntity)?.let {
-                    Containers.dropContents(world, pos, it)
-                }
-            }
-            super.onRemove(state, world, pos, newState, moved)
         }
     }
 

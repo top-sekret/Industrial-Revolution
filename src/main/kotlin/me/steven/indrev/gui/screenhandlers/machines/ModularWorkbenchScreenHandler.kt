@@ -1,6 +1,7 @@
 package me.steven.indrev.gui.screenhandlers.machines
 
-import com.mojang.blaze3d.systems.RenderSystem
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.world.item.Item
 import io.github.cottonmc.cotton.gui.ValidatedSlot
 import io.github.cottonmc.cotton.gui.client.BackgroundPainter
 import io.github.cottonmc.cotton.gui.client.ScreenDrawing
@@ -30,7 +31,6 @@ import me.steven.indrev.utils.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.fabricmc.fabric.api.util.TriState
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
@@ -38,16 +38,17 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import me.steven.indrev.gui.add
 import me.steven.indrev.gui.configure
 import net.minecraft.world.entity.player.Inventory
-import net.minecraft.world.Container
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.inventory.ContainerLevelAccess
 import net.minecraft.sounds.SoundEvents
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.world.Container
 import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.crafting.RecipeInput
 import net.minecraft.ChatFormatting
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import kotlin.math.floor
 import kotlin.math.sin
 
@@ -126,14 +127,12 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
 
         val modules = WGridPanel()
         ctx.execute { world, pos ->
-            world.recipeManager.getRecipes(ModuleRecipe.TYPE).entries.forEachIndexed { index, (id, recipe) ->
+            world.recipeAccess().synchronizedRecipes.getAllOfType<RecipeInput, ModuleRecipe>(ModuleRecipe.TYPE).forEachIndexed { index, holder ->
+                val recipe = holder.value()
+                val id = holder.id().identifier()
                 val button = WModule(recipe.outputs.first().stack)
                 button.clickAction = {
-                    val buf = PacketByteBufs.create()
-                    buf.writeInt(containerId)
-                    buf.writeResourceLocation(id)
-                    buf.writeBlockPos(pos)
-                    ClientPlayNetworking.send(SelectModuleOnWorkbenchPacket.MODULE_SELECT_PACKET, buf)
+                    ClientPlayNetworking.send(SelectModuleOnWorkbenchPacket.Payload(containerId, id, pos))
                     layoutSlots(recipe)
                     slotsPanel.addPainters()
                 }
@@ -141,7 +140,7 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
             }
         }
 
-        val outputSlot = WCraftingItemSlot(blockInventory, 15, true)
+        val outputSlot = WCraftingItemSlot(blockInventory!!, 15, true)
         slotsPanel.add(outputSlot, 2 * 18, 2 * 18)
 
         panel.add(slotsPanel, 4, 0)
@@ -163,19 +162,19 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
             slots.forEachIndexed { index, slot ->
                 slot.hidden = size != inputs.size
                 if (!slot.hidden && FabricLoader.getInstance().environmentType == EnvType.CLIENT)
-                    slot.preview = inputs[index].ingredient.items[0]
+                    slot.preview = inputs[index].ingredient.items().findFirst().map { ItemStack(it.value()) }.orElse(ItemStack.EMPTY)
             }
         }
     }
 
     private fun buildInstallPanel(): WGridPanel {
         val root = WGridPanel()
-        configure("block.indrev.modular_workbench", ctx, playerInventory, blockInventory, root, invPos = 5.0, widgetPos = 0.9)
+        configure("block.indrev.modular_workbench", ctx, playerInventory, blockInventory!!, root, invPos = 5.0, widgetPos = 0.9)
 
-        val armorSlot = WTooltipedItemSlot.of(blockInventory, 2, translatable("gui.indrev.modular_armor_slot_type"))
+        val armorSlot = WTooltipedItemSlot.of(blockInventory!!, 2, translatable("gui.indrev.modular_armor_slot_type"))
         root.add(armorSlot, 1.5, 3.5)
 
-        val moduleSlot = WTooltipedItemSlot.of(blockInventory, 1, translatable("gui.indrev.module_slot_type"))
+        val moduleSlot = WTooltipedItemSlot.of(blockInventory!!, 1, translatable("gui.indrev.module_slot_type"))
         root.add(moduleSlot, 1.5, 1.0)
 
         val process = query<ModularWorkbenchBlockEntity, WCustomBar> { upProcessBar(it, ModularWorkbenchBlockEntity.INSTALL_TIME_ID, ModularWorkbenchBlockEntity.MAX_INSTALL_TIME_ID) }
@@ -193,21 +192,21 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
     // Are you seriously still going?
     private fun addTextInfo(panel: WGridPanel) {
         val armorInfoText = WText({
-            val stack = blockInventory.getItem(2)
+            val stack = blockInventory!!.getItem(2)
             if (!stack.isEmpty)
                 translatable(stack.item.descriptionId).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.UNDERLINE)
             else EMPTY
         }, HorizontalAlignment.LEFT)
 
         val moduleToInstall = WText({
-            val (stack, item) = blockInventory.getItem(1)
+            val (stack, item) = blockInventory!!.getItem(1)
             if (!stack.isEmpty && item is IRModuleItem) {
                 translatable(item.descriptionId).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)
             } else EMPTY
         }, HorizontalAlignment.LEFT)
 
         val modulesInstalled = WText({
-            val (stack, item) = blockInventory.getItem(2)
+            val (stack, item) = blockInventory!!.getItem(2)
             if (!stack.isEmpty && item is IRModularItem<*>) {
                 val modules = item.getCount(stack).toString()
                 MODULE_COUNT().append(literal(modules).withStyle(ChatFormatting.WHITE))
@@ -215,7 +214,7 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
         }, HorizontalAlignment.LEFT)
 
         val shield = WText({
-            val (stack, item) = blockInventory.getItem(2)
+            val (stack, item) = blockInventory!!.getItem(2)
             if (!stack.isEmpty && item is IRModularArmorItem) {
                 val shield = item.getMaxShield(ArmorModule.PROTECTION.getLevel(stack)).toString()
                 SHIELD_TEXT().append(literal(shield).withStyle(ChatFormatting.WHITE))
@@ -230,7 +229,7 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
         }, HorizontalAlignment.LEFT)
 
         val progress = WText({
-            val stack = blockInventory.getItem(1)
+            val stack = blockInventory!!.getItem(1)
             val item = stack.item
             if (!stack.isEmpty && item is IRModuleItem) {
                 val progress = component!!.get<Int>(ModularWorkbenchBlockEntity.INSTALL_TIME_ID)
@@ -258,9 +257,9 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
         val offset = 178 - rootPanel.width
         (rootPanel as WCustomTabPanel).setForceBackgroundPainter(
             BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
                     .setRightPadding(offset).setTopPadding(-25),
-                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_dark.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(8)
                     .setRightPadding(offset)
             ))
     }
@@ -269,19 +268,23 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
 
         var clickAction: () -> Unit = {}
 
-        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             val hovered = mouseX >= 0 && mouseY >= 0 && mouseX < width && mouseY < height
             ScreenDrawing.drawBeveledPanel(ctx, x, y, width, height)
             if (hovered) ScreenDrawing.coloredRect(ctx, x, y, width, height, 0x887d88ff.toInt())
-            ctx.renderItem(itemStack, x + 1, y + 1)
+            ctx.item(itemStack, x + 1, y + 1)
         }
 
-        override fun addTooltip(tooltip: TooltipBuilder?) {
-            val texts = itemStack.getTooltipLines(Minecraft.getInstance().player, if (Minecraft.getInstance().options.advancedItemTooltips) TooltipFlag.ADVANCED else TooltipFlag.NORMAL)
-            tooltip?.add(*texts.toTypedArray())
+        override fun addTooltip(tooltip: TooltipBuilder) {
+            val texts = itemStack.getTooltipLines(
+                Item.TooltipContext.of(Minecraft.getInstance().level),
+                Minecraft.getInstance().player,
+                if (Minecraft.getInstance().options.advancedItemTooltips) TooltipFlag.ADVANCED else TooltipFlag.NORMAL
+            )
+            tooltip.add(*texts.toTypedArray())
         }
 
-        override fun onClick(x: Int, y: Int, button: Int): InputResult {
+        override fun onClick(event: MouseButtonEvent, isRightClick: Boolean): InputResult {
             Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f))
             clickAction()
             return InputResult.PROCESSED
@@ -289,7 +292,7 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
     }
 
     inner class WToggleableItemSlot(private val index: Int, x: Int, y: Int, big: Boolean)
-        : WItemSlot(blockInventory, index + 3, 1, 1, big) {
+        : WItemSlot(blockInventory!!, index + 3, 1, 1, big) {
 
         var preview: ItemStack? = null
 
@@ -300,22 +303,24 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
 
         var hidden = true
 
-        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             if (!hidden) {
                 super.paint(ctx, x, y, mouseX, mouseY)
-                if (preview != null) {
-                    val renderer = Minecraft.getInstance().itemRenderer
-                    ctx.renderItem(preview, x + 1, y + 1)
-                    RenderSystem.disableDepthTest()
+                preview?.let {
+                    ctx.item(it, x + 1, y + 1)
                     ScreenDrawing.coloredRect(ctx, x + 1, y + 1, 16, 16, 0xb08b8b8b.toInt())
                 }
             }
         }
 
-        override fun addTooltip(tooltip: TooltipBuilder?) {
-            if (!blockInventory.getItem(index + 3).isEmpty) return
-            val texts = preview?.getTooltipLines(Minecraft.getInstance().player, if (Minecraft.getInstance().options.advancedItemTooltips) TooltipFlag.ADVANCED else TooltipFlag.NORMAL)  ?: return
-            tooltip?.add(*texts.toTypedArray())
+        override fun addTooltip(tooltip: TooltipBuilder) {
+            if (!blockInventory!!.getItem(index + 3).isEmpty) return
+            val texts = preview?.getTooltipLines(
+                Item.TooltipContext.of(Minecraft.getInstance().level),
+                Minecraft.getInstance().player,
+                if (Minecraft.getInstance().options.advancedItemTooltips) TooltipFlag.ADVANCED else TooltipFlag.NORMAL
+            ) ?: return
+            tooltip.add(*texts.toTypedArray())
         }
 
         override fun createSlotPeer(inventory: Container, index: Int, x: Int, y: Int): ValidatedSlot {
@@ -329,22 +334,19 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
             isInsertingAllowed = false
         }
 
-        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             super.paint(ctx, x, y, mouseX, mouseY)
             if (selected != null) {
                 val cur = component!!.get<Int>(ModularWorkbenchBlockEntity.PROCESS_TIME_ID)
                 val max = component!!.get<Int>(ModularWorkbenchBlockEntity.MAX_PROCESS_TIME_ID)
-                val renderer = Minecraft.getInstance().itemRenderer
-                ctx.renderItem(selected!!.outputs[0].stack, x + 1, y + 1)
-                RenderSystem.disableDepthTest()
+                ctx.item(selected!!.outputs[0].stack, x + 1, y + 1)
                 val a = 255 - ((cur / max.toDouble()) * 255).toInt()
                 ScreenDrawing.coloredRect(ctx, x + 1, y + 1, 16, 16, a shl 24 or 0x8b8b8b)
-                RenderSystem.enableDepthTest()
 
                 if (cur > 0 && max > 0 && cur != max) {
                     val txt = "${(cur / max.toDouble() * 100).toInt() }%"
                     val width = Minecraft.getInstance().font.width(txt)
-                    ctx.drawString(Minecraft.getInstance().font, txt, x + 10 - (width / 2), y + 25, 0x404040, true)
+                    ctx.text(Minecraft.getInstance().font, txt, x + 10 - (width / 2), y + 25, 0x404040, true)
 
                     val s = sin(world.gameTime.toDouble() / 5) * 10
                     ScreenDrawing.coloredRect(ctx, x - 3, (y + s).toInt() + 8, this.width + 6, 2, 0x99578bfa.toInt())
@@ -352,16 +354,20 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
             }
         }
 
-        override fun addTooltip(tooltip: TooltipBuilder?) {
-            val texts = selected?.outputs?.get(0)?.stack?.getTooltipLines(Minecraft.getInstance().player, if (Minecraft.getInstance().options.advancedItemTooltips) TooltipFlag.ADVANCED else TooltipFlag.NORMAL) ?: return
+        override fun addTooltip(tooltip: TooltipBuilder) {
+            val texts = selected?.outputs?.get(0)?.stack?.getTooltipLines(
+                Item.TooltipContext.of(Minecraft.getInstance().level),
+                Minecraft.getInstance().player,
+                if (Minecraft.getInstance().options.advancedItemTooltips) TooltipFlag.ADVANCED else TooltipFlag.NORMAL
+            ) ?: return
 
             val cur = component!!.get<Int>(ModularWorkbenchBlockEntity.PROCESS_TIME_ID)
             val max = component!!.get<Int>(ModularWorkbenchBlockEntity.MAX_PROCESS_TIME_ID)
             if (max > 0 && cur != max) {
-                tooltip?.add(literal("Crafting: "))
-                tooltip?.add( EMPTY)
+                tooltip.add(literal("Crafting: "))
+                tooltip.add( EMPTY)
             }
-            tooltip?.add(*texts.toTypedArray())
+            tooltip.add(*texts.toTypedArray())
         }
     }
 
@@ -371,7 +377,7 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
             return selected?.input?.get(containerSlot - 3)?.count ?: 0
         }
 
-        override fun mayPlace(stack: ItemStack?): Boolean {
+        override fun mayPlace(stack: ItemStack): Boolean {
             return !hidden() && super.mayPlace(stack)
         }
 

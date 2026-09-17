@@ -24,26 +24,26 @@ class PulverizerScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Cont
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.pulverizer", ctx, playerInventory, blockInventory)
+        configure("block.indrev.pulverizer", ctx, playerInventory, blockInventory!!)
 
-        val inputSlot = WItemSlot.of(blockInventory, 2)
+        val inputSlot = WItemSlot.of(blockInventory!!, 2)
         root.add(inputSlot, 3.3, 1.2)
 
         val processWidget = query<PulverizerBlockEntity, WCustomBar> { be -> processBar(be, PulverizerBlockEntity.CRAFTING_COMPONENT_ID) }
         root.add(processWidget, 4.4, 1.2)
 
-        val outputSlot = WItemSlot.outputOf(blockInventory, 3)
+        val outputSlot = WItemSlot.outputOf(blockInventory!!, 3)
         outputSlot.isInsertingAllowed = false
         root.add(outputSlot, 5.84, 1.2)
 
-        val extraOutputSlot = WItemSlot.of(blockInventory, 4)
+        val extraOutputSlot = WItemSlot.of(blockInventory!!, 4)
         extraOutputSlot.isInsertingAllowed = false
         root.add(extraOutputSlot, 5.84, 2.5)
 
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("pulverizer_screen")

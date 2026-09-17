@@ -1,0 +1,15 @@
+{
+  "type": "indrev:recycle",
+  "ingredients": [
+    {
+      "ingredient": "#minecraft:planks"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:biomass",
+      "count": 1
+    }
+  ],
+  "processTime": 100
+}

@@ -7,10 +7,10 @@ import me.shedaniel.rei.api.client.gui.widgets.Widgets
 import me.shedaniel.rei.api.common.entry.EntryStack
 import me.shedaniel.rei.api.common.util.EntryStacks
 import me.steven.indrev.compat.rei.plugins.IRMachinePlugin
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class IRModuleCraftingRecipeCategory(
-    identifier: ResourceLocation,
+    identifier: Identifier,
     logo: EntryStack<*>,
     categoryName: String
 ) : IRMachineRecipeCategory(identifier, logo, categoryName) {
@@ -53,7 +53,7 @@ class IRModuleCraftingRecipeCategory(
     }
 
     override fun setupDisplay(recipeDisplay: IRMachinePlugin, bounds: Rectangle): MutableList<Widget> {
-        val recipe = recipeDisplay.recipe
+        val recipe = recipeDisplay.recipe!!
         val startPoint = Point(bounds.centerX - 43, bounds.centerY - 45)
         val widgets: MutableList<Widget> = listOf(Widgets.createCategoryBase(bounds)).toMutableList()
         val input = recipeDisplay.inputEntries

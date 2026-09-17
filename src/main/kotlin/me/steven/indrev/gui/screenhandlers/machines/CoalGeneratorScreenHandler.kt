@@ -13,7 +13,7 @@ import me.steven.indrev.utils.identifier
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ContainerLevelAccess
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class CoalGeneratorScreenHandler(
     syncId: Int,
@@ -29,9 +29,9 @@ class CoalGeneratorScreenHandler(
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.coal_generator", ctx, playerInventory, blockInventory)
+        configure("block.indrev.coal_generator", ctx, playerInventory, blockInventory!!)
 
-        val itemSlot = WItemSlot.of(blockInventory, 2)
+        val itemSlot = WItemSlot.of(blockInventory!!, 2)
         root.add(itemSlot, 4, 2)
 
         val wFuel = query<CoalGeneratorBlockEntity, WCustomBar> { be -> fuelBar(be) }
@@ -41,9 +41,9 @@ class CoalGeneratorScreenHandler(
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
-        val SCREEN_ID: ResourceLocation = identifier("coal_generator_screen")
+        val SCREEN_ID: Identifier = identifier("coal_generator_screen")
     }
 }

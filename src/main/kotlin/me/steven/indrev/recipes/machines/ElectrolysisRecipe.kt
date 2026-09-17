@@ -1,14 +1,14 @@
 package me.steven.indrev.recipes.machines
 
+import me.steven.indrev.recipes.machines.IRFluidRecipe.Companion.irFluidRecipeSerializer
 import me.steven.indrev.recipes.machines.entries.InputEntry
 import me.steven.indrev.recipes.machines.entries.OutputEntry
 import me.steven.indrev.utils.IRFluidAmount
 import me.steven.indrev.utils.identifier
 import net.minecraft.world.item.crafting.RecipeSerializer
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class ElectrolysisRecipe(
-    override val identifier: ResourceLocation,
     override val input: Array<InputEntry>,
     override val outputs: Array<OutputEntry>,
     override val fluidInput: Array<IRFluidAmount>,
@@ -18,15 +18,13 @@ class ElectrolysisRecipe(
 
     override fun getType(): IRRecipeType<*> = TYPE
 
-    override fun canCraftInDimensions(width: Int, height: Int): Boolean = true
 
-    override fun getSerializer(): RecipeSerializer<*> = SERIALIZER
+    override fun getSerializer(): RecipeSerializer<ElectrolysisRecipe> = SERIALIZER
 
     companion object {
         val IDENTIFIER = identifier("electrolysis")
         val TYPE = IRRecipeType<ElectrolysisRecipe>(IDENTIFIER)
-        val SERIALIZER = Serializer()
 
-        class Serializer : IRFluidRecipeSerializer<ElectrolysisRecipe>({ id, ingredients, output, fluidInput, fluidOutput, ticks -> ElectrolysisRecipe(id, ingredients, output, fluidInput, fluidOutput, ticks) })
+        val SERIALIZER = irFluidRecipeSerializer<ElectrolysisRecipe> { ingredients, output, fluidInput, fluidOutput, ticks -> ElectrolysisRecipe(ingredients, output, fluidInput, fluidOutput, ticks) }
     }
 }

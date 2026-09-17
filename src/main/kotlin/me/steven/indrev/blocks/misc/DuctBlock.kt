@@ -8,11 +8,11 @@ import net.minecraft.world.phys.shapes.VoxelShape
 import net.minecraft.world.level.BlockGetter
 
 class DuctBlock(settings: Properties) : HorizontalFacingBlock(settings) {
-    override fun getShape(
+    override fun getCollisionShape(
         state: BlockState,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
     ): VoxelShape = when (state.getValue(FACING)) {
         Direction.NORTH -> FACING_NORTH
         Direction.SOUTH -> FACING_SOUTH

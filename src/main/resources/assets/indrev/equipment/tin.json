@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "minecraft:tin"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "minecraft:tin"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "minecraft:tin"
+      }
+    ]
+  }
+}

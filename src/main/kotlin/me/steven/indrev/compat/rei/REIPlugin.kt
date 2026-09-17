@@ -8,6 +8,7 @@ import me.shedaniel.rei.api.common.util.EntryStacks
 import me.shedaniel.rei.plugin.common.displays.DefaultInformationDisplay
 import me.steven.indrev.IndustrialRevolution
 import me.steven.indrev.api.machines.Tier
+import me.steven.indrev.components.IRDataComponents
 import me.steven.indrev.compat.rei.categories.IRMachineRecipeCategory
 import me.steven.indrev.compat.rei.categories.IRModuleCraftingRecipeCategory
 import me.steven.indrev.compat.rei.categories.IRSawmillRecipeCategory
@@ -40,7 +41,7 @@ object REIPlugin : REIClientPlugin {
         fun registerCharged(vararg items: Item) {
             items.forEach { item ->
                 entryRegistry?.addEntriesAfter(EntryStacks.of(item),
-                    EntryStacks.of(ItemStack(item).also { it.orCreateTag.putLong("energy", energyOf(it)!!.capacity) }))
+                    EntryStacks.of(ItemStack(item).also { it.set(team.reborn.energy.api.EnergyStorage.ENERGY_COMPONENT, energyOf(it)!!.capacity) }))
             }
         }
 
@@ -59,10 +60,9 @@ object REIPlugin : REIClientPlugin {
 
         entryRegistry?.addEntriesAfter(EntryStacks.of(IRItemRegistry.GAMER_AXE_ITEM),
             EntryStacks.of(ItemStack(IRItemRegistry.GAMER_AXE_ITEM).also {
-                val tag = it.orCreateTag
-                tag.putLong("energy", energyOf(it)!!.capacity)
-                tag.putBoolean("Active", true)
-                tag.putFloat("Progress", 1f)
+                it.set(team.reborn.energy.api.EnergyStorage.ENERGY_COMPONENT, energyOf(it)!!.capacity)
+                it.set(IRDataComponents.GAMER_AXE_ACTIVE, true)
+                it.set(IRDataComponents.GAMER_AXE_PROGRESS, 1f)
             }))
 
         entryRegistry?.removeEntryIf { e -> hide(e.identifier ?: return@removeEntryIf false) }
@@ -143,10 +143,9 @@ object REIPlugin : REIClientPlugin {
     }
 
     override fun registerDisplays(registry: DisplayRegistry) {
-        registry.recipeManager.recipes.keys.forEach { type ->
-            if (type is IRRecipeType<*> && type.id.namespace == IndustrialRevolution.MOD_ID)
-                registry.registerFiller(IRRecipe::class.java, { r -> r is IRRecipe && r !is AbstractCookingRecipe && r.type == type }) { recipe -> IRMachinePlugin(recipe) }
-        }
+        registry.beginFiller<IRRecipe, IRMachinePlugin>(IRRecipe::class.java)
+            .filter { recipe -> recipe.id.namespace == IndustrialRevolution.MOD_ID && recipe !is AbstractCookingRecipe }
+            .fillMultiple { recipe -> listOf(IRMachinePlugin(recipe)) }
 
         MachineRegistry.MAP.entries.distinctBy { (_, v) -> v }.forEach { (_, machineRegistry) ->
             if (machineRegistry.upgradeable && machineRegistry.tiers.size > 1) {

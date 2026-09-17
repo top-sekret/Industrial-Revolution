@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NCN",
+    "IFI",
+    "IBI"
+  ],
+  "key": {
+    "F": "indrev:machine_block",
+    "C": "indrev:circuit_mk1",
+    "I": "#c:bronze_plates",
+    "N": "minecraft:golden_hoe",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:farmer_mk1"
+  }
+}

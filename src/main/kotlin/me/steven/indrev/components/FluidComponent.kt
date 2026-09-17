@@ -65,12 +65,13 @@ open class FluidComponent(val syncable: () -> Syncable, val limit: Long, val tan
     }
 
     fun fromTag(tag: CompoundTag?) {
-        val tanksTag = tag?.getCompound("tanks")
+        if (tag == null) return
+        val tanksTag = tag.getCompoundOrEmpty("tanks")
 
-        tanksTag?.allKeys?.forEach { key ->
+        for (key in tanksTag.keySet()) {
             val index = key.toInt()
-            val tankTag = tanksTag.getCompound(key)
-            parts[index].fromTag(tankTag.getCompound("fluids"))
+            val tankTag = tanksTag.getCompoundOrEmpty(key)
+            parts[index].fromTag(tankTag.getCompoundOrEmpty("fluids"))
         }
 
         transferConfig.readNbt(tag)
@@ -82,14 +83,14 @@ open class FluidComponent(val syncable: () -> Syncable, val limit: Long, val tan
             parts.addAll(getValidTanks(dir).map { this@FluidComponent.parts[it].exposed })
         }
 
-        override fun insert(resource: FluidVariant?, maxAmount: Long, transaction: TransactionContext?): Long {
+        override fun insert(resource: FluidVariant, maxAmount: Long, transaction: TransactionContext): Long {
             return if (unsided || transferConfig[dir]!!.input) {
                 super.insert(resource, maxAmount, transaction)
             }
             else 0
         }
 
-        override fun extract(resource: FluidVariant?, maxAmount: Long, transaction: TransactionContext?): Long {
+        override fun extract(resource: FluidVariant, maxAmount: Long, transaction: TransactionContext): Long {
             return if (unsided || transferConfig[dir]!!.output)
                 super.extract(resource, maxAmount, transaction)
             else 0
@@ -101,9 +102,6 @@ open class FluidComponent(val syncable: () -> Syncable, val limit: Long, val tan
 
         override fun getVersion(): Long = this@FluidComponent.version
 
-        override fun exactView(resource: FluidVariant?): StorageView<FluidVariant>? {
-            return super.exactView(resource)
-        }
         override fun iterator(): MutableIterator<StorageView<FluidVariant>> {
             return super.iterator()
         }

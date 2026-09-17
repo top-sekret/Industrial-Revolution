@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MMM",
+    "MEM",
+    "MMM"
+  ],
+  "key": {
+    "E": "indrev:enriched_nikolite_dust",
+    "M": "indrev:cable_mk2"
+  },
+  "result": {
+    "count": 8,
+    "id": "indrev:cable_mk3"
+  }
+}

@@ -1,39 +1,37 @@
 package me.steven.indrev.fluids
 
 import me.steven.indrev.utils.identifier
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader
+import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
-import net.minecraft.server.packs.resources.ResourceManager
+import net.minecraft.data.AtlasIds
 import net.minecraft.server.packs.PackType
-import net.minecraft.world.inventory.InventoryMenu
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.packs.resources.PreparableReloadListener
+import net.minecraft.resources.Identifier
 import java.util.*
 
-enum class FluidType(val stillId: ResourceLocation, val flowId: ResourceLocation) {
+enum class FluidType(val stillId: Identifier, val flowId: Identifier) {
     LAVA(identifier("block/gray_lava_still"), identifier("block/gray_lava_flow")),
-    WATER(ResourceLocation("block/water_still"), ResourceLocation("block/water_flow")),
+    WATER(Identifier.parse("block/water_still"), Identifier.parse("block/water_flow")),
     GAS(identifier("block/gas"), identifier("block/gas"));
 
     var sprites = arrayOfNulls<TextureAtlasSprite>(2)
 
     fun registerReloadListener() {
-    /*    ClientSpriteRegistryCallback.event(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE)
-            .register(ClientSpriteRegistryCallback { _, registry ->
-                registry.register(stillId)
-                registry.register(flowId)
-            })*/
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
-            .registerReloadListener(object : SimpleSynchronousResourceReloadListener {
-                override fun onResourceManagerReload(manager: ResourceManager?) {
-                    val atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    sprites[0] = atlas.apply(stillId)
-                    sprites[1] = atlas.apply(flowId)
-                }
+        ResourceLoader.get(PackType.CLIENT_RESOURCES)
+            .registerReloadListener(
+                identifier("${this@FluidType.name.lowercase(Locale.getDefault())}_reload_listener"),
+                object : SimpleReloadListener<Unit>() {
+                    override fun prepare(state: PreparableReloadListener.SharedState): Unit = Unit
 
-                override fun getFabricId(): ResourceLocation =
-                    identifier("${this@FluidType.name.lowercase(Locale.getDefault())}_reload_listener")
-            })
+                    override fun apply(data: Unit, state: PreparableReloadListener.SharedState) {
+                        // 26.2: AtlasManager is keyed by atlas definition id, not texture location
+                        val atlas = Minecraft.getInstance().atlasManager.getAtlasOrThrow(AtlasIds.BLOCKS)
+                        sprites[0] = atlas.getSprite(stillId)
+                        sprites[1] = atlas.getSprite(flowId)
+                    }
+                }
+            )
     }
 }

@@ -22,15 +22,15 @@ class LazuliFluxContainerBlock(registry: MachineRegistry, settings: Properties, 
 ) {
 
     override fun setPlacedBy(
-        world: Level?,
+        level: Level,
         pos: BlockPos,
         state: BlockState,
         placer: LivingEntity?,
-        itemStack: ItemStack?
+        itemStack: ItemStack
     ) {
-        super.setPlacedBy(world, pos, state, placer, itemStack)
-        if (world?.isClientSide == true) {
-            val blockEntity = world.getBlockEntity(pos) as? LazuliFluxContainerBlockEntity ?: return
+        super.setPlacedBy(level, pos, state, placer, itemStack)
+        if (level.isClientSide) {
+            val blockEntity = level.getBlockEntity(pos) as? LazuliFluxContainerBlockEntity ?: return
             ConfigurationType.values().forEach { type ->
                 if (blockEntity.isConfigurable(type))
                     blockEntity.applyDefault(state, type, blockEntity.getCurrentConfiguration(type))

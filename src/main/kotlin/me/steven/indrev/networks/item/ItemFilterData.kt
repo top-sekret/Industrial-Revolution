@@ -1,8 +1,12 @@
 package me.steven.indrev.networks.item
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
+import net.minecraft.core.HolderLookup
+import net.minecraft.util.ProblemReporter
 import net.minecraft.world.ContainerHelper
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.storage.TagValueInput
+import net.minecraft.world.level.storage.TagValueOutput
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.core.NonNullList
 
@@ -21,24 +25,27 @@ class ItemFilterData(
         if (findMatches.isEmpty()) return !whitelist
         var match = true
         if (matchDurability) match = findMatches.any { it.damageValue == itemStack.toStack().damageValue }
-        if (match && matchTag) match = findMatches.any { it.tag == itemStack.nbt }
+        if (match && matchTag) match = findMatches.any { ItemStack.isSameItemSameComponents(it, itemStack.toStack()) }
         if (match) return whitelist
         return !whitelist
     }
 
-    fun writeNbt(tag: CompoundTag): CompoundTag {
-        tag.put("filter", ContainerHelper.saveAllItems(CompoundTag(), filter))
+    fun writeNbt(tag: CompoundTag, lookup: HolderLookup.Provider): CompoundTag {
+        val out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, lookup)
+        ContainerHelper.saveAllItems(out, filter)
+        tag.put("filter", out.buildResult())
         tag.putBoolean("w", whitelist)
         tag.putBoolean("d", matchDurability)
         tag.putBoolean("mt", matchTag)
         return tag
     }
 
-    fun readNbt(tag: CompoundTag): ItemFilterData {
-        ContainerHelper.loadAllItems(tag.getCompound("filter"), filter)
-        whitelist = tag.getBoolean("w")
-        matchDurability = tag.getBoolean("d")
-        matchTag = tag.getBoolean("mt")
+    fun readNbt(tag: CompoundTag, lookup: HolderLookup.Provider): ItemFilterData {
+        val input = TagValueInput.create(ProblemReporter.DISCARDING, lookup, tag.getCompoundOrEmpty("filter"))
+        ContainerHelper.loadAllItems(input, filter)
+        whitelist = tag.getBoolean("w").orElse(false)
+        matchDurability = tag.getBoolean("d").orElse(false)
+        matchTag = tag.getBoolean("mt").orElse(false)
         return this
     }
 

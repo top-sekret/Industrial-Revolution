@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "indrev:tin_purified_ore"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_tin_still",
+      "amount": 45000
+    }
+  ],
+  "processTime": 600
+}

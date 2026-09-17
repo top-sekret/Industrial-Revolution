@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "minecraft:cobblestone"
+    }
+  ],
+  "output": [
+    {
+      "item": "minecraft:gravel",
+      "count": 1
+    }
+  ],
+  "processTime": 200
+}

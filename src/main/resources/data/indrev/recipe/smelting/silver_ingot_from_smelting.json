@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smelting",
+  "group": "silver_ingots",
+  "ingredient": "#c:silver_dusts",
+  "result": "indrev:silver_ingot",
+  "cookingtime": 200
+}

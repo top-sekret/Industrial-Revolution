@@ -1,7 +1,7 @@
 package me.steven.indrev.items.armor
 
 import me.steven.indrev.tools.modular.Module
-import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.Minecraft
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.client.KeyMapping
 import net.minecraft.world.item.Item
@@ -16,14 +16,17 @@ open class IRModuleItem(val module: Module, settings: Properties) : Item(setting
 
     override fun appendHoverText(
         stack: ItemStack,
-        world: Level?,
-        tooltip: MutableList<Component>?,
-        context: TooltipFlag?
+        context: Item.TooltipContext,
+        display: net.minecraft.world.item.component.TooltipDisplay,
+        builder: java.util.function.Consumer<Component>,
+        flag: TooltipFlag
     ) {
-        if (Screen.hasShiftDown()) {
-            module.getTooltip(stack, tooltip)
+        val lines = mutableListOf<Component>()
+        if (Minecraft.getInstance().hasShiftDown()) {
+            module.getTooltip(stack, lines)
         } else {
-            tooltip?.add(translatable("gui.indrev.tooltip.press_shift", literal("").append(KeyMapping.createNameSupplier("key.keyboard.left.shift").get()).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC))
+            lines.add(translatable("gui.indrev.tooltip.press_shift", literal("").append(KeyMapping.createNameSupplier("key.keyboard.left.shift").get()).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC))
         }
+        lines.forEach { builder.accept(it) }
     }
 }

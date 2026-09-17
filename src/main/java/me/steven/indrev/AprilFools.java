@@ -18,7 +18,7 @@ public final class AprilFools {
 
     public static void init() {
         if (isToday()) {
-            ItemTooltipCallback.EVENT.register((itemStack, tooltipContext, list) -> {
+            ItemTooltipCallback.EVENT.register((itemStack, tooltipContext, tooltipFlag, list) -> {
                 String itemNamespace = BuiltInRegistries.ITEM.getKey(itemStack.getItem()).getNamespace();
                 if (itemNamespace.equals(IndustrialRevolution.MOD_ID) && list.size() > 1) {
                     list.add(Component.literal("")); // break line

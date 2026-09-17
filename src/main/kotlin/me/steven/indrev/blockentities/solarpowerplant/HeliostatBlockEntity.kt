@@ -33,7 +33,7 @@ class HeliostatBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockEntity(I
     }
     
     override fun fromTag(tag: CompoundTag) {
-        targetBlock = BlockPos.of(tag.getLong("target"))
+        targetBlock = BlockPos.of(tag.getLong("target").orElse(0L))
         yaw = HeliostatBlock.getYaw(worldPosition, targetBlock)
         pitch = HeliostatBlock.getPitch(worldPosition, targetBlock)
     }

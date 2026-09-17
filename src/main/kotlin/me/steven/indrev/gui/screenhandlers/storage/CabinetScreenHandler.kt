@@ -25,7 +25,7 @@ class CabinetScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
 
         root.add(WText(translatable("block.indrev.cabinet"), HorizontalAlignment.LEFT, 0x404040), 0.0, -0.1)
 
-        root.add(WItemSlot.of(blockInventory, 0, 9, 3), 0.0, 0.6)
+        root.add(WItemSlot.of(blockInventory!!, 0, 9, 3), 0.0, 0.6)
 
         root.add(createPlayerInventoryPanel(), 0.0, 3.8)
 

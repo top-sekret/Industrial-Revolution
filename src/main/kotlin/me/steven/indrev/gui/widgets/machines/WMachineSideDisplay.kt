@@ -9,7 +9,7 @@ import me.steven.indrev.utils.draw2Colors
 import me.steven.indrev.utils.identifier
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -32,17 +32,17 @@ class WMachineSideDisplay(
         this.height = y
     }
 
-    override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+    override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
         ScreenDrawing.texturedRect(ctx, x, y, width, height, TEXTURE_ID, side.u1 / 16f, side.v1 / 16f, side.u2 / 16f, side.v2 / 16f, -1)
         if (mode == TransferMode.INPUT_OUTPUT)
-            draw2Colors(ctx.pose(), x, y, x + width, y + height, TransferMode.INPUT.rgb, TransferMode.OUTPUT.rgb)
+            draw2Colors(ctx, x, y, x + width, y + height, TransferMode.INPUT.rgb, TransferMode.OUTPUT.rgb)
         else if (mode != TransferMode.NONE)
             ctx.fill( x, y, x + width, y + height, mode.rgb.toInt())
         if (isWithinBounds(mouseX, mouseY))
             ctx.fill(x, y, x + width, y + height, -2130706433)
     }
 
-    override fun addTooltip(tooltip: TooltipBuilder?) {
+    override fun addTooltip(tooltip: TooltipBuilder) {
         val modeText = translatable("item.indrev.wrench.mode",
             translatable("item.indrev.wrench.${mode.toString().lowercase(Locale.getDefault())}").withStyle(ChatFormatting.WHITE)
         ).withStyle(ChatFormatting.BLUE)
@@ -50,11 +50,11 @@ class WMachineSideDisplay(
             .append(literal(" (")
                 .append(translatable("item.indrev.wrench.side.${direction.toString().lowercase(Locale.getDefault())}"))
                 .append(literal(")"))).withStyle(ChatFormatting.WHITE)
-        tooltip?.add(modeText, side)
+        tooltip.add(modeText, side)
         val blockState = world.getBlockState(blockPos.relative(direction))
         if (!blockState.isAir) {
             val neighbor = translatable("item.indrev.wrench.connected", blockState.block.name)
-            tooltip?.add(neighbor)
+            tooltip.add(neighbor)
         }
     }
 

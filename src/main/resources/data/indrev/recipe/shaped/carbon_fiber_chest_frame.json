@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": "indrev:carbon_fiber_rod"
+  },
+  "result": {
+    "id": "indrev:carbon_fiber_chest_frame"
+  }
+}

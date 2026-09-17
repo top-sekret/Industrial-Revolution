@@ -1,0 +1,16 @@
+{
+  "type": "indrev:compress",
+  "ingredients": [
+    {
+      "ingredient": "indrev:soot",
+      "count": 9
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:carbon_fiber_plate",
+      "count": 1
+    }
+  ],
+  "processTime": 400
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BB ",
+    " B ",
+    " B "
+  ],
+  "key": {
+    "B": "#c:lead_plates"
+  },
+  "result": {
+    "id": "indrev:duct"
+  }
+}

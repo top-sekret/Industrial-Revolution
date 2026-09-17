@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "#c:tungsten_ingots"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:tungsten_dust",
+      "count": 1
+    }
+  ],
+  "processTime": 150
+}

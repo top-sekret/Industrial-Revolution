@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NIN"
+  ],
+  "key": {
+    "N": "minecraft:iron_ingot",
+    "I": "minecraft:gold_nugget"
+  },
+  "result": {
+    "count": 8,
+    "id": "indrev:item_pipe_mk1"
+  }
+}

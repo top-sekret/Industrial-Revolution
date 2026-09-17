@@ -40,11 +40,9 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
     }
 
     fun writeNbt(tag: CompoundTag?) {
-        var transferConfigTag = tag?.getCompound("TransferConfig")
-        if (tag?.contains("TransferConfig") == false) {
-            transferConfigTag = CompoundTag()
-            tag.put("TransferConfig", transferConfigTag)
-        }
+        if (tag == null) return
+        val transferConfigTag = if (tag.contains("TransferConfig")) tag.getCompoundOrEmpty("TransferConfig")
+        else CompoundTag().also { tag.put("TransferConfig", it) }
         val configTag = CompoundTag()
         forEach { (dir, mode) ->
             configTag.putString(dir.toString(), mode.toString())
@@ -56,19 +54,19 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
 
     fun readNbt(tag: CompoundTag?) {
         if (tag?.contains("TransferConfig") == true) {
-            val transferConfigTag = tag.getCompound("TransferConfig")
-            val configTag = transferConfigTag.getCompound(type.toString().lowercase(Locale.getDefault()))
+            val transferConfigTag = tag.getCompoundOrEmpty("TransferConfig")
+            val configTag = transferConfigTag.getCompoundOrEmpty(type.toString().lowercase(Locale.getDefault()))
             Direction.values().forEach { dir ->
-                val value = configTag.getString(dir.toString()).uppercase(Locale.getDefault())
+                val value = configTag.getStringOr(dir.toString(), "").uppercase(Locale.getDefault())
                 if (value.isNotEmpty()) {
                     val mode = TransferMode.valueOf(value)
                     this[dir] = mode
                 }
             }
             if (configTag.contains("AutoPush"))
-                autoPush = configTag.getBoolean("AutoPush")
+                autoPush = configTag.getBooleanOr("AutoPush", autoPush)
             if (configTag.contains("AutoPull"))
-                autoPull = configTag.getBoolean("AutoPull")
+                autoPull = configTag.getBooleanOr("AutoPull", autoPull)
         }
     }
 
@@ -102,24 +100,14 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
             autoPushBtn.toggle = configuration.autoPush
             autoPushBtn.onToggle = Consumer { v ->
                 configuration.autoPush = v
-                val buf = FriendlyByteBuf(Unpooled.buffer())
-                buf.writeEnum(type)
-                buf.writeByte(0)
-                buf.writeBlockPos(pos)
-                buf.writeBoolean(v)
-                ClientPlayNetworking.send(ConfigureIOPackets.UPDATE_AUTO_OPERATION_PACKET_ID, buf)
+                ClientPlayNetworking.send(ConfigureIOPackets.AutoOperationPayload(type, 0, pos, v))
             }
             root.add(autoPushBtn, 0, 4)
             val autoPullBtn = WToggleButton(translatable("item.indrev.wrench.autopull"))
             autoPullBtn.toggle = configuration.autoPull
             autoPullBtn.onToggle = Consumer { v ->
                 configuration.autoPull = v
-                val buf = FriendlyByteBuf(Unpooled.buffer())
-                buf.writeEnum(type)
-                buf.writeByte(1)
-                buf.writeBlockPos(pos)
-                buf.writeBoolean(v)
-                ClientPlayNetworking.send(ConfigureIOPackets.UPDATE_AUTO_OPERATION_PACKET_ID, buf)
+                ClientPlayNetworking.send(ConfigureIOPackets.AutoOperationPayload(type, 1, pos, v))
             }
             root.add(autoPullBtn, 0.0, 4.8)
         }
@@ -146,12 +134,7 @@ data class SideConfiguration(val type: ConfigurationType, private val transferCo
             widget.setOnClick {
                 widget.mode = widget.mode.next(configurable.getValidConfigurations(type))
                 configuration[direction] = widget.mode
-                val buf = FriendlyByteBuf(Unpooled.buffer())
-                buf.writeEnum(type)
-                buf.writeBlockPos(pos)
-                buf.writeInt(direction.get3DDataValue())
-                buf.writeInt(widget.mode.ordinal)
-                ClientPlayNetworking.send(ConfigureIOPackets.UPDATE_MACHINE_SIDE_PACKET_ID, buf)
+                ClientPlayNetworking.send(ConfigureIOPackets.MachineSidePayload(type, pos, direction, widget.mode))
             }
             machineVisualizerPanel.add(widget, (side.x) * 1.2, (side.y) * 1.2)
         }

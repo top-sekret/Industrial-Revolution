@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BIB",
+    "I I",
+    "BIB"
+  ],
+  "key": {
+    "I": "#c:steel_plates",
+    "B": "#c:tungsten_plates"
+  },
+  "result": {
+    "id": "indrev:silo"
+  }
+}

@@ -13,12 +13,13 @@ open class VerticalFacingBlock(settings: Properties) : Block(settings) {
         this.registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP))
     }
 
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
-        builder?.add(FACING)
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        builder.add(FACING)
     }
 
-    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
-        return defaultBlockState().setValue(FACING, Direction.orderedByNearest(ctx?.player).firstOrNull { it.axis.isVertical }?.opposite ?: Direction.UP)
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
+        val player = ctx.player ?: return null
+        return defaultBlockState().setValue(FACING, Direction.orderedByNearest(player).firstOrNull { it.axis.isVertical }?.opposite ?: Direction.UP)
     }
 
     companion object {

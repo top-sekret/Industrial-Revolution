@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "indrev:tin_chunk"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:tin_dust",
+      "count": 1
+    }
+  ],
+  "processTime": 200
+}

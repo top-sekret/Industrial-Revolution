@@ -10,7 +10,6 @@ import me.steven.indrev.utils.component3
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
@@ -26,7 +25,7 @@ object GlobalStateController {
 
     @Environment(EnvType.CLIENT)
     fun queueUpdate(pos: BlockPos) {
-        val chunkPos = ChunkPos.asLong(pos.x shr 4, pos.z shr 4)
+        val chunkPos = ChunkPos(pos.x shr 4, pos.z shr 4).pack()
         if (Minecraft.getInstance().isSameThread)
             chunksToUpdate.computeIfAbsent(chunkPos, LongFunction { hashSetOf() }).add(pos)
         else
@@ -43,10 +42,7 @@ object GlobalStateController {
                 val yOffset = y - player.y
                 val zOffset = z - player.z
                 if (xOffset * xOffset + yOffset * yOffset + zOffset * zOffset < 64 * 64) {
-                    val buf = PacketByteBufs.create()
-                    buf.writeLong(pos.asLong())
-                    buf.writeBoolean(workingState)
-                    ServerPlayNetworking.send(player, MachineStateUpdatePacket.UPDATE_PACKET_ID, buf)
+                    ServerPlayNetworking.send(player, MachineStateUpdatePacket.Payload(pos, workingState))
                 }
             }
         }
@@ -61,7 +57,7 @@ object GlobalStateController {
             if (world != null && ticks % 15 == 0) {
                 chunksToUpdate.values.removeIf { positions ->
                     positions.forEach { (x, y, z) ->
-                        client.levelRenderer.setBlocksDirty(x , y, z, x, y,z)
+                        client.level?.setSectionDirtyWithNeighbors(x shr 4, y shr 4, z shr 4)
                     }
                     true
                 }

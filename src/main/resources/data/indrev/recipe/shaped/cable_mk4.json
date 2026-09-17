@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "HHH",
+    "HEH",
+    "HHH"
+  ],
+  "key": {
+    "E": "indrev:enriched_nikolite_ingot",
+    "H": "indrev:cable_mk3"
+  },
+  "result": {
+    "count": 8,
+    "id": "indrev:cable_mk4"
+  }
+}

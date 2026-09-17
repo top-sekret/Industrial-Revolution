@@ -19,17 +19,17 @@ import net.minecraft.world.level.Level
 import java.util.*
 
 class IRMachineUpgradeItem(settings: Properties, val from: Tier, val to: Tier) : Item(settings) {
-    override fun appendHoverText(stack: ItemStack?, world: Level?, tooltip: MutableList<Component>?, context: TooltipFlag?) {
-        tooltip?.add(translatable("item.indrev.tier_upgrade_${to.toString().lowercase(Locale.getDefault())}.tooltip").withStyle(ChatFormatting.GREEN))
-        super.appendHoverText(stack, world, tooltip, context)
+    override fun appendHoverText(stack: ItemStack, context: Item.TooltipContext, display: net.minecraft.world.item.component.TooltipDisplay, builder: java.util.function.Consumer<Component>, flag: TooltipFlag) {
+        builder.accept(translatable("item.indrev.tier_upgrade_${to.toString().lowercase(Locale.getDefault())}.tooltip").withStyle(ChatFormatting.GREEN))
+        super.appendHoverText(stack, context, display, builder, flag)
     }
 
-    override fun useOn(context: UseOnContext?): InteractionResult {
-        val world = context?.level
-        if (world?.isClientSide == true) return InteractionResult.PASS
-        val blockPos = context?.clickedPos
-        val state = world?.getBlockState(blockPos)
-        val block = state?.block as? MachineBlock ?: return InteractionResult.PASS
+    override fun useOn(context: UseOnContext): InteractionResult {
+        val world = context.level
+        if (world.isClientSide) return InteractionResult.PASS
+        val blockPos = context.clickedPos
+        val state = world.getBlockState(blockPos)
+        val block = state.block as? MachineBlock ?: return InteractionResult.PASS
         val blockEntity = world.getBlockEntity(blockPos) as? MachineBlockEntity<*> ?: return InteractionResult.PASS
         if (block.tier == from) {
             if (!blockEntity.registry.upgradeable) return InteractionResult.PASS

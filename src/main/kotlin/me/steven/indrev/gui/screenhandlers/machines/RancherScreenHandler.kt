@@ -27,7 +27,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.world.inventory.ContainerLevelAccess
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class RancherScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
@@ -67,7 +67,7 @@ class RancherScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
 
     private fun buildMainPanel(): WWidget {
         val mainPanel = WGridPanel()
-        configure("block.indrev.rancher", ctx, playerInventory, blockInventory, mainPanel, invPos = 4.45)
+        configure("block.indrev.rancher", ctx, playerInventory, blockInventory!!, mainPanel, invPos = 4.45)
 
         val inputFrame = WSprite(identifier("textures/gui/input_frame.png"))
         mainPanel.add(inputFrame, 1.9, 0.7)
@@ -77,12 +77,12 @@ class RancherScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
         outputFrame.setSize(58, 62)
 
         mainPanel.add(
-            WItemSlot.of(blockInventory, 6, 3, 3),
+            WItemSlot.of(blockInventory!!, 6, 3, 3),
             5.2,
             1.0
         )
         mainPanel.add(
-            WItemSlot.of(blockInventory, 2, 2, 2),
+            WItemSlot.of(blockInventory!!, 2, 2, 2),
             2.0,
             1.0
         )
@@ -165,31 +165,31 @@ class RancherScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
         val offset = 178 - rootPanel.width
         (rootPanel as WCustomTabPanel).setForceBackgroundPainter(
             BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
                     .setRightPadding(offset).setTopPadding(-25),
-                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_dark.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(8)
                     .setRightPadding(offset)
             ))
     }
 
-    override fun removed(player: Player?) {
+    override fun removed(player: Player) {
         super.removed(player)
         AOEMachineBlockEntity.sendValueUpdatePacket(value, ctx)
 
         ctx.execute { world, pos ->
             if (world.isClientSide) {
-                val buf = FriendlyByteBuf(Unpooled.buffer())
-                buf.writeBlockPos(pos)
-                buf.writeBoolean(feedBabies)
-                buf.writeBoolean(mateAdults)
-                buf.writeInt(matingLimitText.text.trim().toIntOrNull() ?: matingLimit)
-                buf.writeInt(killAfterText.text.trim().toIntOrNull() ?: killAfter)
-                ClientPlayNetworking.send(UpdateRancherConfigPacket.SYNC_RANCHER_CONFIG, buf)
+                ClientPlayNetworking.send(
+                    UpdateRancherConfigPacket.Payload(
+                        pos, feedBabies, mateAdults,
+                        matingLimitText.text.trim().toIntOrNull() ?: matingLimit,
+                        killAfterText.text.trim().toIntOrNull() ?: killAfter
+                    )
+                )
             }
         }
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("rancher_screen")

@@ -103,7 +103,7 @@ class SteamTurbineBlockEntity(pos: BlockPos, state: BlockState) : GeneratorBlock
     }
 
     override fun fromTag(tag: CompoundTag) {
-        efficiency = tag.getDouble("Efficiency")
+        efficiency = tag.getDouble("Efficiency").orElse(0.0)
         super.fromTag(tag)
     }
 

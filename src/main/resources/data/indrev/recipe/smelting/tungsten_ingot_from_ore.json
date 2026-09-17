@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smelting",
+  "group": "tungsten_ingots",
+  "ingredient": "#c:tungsten_ores",
+  "result": "indrev:tungsten_ingot",
+  "cookingtime": 200
+}

@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "indrev:nikolite_dust"
+    },
+    {
+      "ingredient": "minecraft:iron_ingot"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:nikolite_ingot",
+      "count": 1
+    }
+  ],
+  "processTime": 600
+}

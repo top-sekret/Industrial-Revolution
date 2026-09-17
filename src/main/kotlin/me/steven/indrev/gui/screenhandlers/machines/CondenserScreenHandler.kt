@@ -24,7 +24,7 @@ class CondenserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Conta
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.condenser", ctx, playerInventory, blockInventory)
+        configure("block.indrev.condenser", ctx, playerInventory, blockInventory!!)
 
         withBlockEntity<CondenserBlockEntity> { be ->
             val fluid = fluidTank(be, CondenserBlockEntity.INPUT_TANK_ID)
@@ -34,13 +34,13 @@ class CondenserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Conta
             root.add(processWidget, 4.0, 1.8)
         }
 
-        val outputSlot = WItemSlot.outputOf(blockInventory, 2)
+        val outputSlot = WItemSlot.outputOf(blockInventory!!, 2)
         root.add(outputSlot, 5.7, 1.8)
 
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("condenser")

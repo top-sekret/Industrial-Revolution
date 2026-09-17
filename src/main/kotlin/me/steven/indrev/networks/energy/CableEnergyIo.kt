@@ -13,7 +13,7 @@ class CableEnergyIo(private val network: EnergyNetwork?, val pos: BlockPos, val 
 
     override fun getCapacity(): Long = network?.capacity ?: 0
 
-    override fun insert(maxAmount: Long, transaction: TransactionContext?): Long {
+    override fun insert(maxAmount: Long, transaction: TransactionContext): Long {
         if (network == null || direction == null) return 0
         StoragePreconditions.notNegative(maxAmount)
         val inserted = maxAmount.coerceAtMost(network.maxCableTransfer).coerceAtMost(capacity - amount)

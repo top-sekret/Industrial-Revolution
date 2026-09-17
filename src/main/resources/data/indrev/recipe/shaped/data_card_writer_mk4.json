@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "IFI",
+    "IBI"
+  ],
+  "key": {
+    "F": "indrev:machine_block",
+    "C": "indrev:circuit_mk4",
+    "I": "#c:steel_plates",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:data_card_writer_mk4"
+  }
+}

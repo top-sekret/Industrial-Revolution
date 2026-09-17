@@ -16,12 +16,11 @@ import me.steven.indrev.tools.modular.DrillModule
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.world.item.ItemStack
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.core.BlockPos
 import kotlin.random.Random
 
@@ -47,54 +46,42 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
         panel.add(WLabel(literal("Tools")).let { it.setHorizontalAlignment(HorizontalAlignment.CENTER) }, range * 2 + 2, 0)
         val buttonFlipY = WButton(translatable("Mirror vertically"))
         buttonFlipY.onClick = Runnable {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(UpdateMiningDrillBlockBlacklistPacket.Mode.FLIP_Y.ordinal)
-            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.UPDATE_BLACKLIST_PACKET, buf)
+            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.Payload(UpdateMiningDrillBlockBlacklistPacket.Mode.FLIP_Y.ordinal, BlockPos.ZERO))
         }
         panel.add(buttonFlipY, range * 2 + 2, 1)
         buttonFlipY.setSize(20, 20)
 
         val buttonFlipX = WButton(translatable("Mirror horizontally"))
         buttonFlipX.onClick = Runnable {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(UpdateMiningDrillBlockBlacklistPacket.Mode.FLIP_X.ordinal)
-            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.UPDATE_BLACKLIST_PACKET, buf)
+            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.Payload(UpdateMiningDrillBlockBlacklistPacket.Mode.FLIP_X.ordinal, BlockPos.ZERO))
         }
         panel.add(buttonFlipX, range * 2 + 4, 1)
         buttonFlipX.setSize(20, 20)
 
         val buttonRotX90 = WButton(translatable("Rotate 90º"))
         buttonRotX90.onClick = Runnable {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(UpdateMiningDrillBlockBlacklistPacket.Mode.ROT_X_90_CLOCKWISE.ordinal)
-            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.UPDATE_BLACKLIST_PACKET, buf)
+            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.Payload(UpdateMiningDrillBlockBlacklistPacket.Mode.ROT_X_90_CLOCKWISE.ordinal, BlockPos.ZERO))
         }
         panel.add(buttonRotX90, range * 2 + 2, 3)
         buttonRotX90.setSize(20, 20)
 
         val buttonRotX90CCW = WButton(translatable("Rotate 90º Counterclockwise"))
         buttonRotX90CCW.onClick = Runnable {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(UpdateMiningDrillBlockBlacklistPacket.Mode.ROT_X_90_COUNTERCLOCKWISE.ordinal)
-            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.UPDATE_BLACKLIST_PACKET, buf)
+            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.Payload(UpdateMiningDrillBlockBlacklistPacket.Mode.ROT_X_90_COUNTERCLOCKWISE.ordinal, BlockPos.ZERO))
         }
         panel.add(buttonRotX90CCW, range * 2 + 4, 3)
         buttonRotX90CCW.setSize(20, 20)
 
         val buttonInvert = WButton(translatable("Invert"))
         buttonInvert.onClick = Runnable {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(UpdateMiningDrillBlockBlacklistPacket.Mode.INVERT.ordinal)
-            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.UPDATE_BLACKLIST_PACKET, buf)
+            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.Payload(UpdateMiningDrillBlockBlacklistPacket.Mode.INVERT.ordinal, BlockPos.ZERO))
         }
         panel.add(buttonInvert, range * 2 + 2, 5)
         buttonInvert.setSize(20, 20)
 
         val buttonClear = WButton(translatable("Reset"))
         buttonClear.onClick = Runnable {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(UpdateMiningDrillBlockBlacklistPacket.Mode.CLEAR.ordinal)
-            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.UPDATE_BLACKLIST_PACKET, buf)
+            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.Payload(UpdateMiningDrillBlockBlacklistPacket.Mode.CLEAR.ordinal, BlockPos.ZERO))
         }
         panel.add(buttonClear, range * 2 + 4, 5)
         buttonClear.setSize(20, 20)
@@ -104,8 +91,8 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
 
     override fun addPainters() {
         rootPanel.backgroundPainter = BackgroundPainter.createLightDarkVariants(
-            BackgroundPainter.createNinePatch(ResourceLocation(LibGuiCommon.MOD_ID, "textures/widget/panel_light.png")).setRightPadding(-35),
-            BackgroundPainter.createNinePatch(ResourceLocation(LibGuiCommon.MOD_ID, "textures/widget/panel_dark.png")).setRightPadding(-35)
+            BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath(LibGuiCommon.MOD_ID, "textures/widget/panel_light.png")).setRightPadding(-35),
+            BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath(LibGuiCommon.MOD_ID, "textures/widget/panel_dark.png")).setRightPadding(-35)
         )
     }
 
@@ -114,21 +101,21 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
         private val isSelected: Boolean get() = !DrillModule.getBlacklistedPositions(stack()).contains(pos)
         
         private val texture = run {
-            if (pos.x == 0 && pos.y == 0) return@run ResourceLocation("textures/block/bedrock.png")
+            if (pos.x == 0 && pos.y == 0) return@run Identifier.parse("textures/block/bedrock.png")
             val r = Random.nextFloat()
             when {
-                r < 0.0003 -> ResourceLocation("textures/block/emerald_ore.png")
-                r < 0.0008 -> ResourceLocation("textures/block/diamond_ore.png")
-                r < 0.025 -> ResourceLocation("textures/block/gold_ore.png")
-                r < 0.05 -> ResourceLocation("textures/block/iron_ore.png")
-                r < 0.1 -> ResourceLocation("textures/block/coal_ore.png")
-                r < 0.2 -> ResourceLocation("textures/block/cobblestone.png")
-                else -> ResourceLocation("textures/block/stone.png")
+                r < 0.0003 -> Identifier.parse("textures/block/emerald_ore.png")
+                r < 0.0008 -> Identifier.parse("textures/block/diamond_ore.png")
+                r < 0.025 -> Identifier.parse("textures/block/gold_ore.png")
+                r < 0.05 -> Identifier.parse("textures/block/iron_ore.png")
+                r < 0.1 -> Identifier.parse("textures/block/coal_ore.png")
+                r < 0.2 -> Identifier.parse("textures/block/cobblestone.png")
+                else -> Identifier.parse("textures/block/stone.png")
             }
         }
 
 
-        override fun paint(context: GuiGraphics?, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(context: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             ScreenDrawing.coloredRect(context, x - 1, y - 1, width + 2, height + 2, 0xFF000000.toInt())
             ScreenDrawing.texturedRect(context, x, y, width, height, texture, -1)
             if (!isSelected) {
@@ -137,11 +124,8 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
         }
 
 
-        override fun onClick(x: Int, y: Int, button: Int): InputResult {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(UpdateMiningDrillBlockBlacklistPacket.Mode.SINGLE.ordinal)
-            buf.writeBlockPos(pos)
-            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.UPDATE_BLACKLIST_PACKET, buf)
+        override fun onClick(event: MouseButtonEvent, isRightClick: Boolean): InputResult {
+            ClientPlayNetworking.send(UpdateMiningDrillBlockBlacklistPacket.Payload(UpdateMiningDrillBlockBlacklistPacket.Mode.SINGLE.ordinal, pos))
             return InputResult.PROCESSED
         }
     }

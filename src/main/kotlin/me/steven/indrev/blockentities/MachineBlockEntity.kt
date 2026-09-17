@@ -122,7 +122,8 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         return extracted == amount
     }
 
-    override fun getContainer(state: BlockState?, world: LevelAccessor?, pos: BlockPos?): WorldlyContainer? = inventoryComponent?.inventory
+    override fun getContainer(state: BlockState, world: LevelAccessor, pos: BlockPos): WorldlyContainer =
+        inventoryComponent?.inventory ?: error("$this has no inventory component")
 
     override fun isConfigurable(type: ConfigurationType): Boolean {
         return when (type) {
@@ -175,7 +176,7 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         temperatureComponent?.readNbt(tag)
         fluidComponent?.fromTag(tag)
         multiblockComponent?.readNbt(tag)
-        energy = tag.getLong("Energy")
+        energy = tag.getLong("Energy").orElse(0L)
     }
 
     override fun toTag(tag: CompoundTag) {

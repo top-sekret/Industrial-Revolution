@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "NMN",
+    "EBE"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk3",
+    "I": "indrev:biomass",
+    "E": "#c:electrum_plates",
+    "N": "indrev:nikolite_dust",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:biomass_generator_mk3"
+  }
+}

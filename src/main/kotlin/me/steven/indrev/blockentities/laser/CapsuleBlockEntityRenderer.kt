@@ -1,36 +1,57 @@
 package me.steven.indrev.blockentities.laser
 
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.LevelRenderer
+import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
-import net.minecraft.client.renderer.block.model.ItemTransforms
-import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer
+import net.minecraft.client.renderer.item.ItemStackRenderState
+import net.minecraft.client.renderer.state.level.CameraRenderState
+import net.minecraft.client.renderer.texture.OverlayTexture
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import net.minecraft.world.item.ItemDisplayContext
+import net.minecraft.world.phys.Vec3
 
-class CapsuleBlockEntityRenderer : BlockEntityRenderer<CapsuleBlockEntity> {
+class CapsuleRenderState : BlockEntityRenderState() {
+        var item: ItemStackRenderState? = null
+        var gameTime: Long = 0
+        var tickDelta: Float = 0f
+        var activeLasers: Int = 0
+    }
 
-    override fun render(
-        entity: CapsuleBlockEntity?,
+class CapsuleBlockEntityRenderer(private val context: BlockEntityRendererProvider.Context) : BlockEntityRenderer<CapsuleBlockEntity, CapsuleRenderState> {
+
+    override fun createRenderState(): CapsuleRenderState = CapsuleRenderState()
+
+    override fun extractRenderState(
+        entity: CapsuleBlockEntity,
+        state: CapsuleRenderState,
         tickDelta: Float,
-        matrices: PoseStack?,
-        vertexConsumers: MultiBufferSource?,
-        light: Int,
-        overlay: Int
+        cameraPosition: Vec3,
+        breakProgress: ModelFeatureRenderer.CrumblingOverlay?
     ) {
-        entity ?: return
+        super.extractRenderState(entity, state, tickDelta, cameraPosition, breakProgress)
         val itemStack = entity.inventory[0]
-        if (itemStack.isEmpty) return
-        val lightCoord = LevelRenderer.getLightColor(entity.level, entity.blockPos)
-        matrices?.run {
-            pushPose()
-            val time = entity.level?.gameTime ?: 1
-            translate(0.5, 0.35, 0.5)
-            scale(1.2f, 1.2f, 1.2f)
-            mulPose(Axis.YP.rotationDegrees((time + tickDelta) * 16 * entity.getActiveLasersCount()))
-            Minecraft.getInstance().itemRenderer.renderStatic(itemStack, ItemDisplayContext.GROUND, lightCoord, overlay, matrices, vertexConsumers, entity.level, 0)
-            popPose()
+        if (itemStack.isEmpty) {
+            state.item = null
+            return
         }
+        state.item = ItemStackRenderState().also {
+            context.itemModelResolver.updateForTopItem(it, itemStack, ItemDisplayContext.GROUND, entity.level, null, 0)
+        }
+        state.gameTime = entity.level?.gameTime ?: 1
+        state.tickDelta = tickDelta
+        state.activeLasers = entity.getActiveLasersCount()
+    }
+
+    override fun submit(state: CapsuleRenderState, poseStack: PoseStack, collector: SubmitNodeCollector, camera: CameraRenderState) {
+        val item = state.item ?: return
+        poseStack.pushPose()
+        poseStack.translate(0.5, 0.35, 0.5)
+        poseStack.scale(1.2f, 1.2f, 1.2f)
+        poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 16 * state.activeLasers))
+        item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
+        poseStack.popPose()
     }
 }

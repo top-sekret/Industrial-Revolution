@@ -1,108 +1,85 @@
 package me.steven.indrev.packets.common
 
 import dev.draylar.magna.api.MagnaTool
-import me.steven.indrev.items.energy.IRMiningDrillItem
 import me.steven.indrev.tools.modular.DrillModule
 import me.steven.indrev.utils.identifier
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.world.item.ItemStack
-import net.minecraft.nbt.NbtUtils
-import net.minecraft.nbt.ListTag
-import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.server.MinecraftServer
-import net.minecraft.server.level.ServerPlayer
 import net.minecraft.core.BlockPos
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.world.item.ItemStack
 
 object UpdateMiningDrillBlockBlacklistPacket {
 
-    val UPDATE_BLACKLIST_PACKET = identifier("update_drill_blacklist")
+    val TYPE = CustomPacketPayload.Type<Payload>(identifier("update_drill_blacklist"))
+
+    data class Payload(val mode: Int, val pos: BlockPos) : CustomPacketPayload {
+        override fun type() = TYPE
+    }
+
+    val CODEC: StreamCodec<RegistryFriendlyByteBuf, Payload> = CustomPacketPayload.codec(
+        { p, buf ->
+            buf.writeVarInt(p.mode)
+            buf.writeBlockPos(p.pos)
+        },
+        { buf ->
+            Payload(buf.readVarInt(), buf.readBlockPos())
+        }
+    )
 
     fun register() {
-        ServerPlayNetworking.registerGlobalReceiver(UPDATE_BLACKLIST_PACKET) { server, player, _, buf, _ ->
-            val mode = Mode.values()[buf.readInt()]
-            mode.process(buf, server, player)
-        }
-    }
-
-    enum class Mode(val process: (FriendlyByteBuf, MinecraftServer, ServerPlayer) -> Unit) {
-        SINGLE({ buf, server, player ->
-            val pos = buf.readBlockPos()
-            server.execute {
-                val stack = player.mainHandItem
-                val nbt = stack.orCreateTag.getList("BlacklistedPositions", 10)
-
-                val posNbt = NbtUtils.writeBlockPos(pos)
-
-                if (nbt.contains(posNbt)) nbt.remove(posNbt)
-                else nbt.add(posNbt)
-
-                stack.tag!!.put("BlacklistedPositions", nbt)
-            }
-        }),
-        FLIP_Y({ _, server, player ->
-            server.execute {
-                val stack = player.mainHandItem
-                val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(it.x, -it.y, it.z) }
-                update(stack, flipped)
-            }
-        }),
-        FLIP_X({ _, server, player ->
-            server.execute {
-                val stack = player.mainHandItem
-                val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(-it.x, it.y, it.z) }
-                update(stack, flipped)
-            }
-        }),
-        ROT_X_90_CLOCKWISE({ _, server, player ->
-            server.execute {
-                val stack = player.mainHandItem
-                val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(it.y, -it.x, it.z) }
-                update(stack, flipped)
-            }
-        }),
-        ROT_X_90_COUNTERCLOCKWISE({ _, server, player ->
-            server.execute {
-                val stack = player.mainHandItem
-                val flipped = DrillModule.getBlacklistedPositions(stack).map { BlockPos(-it.y, it.x, it.z) }
-                update(stack, flipped)
-            }
-        }),
-        INVERT({ _, server, player ->
-            server.execute {
-                val stack = player.mainHandItem
-                val item = stack.item
-                if (item is MagnaTool) {
-                    val inverted = mutableListOf<BlockPos>()
-                    val positions = DrillModule.getBlacklistedPositions(stack)
-                    val range = item.getRadius(stack)
-                    for (x in -range..range) {
-                        for (y in -range..range) {
-                            val pos = BlockPos(x, -y, 0)
-                            if (!positions.contains(pos))
-                                inverted.add(pos)
-                        }
+        PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC)
+        ServerPlayNetworking.registerGlobalReceiver(TYPE) { payload, context ->
+            val server = context.server()
+            val player = context.player()
+            server.run {
+                when (payload.mode) {
+                    Mode.SINGLE.ordinal -> {
+                        val stack = player.mainHandItem
+                        val positions = DrillModule.getBlacklistedPositions(stack).toMutableList()
+                        if (positions.contains(payload.pos)) positions.remove(payload.pos)
+                        else positions.add(payload.pos)
+                        DrillModule.setBlacklistedPositions(stack, positions)
                     }
-                    update(stack, inverted)
+                    Mode.FLIP_Y.ordinal -> flip(player.mainHandItem) { Triple(it.x, -it.y, it.z) }
+                    Mode.FLIP_X.ordinal -> flip(player.mainHandItem) { Triple(-it.x, it.y, it.z) }
+                    Mode.ROT_X_90_CLOCKWISE.ordinal -> flip(player.mainHandItem) { Triple(it.y, -it.x, it.z) }
+                    Mode.ROT_X_90_COUNTERCLOCKWISE.ordinal -> flip(player.mainHandItem) { Triple(-it.y, it.x, it.z) }
+                    Mode.INVERT.ordinal -> invert(player.mainHandItem)
+                    Mode.CLEAR.ordinal -> DrillModule.setBlacklistedPositions(player.mainHandItem, emptyList())
                 }
             }
-        }),
-        CLEAR({ _, server, player ->
-            server.execute {
-                val stack = player.mainHandItem
-                update(stack, emptyList())
-            }
-        });
+        }
     }
 
-    private fun update(stack: ItemStack, blacklist: List<BlockPos>) {
-        if (blacklist.isEmpty()) {
-            stack.removeTagKey("BlacklistedPositions")
-            return
+    private fun flip(stack: ItemStack, transform: (BlockPos) -> Triple<Int, Int, Int>) {
+        val flipped = DrillModule.getBlacklistedPositions(stack).map { pos ->
+            val (x, y, z) = transform(pos)
+            BlockPos(x, y, z)
         }
+        DrillModule.setBlacklistedPositions(stack, flipped)
+    }
 
-        val tagList = ListTag()
-        blacklist.map { pos -> NbtUtils.writeBlockPos(pos) }.forEach { tagList.add(it) }
+    private fun invert(stack: ItemStack) {
+        val item = stack.item
+        if (item is MagnaTool) {
+            val inverted = mutableListOf<BlockPos>()
+            val positions = DrillModule.getBlacklistedPositions(stack)
+            val range = item.getRadius(stack)
+            for (x in -range..range) {
+                for (y in -range..range) {
+                    val pos = BlockPos(x, -y, 0)
+                    if (!positions.contains(pos))
+                        inverted.add(pos)
+                }
+            }
+            DrillModule.setBlacklistedPositions(stack, inverted)
+        }
+    }
 
-        stack.tag!!.put("BlacklistedPositions", tagList)
+    enum class Mode {
+        SINGLE, FLIP_Y, FLIP_X, ROT_X_90_CLOCKWISE, ROT_X_90_COUNTERCLOCKWISE, INVERT, CLEAR
     }
 }

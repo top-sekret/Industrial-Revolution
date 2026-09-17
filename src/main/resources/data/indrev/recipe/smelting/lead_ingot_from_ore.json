@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smelting",
+  "group": "lead_ingots",
+  "ingredient": "#c:lead_ores",
+  "result": "indrev:lead_ingot",
+  "cookingtime": 200
+}

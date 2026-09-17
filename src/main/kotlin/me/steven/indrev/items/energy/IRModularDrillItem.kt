@@ -1,5 +1,6 @@
 package me.steven.indrev.items.energy
 
+import me.steven.indrev.utils.sidedSuccess
 import dev.draylar.magna.api.BlockFinder
 import dev.draylar.magna.api.BlockProcessor
 import dev.draylar.magna.api.MagnaTool
@@ -17,13 +18,15 @@ import me.steven.indrev.tools.modular.Module
 import me.steven.indrev.utils.energyOf
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.inventory.tooltip.TooltipComponent
 import net.minecraft.world.item.enchantment.Enchantment
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.ToolMaterial
+import net.minecraft.world.item.component.TooltipDisplay
 import net.minecraft.world.item.context.UseOnContext
 import me.steven.indrev.utils.literal
 import net.minecraft.network.chat.Component
@@ -31,16 +34,16 @@ import me.steven.indrev.utils.translatable
 import net.minecraft.world.InteractionResult
 import net.minecraft.ChatFormatting
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.Level
 import java.util.*
+import java.util.function.Consumer
 
 class IRModularDrillItem(
-    toolMaterial: net.minecraft.world.item.Tier,
+    toolMaterial: ToolMaterial,
     tier: Tier,
     maxStored: Double,
     baseMiningSpeed: Float,
@@ -60,24 +63,26 @@ class IRModularDrillItem(
         }
     }
 
-    override fun appendHoverText(stack: ItemStack, world: Level?, tooltip: MutableList<Component>?, context: TooltipFlag?) {
-        if (Screen.hasShiftDown())
-            getInstalledTooltip(getInstalled(stack), stack, tooltip)
-        tooltip?.add(
+    override fun appendHoverText(stack: ItemStack, context: Item.TooltipContext, display: TooltipDisplay, builder: Consumer<Component>, tooltipFlag: TooltipFlag) {
+        val lines = mutableListOf<Component>()
+        if (Minecraft.getInstance().hasShiftDown())
+            getInstalledTooltip(getInstalled(stack), stack, lines)
+        lines.add(
             translatable("item.indrev.modular_item.tooltip", literal("").append(
                 IndustrialRevolutionClient.MODULAR_CONTROLLER_KEYBINDING.translatedKeyMessage).withStyle(ChatFormatting.AQUA)).withStyle(
                 ChatFormatting.GRAY))
+        lines.forEach { builder.accept(it) }
     }
 
-    override fun use(world: Level?, user: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
-        val stack = user.getItemInHand(hand)
-        if (world!!.isClientSide && (DrillModule.CONTROLLED_DESTRUCTION.getLevel(stack) > 0 || DrillModule.MATTER_PROJECTOR.getLevel(stack) > 0)) {
-            Minecraft.getInstance().setScreen(object : CottonClientScreen(BlockBlacklisterScreenHandler()) {
+    override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResult {
+        val stack = player.getItemInHand(hand) ?: return InteractionResult.FAIL
+        if (level.isClientSide && (DrillModule.CONTROLLED_DESTRUCTION.getLevel(stack) > 0 || DrillModule.MATTER_PROJECTOR.getLevel(stack) > 0)) {
+            Minecraft.getInstance().gui.setScreen(object : CottonClientScreen(BlockBlacklisterScreenHandler()) {
                 override fun isPauseScreen(): Boolean = false
             })
-            return InteractionResultHolder.success(stack)
+            return InteractionResult.SUCCESS
         }
-        return InteractionResultHolder.pass(stack)
+        return InteractionResult.PASS
     }
 
     override fun useOn(context: UseOnContext): InteractionResult {
@@ -102,7 +107,7 @@ class IRModularDrillItem(
                 }
             }
         }
-        return InteractionResult.sidedSuccess(world.isClientSide)
+        return sidedSuccess(world.isClientSide)
     }
 
     override fun getBlockFinder(): BlockFinder {
@@ -137,7 +142,7 @@ class IRModularDrillItem(
     override fun getLevel(enchantment: Enchantment, itemStack: ItemStack): Int {
         val module =
             when {
-                Enchantments.BLOCK_FORTUNE == enchantment -> DrillModule.FORTUNE
+                Enchantments.FORTUNE == enchantment -> DrillModule.FORTUNE
                 Enchantments.SILK_TOUCH == enchantment -> DrillModule.SILK_TOUCH
                 else -> return -1
             }

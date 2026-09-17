@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "IOI"
+  ],
+  "key": {
+    "I": "minecraft:iron_nugget",
+    "O": "indrev:nikolite_dust"
+  },
+  "result": {
+    "id": "indrev:servo_retriever"
+  }
+}

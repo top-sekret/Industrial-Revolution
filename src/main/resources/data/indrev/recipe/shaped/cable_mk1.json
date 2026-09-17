@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "INI"
+  ],
+  "key": {
+    "N": "indrev:nikolite_dust",
+    "I": "#c:gold_plates"
+  },
+  "result": {
+    "count": 8,
+    "id": "indrev:cable_mk1"
+  }
+}

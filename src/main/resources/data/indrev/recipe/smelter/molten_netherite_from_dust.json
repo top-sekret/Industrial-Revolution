@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "#c:netherite_scrap_dusts"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_netherite_still",
+      "amount": 250
+    }
+  ],
+  "processTime": 600
+}

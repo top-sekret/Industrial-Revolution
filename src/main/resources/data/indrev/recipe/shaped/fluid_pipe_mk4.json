@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "BNB",
+    "BBB"
+  ],
+  "key": {
+    "N": "indrev:enriched_nikolite_ingot",
+    "B": "indrev:fluid_pipe_mk3"
+  },
+  "result": {
+    "count": 8,
+    "id": "indrev:fluid_pipe_mk4"
+  }
+}

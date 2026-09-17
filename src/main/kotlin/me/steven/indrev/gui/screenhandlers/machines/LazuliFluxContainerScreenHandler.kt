@@ -18,11 +18,10 @@ import me.steven.indrev.utils.identifier
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.player.Inventory
-import net.minecraft.world.item.ArmorItem
+import net.minecraft.core.component.DataComponents
 import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
-import net.minecraft.resources.ResourceLocation
-import java.util.function.Predicate
+import net.minecraft.resources.Identifier
 
 class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
@@ -32,11 +31,11 @@ class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, 
         ctx
     ) {
 
-    val shieldPainter by lazy { getSlotPainter(40, ResourceLocation("minecraft", "textures/item/empty_armor_slot_shield.png")) }
-    val helmetPainter by lazy { getSlotPainter(39, ResourceLocation("minecraft", "textures/item/empty_armor_slot_helmet.png")) }
-    val chestplatePainter by lazy { getSlotPainter(38, ResourceLocation("minecraft", "textures/item/empty_armor_slot_chestplate.png")) }
-    val leggingsPainter by lazy { getSlotPainter(37, ResourceLocation("minecraft", "textures/item/empty_armor_slot_leggings.png")) }
-    val bootsPainter by lazy { getSlotPainter(36, ResourceLocation("minecraft", "textures/item/empty_armor_slot_boots.png")) }
+    val shieldPainter by lazy { getSlotPainter(40, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_shield.png")) }
+    val helmetPainter by lazy { getSlotPainter(39, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_helmet.png")) }
+    val chestplatePainter by lazy { getSlotPainter(38, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_chestplate.png")) }
+    val leggingsPainter by lazy { getSlotPainter(37, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_leggings.png")) }
+    val bootsPainter by lazy { getSlotPainter(36, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_boots.png")) }
 
     init {
         val root = WGridPanel()
@@ -60,9 +59,9 @@ class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, 
         }
 
         ctx.execute { world, _ ->
-            val itemSlot = WItemSlot.of(blockInventory, 0)
+            val itemSlot = WItemSlot.of(blockInventory!!, 0)
             if (world.isClientSide)
-                itemSlot.backgroundPainter = getEnergySlotPainter(blockInventory, 0)
+                itemSlot.backgroundPainter = getEnergySlotPainter(blockInventory!!, 0)
             root.add(itemSlot, 5.7, 1.3)
 
             root.add(createPlayerInventoryPanel(), 0.0, 4.2)
@@ -70,36 +69,32 @@ class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, 
             val boots = WItemSlot.of(playerInventory, 36)
             if (world.isClientSide)
                 boots.backgroundPainter = bootsPainter
-            boots.filter = Predicate { stack ->
-                val item = stack.item
-                item is ArmorItem && item.equipmentSlot == EquipmentSlot.FEET
+            boots.setInputFilter { stack ->
+                stack.get(DataComponents.EQUIPPABLE)?.slot() == EquipmentSlot.FEET
             }
             root.add(boots, 0, 3)
 
             val leggings = WItemSlot.of(playerInventory, 37)
             if (world.isClientSide)
                 leggings.backgroundPainter = leggingsPainter
-            leggings.filter = Predicate { stack ->
-                val item = stack.item
-                item is ArmorItem && item.equipmentSlot == EquipmentSlot.LEGS
+            leggings.setInputFilter { stack ->
+                stack.get(DataComponents.EQUIPPABLE)?.slot() == EquipmentSlot.LEGS
             }
             root.add(leggings, 0, 2)
 
             val chestplate = WItemSlot.of(playerInventory, 38)
             if (world.isClientSide)
                 chestplate.backgroundPainter = chestplatePainter
-            chestplate.filter = Predicate { stack ->
-                val item = stack.item
-                item is ArmorItem && item.equipmentSlot == EquipmentSlot.CHEST
+            chestplate.setInputFilter { stack ->
+                stack.get(DataComponents.EQUIPPABLE)?.slot() == EquipmentSlot.CHEST
             }
             root.add(chestplate, 0, 1)
 
             val helmet = WItemSlot.of(playerInventory, 39)
             if (world.isClientSide)
                 helmet.backgroundPainter = helmetPainter
-            helmet.filter = Predicate { stack ->
-                val item = stack.item
-                item is ArmorItem && item.equipmentSlot == EquipmentSlot.HEAD
+            helmet.setInputFilter { stack ->
+                stack.get(DataComponents.EQUIPPABLE)?.slot() == EquipmentSlot.HEAD
             }
             root.add(helmet, 0, 0)
 
@@ -119,9 +114,9 @@ class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, 
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
-    private fun getSlotPainter(slot: Int, identifier: ResourceLocation) = BackgroundPainter { matrices, left, top, panel ->
+    private fun getSlotPainter(slot: Int, identifier: Identifier) = BackgroundPainter { matrices, left, top, panel ->
         BackgroundPainter.SLOT.paintBackground(matrices, left, top, panel)
         if (playerInventory.getItem(slot).isEmpty)
             ScreenDrawing.texturedRect(matrices, left + 1, top + 1, 16, 16, identifier, -1)

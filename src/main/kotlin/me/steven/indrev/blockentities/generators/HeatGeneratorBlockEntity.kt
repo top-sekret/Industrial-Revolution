@@ -58,8 +58,8 @@ class HeatGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
 
     override fun fromTag(tag: CompoundTag) {
         super.fromTag(tag)
-        burnTime = tag.getInt("BurnTime")
-        maxBurnTime = tag.getInt("MaxBurnTime")
+        burnTime = tag.getIntOr("BurnTime", 0)
+        maxBurnTime = tag.getIntOr("MaxBurnTime", 0)
     }
 
     override fun toTag(tag: CompoundTag) {

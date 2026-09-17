@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "indrev:enriched_nikolite_dust"
+    },
+    {
+      "ingredient": "indrev:nikolite_ingot"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:enriched_nikolite_ingot",
+      "count": 1
+    }
+  ],
+  "processTime": 600
+}

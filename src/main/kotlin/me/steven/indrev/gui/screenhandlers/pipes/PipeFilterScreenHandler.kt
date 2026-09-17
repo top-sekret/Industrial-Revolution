@@ -11,16 +11,16 @@ import me.steven.indrev.packets.common.ItemPipePackets
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.minecraft.client.Minecraft
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.world.item.Item
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.sounds.SoundEvents
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.ChatFormatting
@@ -55,21 +55,17 @@ class PipeFilterScreenHandler(
 
         val whitelistButton = object : WToggleButton(WHITELIST_ICON, BLACKLIST_ICON) {
 
-            override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+            override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                 WButton().also { it.setSize(20, 20) }.paint(ctx, x, y, mouseX, mouseY)
                 super.paint(ctx, x + 1, y + 1, mouseX, mouseY)
             }
 
-            override fun addTooltip(tooltip: TooltipBuilder?) {
-                tooltip?.add(translatable("gui.indrev.whitelist.$isOn"))
+            override fun addTooltip(tooltip: TooltipBuilder) {
+                tooltip.add(translatable("gui.indrev.whitelist.$isOn"))
             }
         }
         whitelistButton.onToggle = Consumer { value ->
-            val buf = PacketByteBufs.create()
-            writeIdentifyingData(buf)
-            buf.writeInt(0)
-            buf.writeBoolean(value)
-            ClientPlayNetworking.send(ItemPipePackets.CHANGE_FILTER_MODE_PACKET, buf)
+            ClientPlayNetworking.send(ItemPipePackets.ChangeFilterModePayload(direction, blockPos, 0, value))
         }
         whitelistButton.toggle = whitelist
         root.add(whitelistButton, 2, 2)
@@ -77,21 +73,17 @@ class PipeFilterScreenHandler(
 
         val matchDurabilityButton = object : WToggleButton(MATCH_DURABILITY_ICON, IGNORE_DURABILITY_ICON) {
 
-            override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+            override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                 WButton().also { it.setSize(20, 20) }.paint(ctx, x, y, mouseX, mouseY)
                 super.paint(ctx, x + 1, y + 1, mouseX, mouseY)
             }
 
-            override fun addTooltip(tooltip: TooltipBuilder?) {
-                tooltip?.add(translatable("gui.indrev.matchDurability.$isOn"))
+            override fun addTooltip(tooltip: TooltipBuilder) {
+                tooltip.add(translatable("gui.indrev.matchDurability.$isOn"))
             }
         }
         matchDurabilityButton.onToggle = Consumer { value ->
-            val buf = PacketByteBufs.create()
-            writeIdentifyingData(buf)
-            buf.writeInt(1)
-            buf.writeBoolean(value)
-            ClientPlayNetworking.send(ItemPipePackets.CHANGE_FILTER_MODE_PACKET, buf)
+            ClientPlayNetworking.send(ItemPipePackets.ChangeFilterModePayload(direction, blockPos, 1, value))
         }
         matchDurabilityButton.toggle = matchDurability
         root.add(matchDurabilityButton, 4, 2)
@@ -99,21 +91,17 @@ class PipeFilterScreenHandler(
 
         val matchTagButton = object : WToggleButton(MATCH_NBT_ICON, IGNORE_NBT_ICON) {
 
-            override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+            override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                 WButton().also { it.setSize(20, 20) }.paint(ctx, x, y, mouseX, mouseY)
                 super.paint(ctx, x + 1, y + 1, mouseX, mouseY)
             }
             
-            override fun addTooltip(tooltip: TooltipBuilder?) {
-                tooltip?.add(translatable("gui.indrev.matchTag.$isOn"))
+            override fun addTooltip(tooltip: TooltipBuilder) {
+                tooltip.add(translatable("gui.indrev.matchTag.$isOn"))
             }
         }
         matchTagButton.onToggle = Consumer { value ->
-            val buf = PacketByteBufs.create()
-            writeIdentifyingData(buf)
-            buf.writeInt(2)
-            buf.writeBoolean(value)
-            ClientPlayNetworking.send(ItemPipePackets.CHANGE_FILTER_MODE_PACKET, buf)
+            ClientPlayNetworking.send(ItemPipePackets.ChangeFilterModePayload(direction, blockPos, 2, value))
         }
         matchTagButton.toggle = matchTag
         root.add(matchTagButton, 6, 3)
@@ -131,58 +119,52 @@ class PipeFilterScreenHandler(
         root.validate(this)
     }
 
-    private fun writeIdentifyingData(buf: FriendlyByteBuf) {
-        buf.writeEnum(direction)
-        buf.writeBlockPos(blockPos)
-    }
-
     inner class WFilterSlot(val index: Int) : WWidget() {
 
-        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             ScreenDrawing.drawBeveledPanel(ctx, x, y, height, width, -1207959552, 1275068416, -1191182337)
-            ctx.renderItem(backingList[index], x + 1, y + 1)
+            ctx.item(backingList[index], x + 1, y + 1)
         //    MinecraftClient.getInstance().itemRenderer.renderGuiItemOverlay(MinecraftClient.getInstance().textRenderer, backingList[index], x + 1, y + 1)
             if (mouseX >= 0 && mouseY >= 0 && mouseX < width && mouseY < height)
                 ctx.fill(x + 1, y + 1, x + 17, y + 17, -2130706433)
         }
 
-        override fun onClick(x: Int, y: Int, button: Int): InputResult {
-            val buf = PacketByteBufs.create()
-            buf.writeInt(index)
-            writeIdentifyingData(buf)
-            ClientPlayNetworking.send(ItemPipePackets.CLICK_FILTER_SLOT_PACKET, buf)
+        override fun onClick(event: MouseButtonEvent, isRightClick: Boolean): InputResult {
+            ClientPlayNetworking.send(ItemPipePackets.ClickFilterSlotPayload(index, direction, blockPos))
 
             return InputResult.PROCESSED
         }
 
-        override fun addTooltip(tooltip: TooltipBuilder?) {
+        override fun addTooltip(tooltip: TooltipBuilder) {
             val itemStack = backingList[index]
             if (!itemStack.isEmpty)
-                tooltip?.add(*itemStack.getTooltipLines(playerInventory.player, if (Minecraft.getInstance().options.advancedItemTooltips ) TooltipFlag.ADVANCED else TooltipFlag.NORMAL).toTypedArray())
+                tooltip.add(*itemStack.getTooltipLines(
+                    Item.TooltipContext.of(Minecraft.getInstance().level),
+                    playerInventory.player,
+                    if (Minecraft.getInstance().options.advancedItemTooltips) TooltipFlag.ADVANCED else TooltipFlag.NORMAL
+                ).toTypedArray())
         }
     }
 
     inner class WServoMode : WWidget() {
 
-        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
             if (type == EndpointData.Type.OUTPUT)
-                ctx.renderItem(ItemStack(IRItemRegistry.SERVO_OUTPUT), x + 1, y - 2)
+                ctx.item(ItemStack(IRItemRegistry.SERVO_OUTPUT), x + 1, y - 2)
             else if (type == EndpointData.Type.RETRIEVER)
-                ctx.renderItem(ItemStack(IRItemRegistry.SERVO_RETRIEVER), x + 1, y - 2)
+                ctx.item(ItemStack(IRItemRegistry.SERVO_RETRIEVER), x + 1, y - 2)
         }
 
-        override fun onClick(x: Int, y: Int, button: Int): InputResult {
-            mode = mode?.next() ?: return InputResult.IGNORED
+        override fun onClick(event: MouseButtonEvent, isRightClick: Boolean): InputResult {
+            val newMode = mode?.next() ?: return InputResult.IGNORED
+            mode = newMode
             Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f))
-            val buf = PacketByteBufs.create()
-            writeIdentifyingData(buf)
-            buf.writeEnum(mode)
-            ClientPlayNetworking.send(ItemPipePackets.CHANGE_SERVO_MODE_PACKET, buf)
+            ClientPlayNetworking.send(ItemPipePackets.ChangeServoModePayload(direction, blockPos, newMode))
             return InputResult.PROCESSED
         }
 
-        override fun addTooltip(tooltip: TooltipBuilder?) {
-            tooltip?.add(
+        override fun addTooltip(tooltip: TooltipBuilder) {
+            tooltip.add(
                 translatable("item.indrev.servo.mode")
                 .append(translatable("item.indrev.servo.mode.${mode.toString().lowercase(Locale.getDefault())}").withStyle(ChatFormatting.BLUE)))
         }

@@ -12,10 +12,10 @@ import net.minecraft.world.level.Level
 class SteamTurbineSteamInputValveBlock(settings: Properties) : FluidValveBlock(settings), EntityBlock {
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = SteamTurbineSteamInputValveBlockEntity(pos, state)
 
-    override fun <T : BlockEntity?> getTicker(
+    override fun <T : BlockEntity> getTicker(
         world: Level,
-        state: BlockState?,
-        type: BlockEntityType<T>?
+        state: BlockState,
+        type: BlockEntityType<T>
     ): BlockEntityTicker<T>? {
         return if (world.isClientSide) null
         else BlockEntityTicker { _, _, _, blockEntity ->

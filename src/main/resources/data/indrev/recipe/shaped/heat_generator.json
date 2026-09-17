@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UCU",
+    "NMN",
+    "LBL"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk4",
+    "U": "indrev:heat_coil",
+    "B": "indrev:battery",
+    "L": "#c:lead_plates",
+    "M": "indrev:machine_block",
+    "N": "indrev:enriched_nikolite_ingot"
+  },
+  "result": {
+    "id": "indrev:heat_generator_mk4"
+  }
+}

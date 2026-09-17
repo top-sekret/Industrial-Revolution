@@ -8,6 +8,7 @@ import me.steven.indrev.items.energy.IRGamerAxeItem;
 import me.steven.indrev.tools.modular.ArmorModule;
 import me.steven.indrev.utils.EnergyutilsKt;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -42,14 +43,14 @@ public abstract class MixinPlayerEntity extends LivingEntity implements IRPlayer
     private void indrev_checkEnergyTool(BlockState block, CallbackInfoReturnable<Float> cir) {
         Player player = (Player) (Object) this;
         Inventory inventory = player.getInventory();
-        ItemStack itemStack = inventory.items.get(inventory.selected);
+        ItemStack itemStack = inventory.getSelectedItem();
         Item item = itemStack.getItem();
         EnergyStorage itemIo = EnergyutilsKt.energyOf(itemStack);
         if (itemIo != null && item instanceof IREnergyItem) {
             long amount = itemIo.getAmount();
             if (item instanceof IRGamerAxeItem) {
-                CompoundTag tag = itemStack.getOrCreateTag();
-                if (tag.contains("Active") && !tag.getBoolean("Active")) {
+                Boolean active = itemStack.get(me.steven.indrev.components.IRDataComponents.INSTANCE.getGAMER_AXE_ACTIVE());
+                if (active != null && !active) {
                     cir.setReturnValue(0.2F);
                     return;
                 }
@@ -59,13 +60,13 @@ public abstract class MixinPlayerEntity extends LivingEntity implements IRPlayer
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("RETURN"))
-    private void indrev_writeShieldToPlayerTag(CompoundTag tag, CallbackInfo ci) {
-        tag.putDouble("indrev:shield", indrev_shield);
+    private void indrev_writeShieldToPlayerTag(net.minecraft.world.level.storage.ValueOutput out, CallbackInfo ci) {
+        out.putDouble("indrev:shield", indrev_shield);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
-    private void indrev_readShieldToPlayerTag(CompoundTag tag, CallbackInfo ci) {
-        indrev_shield = tag.getDouble("indrev:shield");
+    private void indrev_readShieldToPlayerTag(net.minecraft.world.level.storage.ValueInput in, CallbackInfo ci) {
+        indrev_shield = in.getDoubleOr("indrev:shield", 0.0);
     }
 
     @Override
@@ -80,11 +81,11 @@ public abstract class MixinPlayerEntity extends LivingEntity implements IRPlayer
 
     @Override
     public double getMaxShieldDurability() {
-        Iterator<ItemStack> iterator = getArmorSlots().iterator();
         double shield = 0.0;
-        while (iterator.hasNext()) {
-            ItemStack next = iterator.next();
-            shield += ArmorModule.PROTECTION.getLevel(next) * 25;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+                shield += ArmorModule.PROTECTION.getLevel(getItemBySlot(slot)) * 25;
+            }
         }
         return shield;
     }

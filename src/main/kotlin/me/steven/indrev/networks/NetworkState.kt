@@ -57,9 +57,7 @@ open class NetworkState<T : Network>(val type: Network.Type<T>, val world: Serve
             }
         }
         updatedPositions.clear()
-        world.profiler.push("indrev_${type.key}NetworkTick")
         networks.forEach { network -> network.tick(world) }
-        world.profiler.pop()
     }
 
     open fun onRemoved(pos: BlockPos) {
@@ -69,8 +67,7 @@ open class NetworkState<T : Network>(val type: Network.Type<T>, val world: Serve
     }
 
 
-    override fun save(tag: CompoundTag): CompoundTag {
-
+    open fun save(tag: CompoundTag): CompoundTag {
         return tag
     }
 

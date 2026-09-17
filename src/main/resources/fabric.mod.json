@@ -7,8 +7,7 @@
   "authors": [
     "Gabriel Henrique de Oliveira"
   ],
-  "contributors": [
-  ],
+  "contributors": [],
   "contact": {
     "homepage": "https://github.com/GabrielOlvH/Industrial-Revolution",
     "sources": "https://github.com/GabrielOlvH/Industrial-Revolution"
@@ -42,26 +41,16 @@
       }
     ]
   },
-  "custom": {
-    "dashloader:customobject":  [
-      "me.steven.indrev.compat.dashloader.models.DashCableModel",
-      "me.steven.indrev.compat.dashloader.models.DashFluidPipeModel",
-      "me.steven.indrev.compat.dashloader.models.DashItemPipeModel",
-      "me.steven.indrev.compat.dashloader.models.DashLazuliFluxContainerModel",
-      "me.steven.indrev.compat.dashloader.models.DashMachineModel",
-      "me.steven.indrev.compat.dashloader.models.DashMinerModel",
-      "me.steven.indrev.compat.dashloader.models.DashTankModel"
-    ]
-  },
   "mixins": [
     "indrev.mixins.json"
   ],
   "accessWidener": "indrev.accesswidener",
   "depends": {
-    "fabricloader": ">=0.7.1",
-    "fabric": ">=0.32.0",
-    "fabric-language-kotlin": ">=1.6.0",
-    "minecraft": ">=1.20",
-    "libgui": "*"
+    "fabricloader": ">=0.17.0",
+    "fabric-api": ">=0.159.0",
+    "fabric-language-kotlin": ">=1.14.1",
+    "minecraft": "=26.2",
+    "libgui": "*",
+    "patchouli": "*"
   }
 }

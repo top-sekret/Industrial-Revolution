@@ -1,5 +1,6 @@
 package me.steven.indrev.blocks.machine.pipes
 
+import me.steven.indrev.utils.sidedSuccess
 import me.steven.indrev.IndustrialRevolution
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.blockentities.cables.BasePipeBlockEntity
@@ -46,13 +47,13 @@ abstract class BasePipeBlock(settings: Properties, val tier: Tier, val type: Net
 
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity? = BasePipeBlockEntity(type, tier, pos, state)
 
-    override fun getShape(
+    override fun getCollisionShape(
         state: BlockState,
-        view: BlockGetter,
-        pos: BlockPos?,
-        context: CollisionContext?
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
     ): VoxelShape {
-        val blockEntity = view.getBlockEntity(pos) as? BasePipeBlockEntity ?: return Shapes.empty()
+        val blockEntity = level.getBlockEntity(pos) as? BasePipeBlockEntity ?: return Shapes.empty()
         return if (blockEntity.coverState != null) Shapes.block()
         else getShape(blockEntity)
     }
@@ -72,8 +73,8 @@ abstract class BasePipeBlock(settings: Properties, val tier: Tier, val type: Net
         }
     }
 
-    override fun use(state: BlockState, world: Level, pos: BlockPos, player: Player, hand: InteractionHand, hit: BlockHitResult): InteractionResult {
-        val handStack = player.getItemInHand(hand) ?: return InteractionResult.FAIL
+    override fun useItemOn(itemStack: ItemStack, state: BlockState, world: Level, pos: BlockPos, player: Player, hand: InteractionHand, hit: BlockHitResult): InteractionResult {
+        val handStack = player.getItemInHand(hand)
         val blockEntity = world.getBlockEntity(pos) as? BasePipeBlockEntity ?: return InteractionResult.FAIL
 
         val tryWrench = onWrench(state, world, pos, player, hand, hit)
@@ -93,7 +94,7 @@ abstract class BasePipeBlock(settings: Properties, val tier: Tier, val type: Net
             }
             if (!player.abilities.instabuild)
                 handStack.shrink(1)
-            return InteractionResult.sidedSuccess(world.isClientSide)
+            return sidedSuccess(world.isClientSide)
         }
         return InteractionResult.PASS
     }
@@ -137,77 +138,66 @@ abstract class BasePipeBlock(settings: Properties, val tier: Tier, val type: Net
                     if (isConnectable(world, pos, hit.direction)) ConnectionType.CONNECTED else ConnectionType.NONE
             blockEntity.setChanged()
             blockEntity.sync()
-            world.blockUpdated(pos, state.block)
+            world.updateNeighborsAt(pos, state.block)
             Network.handleUpdate(networkState, pos)
-            return InteractionResult.sidedSuccess(world.isClientSide)
+            return sidedSuccess(world.isClientSide)
         }
         return InteractionResult.PASS
     }
 
-    @Suppress("DEPRECATION")
-    override fun onRemove(
-        blockState: BlockState,
-        world: Level,
-        pos: BlockPos,
-        newState: BlockState,
-        moved: Boolean
-    ) {
-        super.onRemove(blockState, world, pos, newState, moved)
-        if (!world.isClientSide) {
-            val networkState = type.getNetworkState(world as ServerLevel)
-            if (networkState is ServoNetworkState<*>) {
-                if (blockState.`is`(newState.block)) {
-                    Network.handleUpdate(networkState, pos)
-                } else {
-                    Direction.values().forEach { dir ->
-                        val data = networkState.removeEndpointData(pos, dir)
-                        val (x, y, z) = pos.toVec3d()
-                        when (data?.type) {
-                            EndpointData.Type.OUTPUT ->
-                                Containers.dropItemStack(world, x, y, z, ItemStack(IRItemRegistry.SERVO_OUTPUT))
-                            EndpointData.Type.RETRIEVER ->
-                                Containers.dropItemStack(world, x, y, z, ItemStack(IRItemRegistry.SERVO_RETRIEVER))
-                            else -> {
-                            }
-                        }
+    override fun affectNeighborsAfterRemoval(state: BlockState, level: ServerLevel, pos: BlockPos, movedByPiston: Boolean) {
+        val networkState = type.getNetworkState(level)
+        if (networkState is ServoNetworkState<*>) {
+            Direction.values().forEach { dir ->
+                val data = networkState.removeEndpointData(pos, dir)
+                val (x, y, z) = pos.toVec3d()
+                when (data?.type) {
+                    EndpointData.Type.OUTPUT ->
+                        Containers.dropItemStack(level, x, y, z, ItemStack(IRItemRegistry.SERVO_OUTPUT))
+                    EndpointData.Type.RETRIEVER ->
+                        Containers.dropItemStack(level, x, y, z, ItemStack(IRItemRegistry.SERVO_RETRIEVER))
+                    else -> {
                     }
                 }
             }
-            Network.handleBreak(networkState, pos)
         }
+        Network.handleBreak(networkState, pos)
     }
+
+    /** Extra tooltip lines for this pipe's block item. */
+    open fun appendExtraTooltip(builder: java.util.function.Consumer<net.minecraft.network.chat.Component>) {}
 
     abstract fun isConnectable(world: ServerLevel, pos: BlockPos, dir: Direction): Boolean
 
     override fun setPlacedBy(
-        world: Level,
+        level: Level,
         pos: BlockPos,
         state: BlockState,
         placer: LivingEntity?,
-        itemStack: ItemStack?
+        itemStack: ItemStack
     ) {
-        super.setPlacedBy(world, pos, state, placer, itemStack)
-        if (!world.isClientSide) {
+        super.setPlacedBy(level, pos, state, placer, itemStack)
+        if (!level.isClientSide) {
             DIRECTIONS.forEach { facing ->
-                updateConnection(world as ServerLevel, pos, pos.relative(facing), facing)
+                updateConnection(level as ServerLevel, pos, pos.relative(facing), facing)
             }
-            val networkState = type.getNetworkState(world as ServerLevel)
+            val networkState = type.getNetworkState(level as ServerLevel)
             Network.handleUpdate(networkState, pos)
         }
     }
 
     override fun neighborChanged(
         state: BlockState,
-        world: Level?,
+        level: Level,
         pos: BlockPos,
-        block: Block?,
-        fromPos: BlockPos,
-        notify: Boolean
+        block: Block,
+        orientation: net.minecraft.world.level.redstone.Orientation?,
+        movedByPiston: Boolean
     ) {
-        val (x, y, z) = pos.subtract(fromPos)
-        val facing = Direction.fromDelta(x, y, z)?.opposite ?: return
-        if (world is ServerLevel) {
-            updateConnection(world, pos, fromPos, facing)
+        if (level is ServerLevel) {
+            Direction.values().forEach { facing ->
+                updateConnection(level, pos, pos.relative(facing), facing)
+            }
         }
     }
 

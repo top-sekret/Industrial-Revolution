@@ -15,8 +15,8 @@ class ItemModelGenerator(val root: File, namespace: String, fallback: (Item) -> 
     override fun generate(): Int {
         var count = 0
         BuiltInRegistries.ITEM.keySet().filter { id -> id.namespace == namespace }.forEach {
-            val item = BuiltInRegistries.ITEM.get(it)
-            if (item.asItem() != null && generate(it, item)) {
+            val item = BuiltInRegistries.ITEM.get(it).orElseThrow().value()
+            if (generate(it, item)) {
                 count++
             }
         }

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NNN",
+    "NNN"
+  ],
+  "key": {
+    "N": "#c:copper_nuggets"
+  },
+  "result": {
+    "id": "minecraft:copper_ingot"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "minecraft:reinforced_elytra"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "minecraft:reinforced_elytra"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "minecraft:reinforced_elytra"
+      }
+    ],
+    "wings": [
+      {
+        "texture": "indrev:reinforced_elytra",
+        "use_player_texture": true
+      }
+    ]
+  }
+}

@@ -1,16 +1,13 @@
 package me.steven.indrev.utils
 
-import com.mojang.blaze3d.systems.RenderSystem
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
+import me.steven.indrev.fluids.BaseFluid
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache
-import net.fabricmc.fabric.api.renderer.v1.RendererAccess
-import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter
-import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage
 import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount
@@ -18,35 +15,40 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.LiquidBlock
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.Screen
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.VertexFormat
-import net.minecraft.client.renderer.GameRenderer
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
-import net.minecraft.client.renderer.texture.OverlayTexture
 import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.rendertype.RenderTypes
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.NbtOps
+import net.minecraft.nbt.Tag
 import net.minecraft.world.level.material.Fluid
 import net.minecraft.world.level.material.Fluids
 import net.minecraft.world.item.ItemStack
-import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.util.FormattedCharSequence
 import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.Component
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.core.Registry
 import net.minecraft.world.level.Level
 import java.util.*
 import java.util.function.LongFunction
-import kotlin.math.ceil
 
 
 //these are just for reference, they're not used much
+
+// NBT (de)serialization for FluidVariant via its codec (the old toNbt/fromNbt API was removed in transfer v8)
+fun FluidVariant.toNbt(): CompoundTag = FluidVariant.CODEC.encodeStart(NbtOps.INSTANCE, this).getOrThrow() as CompoundTag
+
+fun fluidVariantFromNbt(nbt: Tag): FluidVariant = FluidVariant.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow()
+
+fun ItemVariant.toNbt(): CompoundTag = ItemVariant.CODEC.encodeStart(NbtOps.INSTANCE, this).getOrThrow() as CompoundTag
+
+fun itemVariantFromNbt(nbt: Tag): ItemVariant = ItemVariant.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow()
 
 val bucket = 81000L
 
@@ -88,14 +90,14 @@ fun fluidStorageOf(world: Level, blockPos: BlockPos, direction: Direction): Stor
 }
 
 fun fluidStorageOf(itemStack: ItemStack?): Storage<FluidVariant>? {
-    return if (itemStack == null) null
-    else FluidStorage.ITEM.find(itemStack, null)
+    return if (itemStack == null || itemStack.isEmpty) null
+    else FluidStorage.ITEM.find(itemStack, ContainerItemContext.withConstant(itemStack))
 }
 
 typealias IRFluidAmount = ResourceAmount<FluidVariant>
 
-fun IRFluidAmount.toPacket(buf: FriendlyByteBuf) {
-    resource.toPacket(buf)
+fun IRFluidAmount.toPacket(buf: RegistryFriendlyByteBuf) {
+    FluidVariant.PACKET_CODEC.encode(buf, resource)
     buf.writeLong(amount)
 }
 
@@ -103,8 +105,8 @@ fun IRFluidAmount.toPacket(buf: FriendlyByteBuf) {
     FluidKeys.get(resource.fluid).withAmount(FluidAmount.BUCKET).renderGuiRect(x0, y0, x1, y1)
 }*/
 
-fun fromPacket(buf: FriendlyByteBuf): IRFluidAmount {
-    val res = FluidVariant.fromPacket(buf)
+fun fromPacket(buf: RegistryFriendlyByteBuf): IRFluidAmount {
+    val res = FluidVariant.PACKET_CODEC.decode(buf)
     val amt = buf.readLong()
     return amt of res
 }
@@ -114,7 +116,7 @@ infix fun Long.of(variant: FluidVariant) = IRFluidAmount(variant, this)
 fun getTooltip(variant: FluidVariant, amount: Long, capacity: Long): List<Component> {
     val tooltips = mutableListOf<Component>()
     val id = BuiltInRegistries.BLOCK.getKey(variant.fluid.defaultFluidState().createLegacyBlock().block)
-    val color = FluidRenderHandlerRegistry.INSTANCE.get(variant.fluid)?.getFluidColor(null, null, variant.fluid.defaultFluidState()) ?: -1
+    val color = (variant.fluid as? BaseFluid)?.color ?: -1
 
     tooltips.add(translatable("block.${id.namespace}.${id.path}").setStyle(Style.EMPTY.withColor(color)))
 
@@ -130,7 +132,7 @@ fun getTooltip(variant: FluidVariant, amount: Long, capacity: Long): List<Compon
     else
         tooltips.add(translatable("$prefix$asMb mB"))
 
-    if (Screen.hasShiftDown()) {
+    if (Minecraft.getInstance().hasShiftDown()) {
         if (capacity > 0)
             tooltips.add(translatable("$amount / $capacity droplets"))
         else
@@ -140,57 +142,42 @@ fun getTooltip(variant: FluidVariant, amount: Long, capacity: Long): List<Compon
     return tooltips
 }
 
-fun renderInGui(matrices: PoseStack, resource: FluidVariant, amt: Long, max: Long, x: Int, y: Int, width: Int, height: Int) {
-    val client = Minecraft.getInstance()
-    RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS)
-    RenderSystem.setShader(GameRenderer::getPositionColorTexShader)
-    val fluidRender = FluidRenderHandlerRegistry.INSTANCE.get(resource.fluid) ?: return
-    val fluidColor = fluidRender.getFluidColor(client.level, client.player!!.blockPosition(), resource.fluid.defaultFluidState())
-    val sprite = fluidRender.getFluidSprites(client.level, BlockPos.ZERO, resource.fluid.defaultFluidState())[0]
-    val r = (fluidColor shr 16 and 255) / 255f
-    val g = (fluidColor shr 8 and 255) / 255f
-    val b = (fluidColor and 255) / 255f
+fun renderInGui(ctx: GuiGraphicsExtractor, resource: FluidVariant, amt: Long, max: Long, x: Int, y: Int, width: Int, height: Int) {
+    if (max <= 0 || amt <= 0) return
+    val sprite = Minecraft.getInstance().modelManager.fluidStateModelSet.get(resource.fluid.defaultFluidState()).stillMaterial().sprite()
+    val color = 0xFF000000.toInt() or (((resource.fluid as? BaseFluid)?.color ?: -1) and 0xFFFFFF)
 
-    val tess = Tesselator.getInstance()
-    tess.builder.run {
-        val matrix = matrices.last().pose()
-
-        var percentage = (amt / max.toFloat()) * height.toFloat()
-
-        repeat(ceil(percentage / 16).toInt()) { i ->
-            val p = if (percentage > 16f) 16f else percentage
-            begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_TEX)
-            vertex(matrix, x.toFloat(), y - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u1, sprite.v0).endVertex()
-            vertex(matrix, x + width.toFloat(), y - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u0, sprite.v0).endVertex()
-            val atlasHeight = sprite.contents().height() / (sprite.v1 - sprite.v0)
-            vertex(matrix, x + width.toFloat(), y - p - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u0, (sprite.v1 - ((sprite.contents().height() - p) / atlasHeight))).endVertex()
-            vertex(matrix, x.toFloat(), y - p - (i * 16f), 0f).color(r, g, b, 1f).uv(sprite.u1, (sprite.v1 - ((sprite.contents().height() - p) / atlasHeight))).endVertex()
-            tess.end()
-            percentage -= p
-        }
-    }
-
+    // draw the bottom `levelHeight` pixels of the 16x16 fluid sprite, anchored at the bottom of the rect
+    val levelHeight = ((amt / max.toFloat()) * height).toInt().coerceIn(0, height)
+    if (levelHeight <= 0) return
+    ctx.blit(
+        RenderPipelines.GUI_TEXTURED,
+        sprite.atlasLocation(),
+        x, y + height - levelHeight,
+        0f, (16f - levelHeight),
+        width, levelHeight,
+        width, levelHeight,
+        16, 16,
+        color
+    )
 }
 
 const val FULL_LIGHT = 0x00F000F0
 
 // Original code from https://github.com/AztechMC/Modern-Industrialization/blob/f38dc066be9e249ac604a1d188786b9d4abf5c54/src/main/java/aztech/modern_industrialization/util/RenderHelper.java#L126
 fun drawFluidInTank(
-    world: Level,
-    pos: BlockPos,
     ms: PoseStack,
-    vcp: MultiBufferSource,
+    collector: SubmitNodeCollector,
     fluid: FluidVariant,
     fill: Float
 ) {
-    val width = 1.8f/16f
+    val width = 1.8f / 16f
     var fill = fill
-    val vc = vcp.getBuffer(RenderType.translucent())
-    val sprite = FluidVariantRendering.getSprite(fluid)
-    val color = FluidRenderHandlerRegistry.INSTANCE.get(fluid.fluid).getFluidColor(world, pos, fluid.fluid.defaultFluidState())
-    val r = (color shr 16 and 255) / 256f
-    val g = (color shr 8 and 255) / 256f
-    val b = (color and 255) / 256f
+    val sprite = Minecraft.getInstance().modelManager.fluidStateModelSet.get(fluid.fluid.defaultFluidState()).stillMaterial().sprite()
+    val color = (fluid.fluid as? BaseFluid)?.color ?: -1
+    val r = ((color shr 16) and 0xFF) / 255f
+    val g = ((color shr 8) and 0xFF) / 255f
+    val b = (color and 0xFF) / 255f
 
     // Make sure fill is within [TANK_W, 1 - TANK_W]
     fill = width + (1 - 2 * width) * Math.min(1f, Math.max(fill, 0f))
@@ -202,23 +189,47 @@ fun drawFluidInTank(
         topHeight = 1 - width
         bottomHeight = 1 - fill
     }
-    val renderer = RendererAccess.INSTANCE.renderer!!
-    for (direction in Direction.values()) {
-        val emitter: QuadEmitter = renderer.meshBuilder().emitter
-        if (direction.axis.isVertical) {
-            emitter.square(
-                direction,
-                width,
-                width,
-                1 - width,
-                1 - width,
-                if (direction == Direction.UP) 1 - topHeight else bottomHeight
-            )
-        } else {
-            emitter.square(direction, width, bottomHeight, 1 - width, topHeight, width)
+
+    val u0 = sprite.getU(0f)
+    val u1 = sprite.getU(16f)
+    val v0 = sprite.getV(0f)
+    val v1 = sprite.getV(16f)
+    collector.submitCustomGeometry(ms, RenderTypes.entityTranslucent(sprite.atlasLocation()), { pose, buffer ->
+        fun vertex(x: Float, y: Float, z: Float, u: Float, v: Float) {
+            buffer.addVertex(pose, x, y, z).setColor(r, g, b, 1f).setUv(u, v).setLight(FULL_LIGHT).setOverlay(OverlayTexture.NO_OVERLAY)
         }
-        emitter.spriteBake(0, sprite, MutableQuadView.BAKE_LOCK_UV)
-        emitter.spriteColor(0, -1, -1, -1, -1)
-        vc.putBulkData(ms.last(), emitter.toBakedQuad(0, sprite, false), r, g, b, FULL_LIGHT, OverlayTexture.NO_OVERLAY)
-    }
+
+        // side faces
+        vertex(width, topHeight, width, u0, v0)
+        vertex(1 - width, topHeight, width, u1, v0)
+        vertex(1 - width, bottomHeight, width, u1, v1)
+        vertex(width, bottomHeight, width, u0, v1)
+
+        vertex(1 - width, topHeight, 1 - width, u0, v0)
+        vertex(width, topHeight, 1 - width, u1, v0)
+        vertex(width, bottomHeight, 1 - width, u1, v1)
+        vertex(1 - width, bottomHeight, 1 - width, u0, v1)
+
+        vertex(width, topHeight, 1 - width, u0, v0)
+        vertex(width, topHeight, width, u1, v0)
+        vertex(width, bottomHeight, width, u1, v1)
+        vertex(width, bottomHeight, 1 - width, u0, v1)
+
+        vertex(1 - width, topHeight, width, u0, v0)
+        vertex(1 - width, topHeight, 1 - width, u1, v0)
+        vertex(1 - width, bottomHeight, 1 - width, u1, v1)
+        vertex(1 - width, bottomHeight, width, u0, v1)
+
+        // top cap
+        vertex(width, topHeight, width, u0, v0)
+        vertex(1 - width, topHeight, width, u1, v0)
+        vertex(1 - width, topHeight, 1 - width, u1, v1)
+        vertex(width, topHeight, 1 - width, u0, v1)
+
+        // bottom cap
+        vertex(width, bottomHeight, 1 - width, u0, v0)
+        vertex(1 - width, bottomHeight, 1 - width, u1, v0)
+        vertex(1 - width, bottomHeight, width, u1, v1)
+        vertex(width, bottomHeight, width, u0, v1)
+    })
 }

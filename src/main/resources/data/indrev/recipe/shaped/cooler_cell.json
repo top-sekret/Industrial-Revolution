@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "TCT",
+    " T "
+  ],
+  "key": {
+    "C": "indrev:coolant_bucket",
+    "T": "#c:tin_plates"
+  },
+  "result": {
+    "id": "indrev:cooler_cell"
+  }
+}

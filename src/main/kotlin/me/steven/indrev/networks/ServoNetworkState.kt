@@ -5,7 +5,8 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectFunction
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import me.steven.indrev.packets.client.SyncNetworkServosPacket
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
+import io.netty.buffer.Unpooled
+import net.minecraft.network.FriendlyByteBuf
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.world.entity.player.Player
 import net.minecraft.nbt.CompoundTag
@@ -39,10 +40,9 @@ abstract class ServoNetworkState<T : Network>(type: Network.Type<T>, world: Serv
         world.players().forEach { player ->
             val v = syncedMaps.getInt(player.uuid)
             if (version > v) {
-                val buf = PacketByteBufs.create()
-                buf.writeUtf(type.key)
+                val buf = FriendlyByteBuf(Unpooled.buffer())
                 type.createClientNetworkInfo(world)?.write(buf)
-                ServerPlayNetworking.send(player, SyncNetworkServosPacket.SYNC_NETWORK_SERVOS, buf)
+                ServerPlayNetworking.send(player, SyncNetworkServosPacket.Payload(type, buf.array().copyOfRange(buf.readerIndex(), buf.writerIndex())))
                 syncedMaps[player.uuid] =version
             }
         }
@@ -119,17 +119,17 @@ abstract class ServoNetworkState<T : Network>(type: Network.Type<T>, world: Serv
     companion object {
         fun <T : Network, P : ServoNetworkState<T>> readNbt(tag: CompoundTag, supplier: () -> P): P {
             val state = supplier()
-            val modesTag = tag.getList("modes", 10)
-            modesTag.forEach { posTag ->
-                posTag as CompoundTag
-                val pos = posTag.getLong("pos")
+            val modesTag = tag.getList("modes").orElseGet { ListTag() }
+            for (posTag in modesTag) {
+                val posTag = posTag as CompoundTag
+                val pos = posTag.getLong("pos").orElse(0L)
                 val map = Object2ObjectOpenHashMap<Direction, EndpointData>()
-                val sidesTag = posTag.getList("sides", 10)
-                sidesTag.forEach { t ->
-                    t as CompoundTag
-                    t.allKeys.forEach { id ->
-                        val data = EndpointData(EndpointData.Type.INPUT, EndpointData.Mode.NEAREST_FIRST).readNbt(t.getCompound(id))
-                        val dir = Direction.values()[id.toInt()]
+                val sidesTag = posTag.getList("sides").orElseGet { ListTag() }
+                for (t in sidesTag) {
+                    val sideTag = t as CompoundTag
+                    for (id in sideTag.keySet()) {
+                        val data = EndpointData(EndpointData.Type.INPUT, EndpointData.Mode.NEAREST_FIRST).readNbt(sideTag.getCompoundOrEmpty(id))
+                        val dir = Direction.entries[id.toInt()]
                         map[dir] = data
                     }
                 }

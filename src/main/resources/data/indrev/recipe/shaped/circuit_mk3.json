@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MEM",
+    "ECE",
+    "MEM"
+  ],
+  "key": {
+    "E": "indrev:enriched_nikolite_dust",
+    "C": "indrev:circuit_mk2",
+    "M": "#c:electrum_plates"
+  },
+  "result": {
+    "id": "indrev:circuit_mk3"
+  }
+}

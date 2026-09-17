@@ -10,16 +10,21 @@ import net.minecraft.core.BlockPos
 
 class NikoliteOreBlock(settings: Properties) : Block(settings) {
     override fun spawnAfterBreak(
-        state: BlockState?,
-        world: ServerLevel,
-        pos: BlockPos?,
-        tool: ItemStack?,
+        state: BlockState,
+        level: ServerLevel,
+        pos: BlockPos,
+        tool: ItemStack,
         dropExperience: Boolean
     ) {
-        super.spawnAfterBreak(state, world, pos, tool, dropExperience)
-        if (dropExperience && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, tool) == 0) {
-            val i = 1 + world.random.nextInt(5)
-            popExperience(world, pos, i)
+        super.spawnAfterBreak(state, level, pos, tool, dropExperience)
+        if (dropExperience) {
+            val silkTouch = level.registryAccess().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap { it.get(Enchantments.SILK_TOUCH) }
+                .orElse(null)
+            if (silkTouch == null || EnchantmentHelper.getItemEnchantmentLevel(silkTouch, tool) == 0) {
+                val i = 1 + level.random.nextInt(5)
+                popExperience(level, pos, i)
+            }
         }
     }
 }

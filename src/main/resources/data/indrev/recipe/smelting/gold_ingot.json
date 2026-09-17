@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": "#c:gold_dusts",
+  "result": "minecraft:gold_ingot",
+  "cookingtime": 200
+}

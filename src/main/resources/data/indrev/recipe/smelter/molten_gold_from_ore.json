@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "#minecraft:gold_ores"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_gold_still",
+      "amount": 36000
+    }
+  ],
+  "processTime": 600
+}

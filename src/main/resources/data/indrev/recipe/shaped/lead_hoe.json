@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    " I",
+    " I"
+  ],
+  "key": {
+    "S": "#c:lead_ingots",
+    "I": "minecraft:stick"
+  },
+  "result": {
+    "id": "indrev:lead_hoe"
+  }
+}

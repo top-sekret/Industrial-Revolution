@@ -24,7 +24,7 @@ class PumpScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerL
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.pump", ctx, playerInventory, blockInventory)
+        configure("block.indrev.pump", ctx, playerInventory, blockInventory!!)
         withBlockEntity<PumpBlockEntity> { be ->
             val fluid = fluidTank(be, PumpBlockEntity.TANK_ID)
             root.add(fluid, 8, 1)
@@ -37,7 +37,7 @@ class PumpScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerL
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("pump_screen")

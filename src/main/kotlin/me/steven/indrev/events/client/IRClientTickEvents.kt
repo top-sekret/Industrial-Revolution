@@ -10,7 +10,6 @@ import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.tools.modular.IRModularItem
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.EquipmentSlot
 
@@ -24,20 +23,20 @@ object IRClientTickEvents : ClientTickEvents.EndTick {
                 .isNotEmpty()
             if (hasModularItem)
                 Minecraft.getInstance()
-                    .setScreen(IRModularControllerScreen(ModularItemConfigurationScreenHandler(client.player!!.inventory)))
+                    .gui.setScreen(IRModularControllerScreen(ModularItemConfigurationScreenHandler(client.player!!.inventory)))
         }
 
         while (IndustrialRevolutionClient.GAMER_AXE_TOGGLE_KEYBINDING.consumeClick()) {
             val itemStack = client.player?.mainHandItem ?: break
             if (itemStack.`is`(IRItemRegistry.GAMER_AXE_ITEM)) {
-                ClientPlayNetworking.send(ToggleGamerAxePacket.PACKET_ID, PacketByteBufs.empty())
+                ClientPlayNetworking.send(ToggleGamerAxePacket.Payload)
             }
         }
 
         while (IndustrialRevolutionClient.JETPACK_TOGGLE_KEYBINDING.consumeClick()) {
             val itemStack = client.player?.getItemBySlot(EquipmentSlot.CHEST) ?: break
             if (itemStack.item is JetpackHandler) {
-                ClientPlayNetworking.send(ToggleJetpackPacket.PACKET_ID, PacketByteBufs.empty())
+                ClientPlayNetworking.send(ToggleJetpackPacket.Payload)
             }
         }
     }

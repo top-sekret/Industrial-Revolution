@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "S S",
+    "S S"
+  ],
+  "key": {
+    "S": "#c:copper_ingots"
+  },
+  "result": {
+    "id": "indrev:copper_leggings"
+  }
+}

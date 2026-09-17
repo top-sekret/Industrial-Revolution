@@ -12,7 +12,6 @@ import me.steven.indrev.utils.identifier
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
-import java.util.function.Predicate
 
 class MiningRigDrillScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
     IRGuiScreenHandler(
@@ -28,8 +27,8 @@ class MiningRigDrillScreenHandler(syncId: Int, playerInventory: Inventory, ctx: 
 
         root.add(WText(translatable("block.indrev.drill"), HorizontalAlignment.LEFT, 0x404040), 0.0, -0.1)
 
-        val slot = WItemSlot.of(blockInventory, 0)
-        slot.filter = Predicate { stack -> DrillBlockEntity.isValidDrill(stack.item) }
+        val slot = WItemSlot.of(blockInventory!!, 0)
+        slot.setInputFilter { stack -> DrillBlockEntity.isValidDrill(stack.item) }
         root.add(slot, 4, 2)
 
         root.add(createPlayerInventoryPanel(), 0.0, 3.8)

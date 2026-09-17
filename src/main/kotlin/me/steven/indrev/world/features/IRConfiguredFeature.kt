@@ -7,7 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.Registry
 import net.minecraft.resources.ResourceKey
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.dimension.LevelStem
 import net.minecraft.world.level.levelgen.GenerationStep
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature
@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifier
 
 
 class IRConfiguredFeature(
-    val identifier: ResourceLocation,
+    val identifier: Identifier,
     val step: GenerationStep.Decoration,
     val configuredFeature: ConfiguredFeature<*, *>,
     val modifiers: List<PlacementModifier>,

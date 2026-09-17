@@ -29,22 +29,27 @@ class IRInventory(
 
     val coolerStack: ItemStack get() = if (coolerSlot == null) ItemStack.EMPTY else getItem(coolerSlot)
 
-    override fun getSlotsForFace(var1: Direction?): IntArray = availableSlots
+    override fun getSlotsForFace(var1: Direction): IntArray = availableSlots
 
-    override fun canTakeItemThroughFace(slot: Int, stack: ItemStack?, direction: Direction?): Boolean =
+    override fun canTakeItemThroughFace(slot: Int, stack: ItemStack, direction: Direction): Boolean =
         outputSlots.contains(slot) && component?.itemConfig?.get(direction)?.output == true
 
-    override fun canPlaceItemThroughFace(slot: Int, stack: ItemStack?, direction: Direction?): Boolean =
-        (if (slot == coolerSlot) stack?.`is`(IndustrialRevolution.COOLERS_TAG) == true else stack?.`is`(IndustrialRevolution.COOLERS_TAG) == false) &&
-        (inputSlots.contains(slot) || slot == coolerSlot) && component?.itemConfig?.get(direction)?.input == true && slotPredicate(slot, stack, direction) || stack?.isEmpty == true
+    override fun canPlaceItemThroughFace(slot: Int, stack: ItemStack, direction: Direction?): Boolean =
+        (if (slot == coolerSlot) stack.`is`(IndustrialRevolution.COOLERS_TAG) else !stack.`is`(IndustrialRevolution.COOLERS_TAG)) &&
+        (inputSlots.contains(slot) || slot == coolerSlot) && component?.itemConfig?.get(direction)?.input == true && slotPredicate(slot, stack, direction) || stack.isEmpty
 
     override fun getMaxStackSize(): Int = maxCount
 
-    override fun canPlaceItem(slot: Int, stack: ItemStack?): Boolean = slotPredicate(slot, stack, null) || stack?.isEmpty == true
+    override fun canPlaceItem(slot: Int, stack: ItemStack): Boolean = slotPredicate(slot, stack, null) || stack.isEmpty
+
+    override fun setChanged() {
+        super.setChanged()
+        component?.syncable?.markForUpdate()
+    }
 
     fun fits(stack: Item, outputSlot: Int): Boolean {
         val outStack = getItem(outputSlot)
-        if (outStack.isEmpty || (stack == outStack.item && outStack.tag?.isEmpty != false))
+        if (outStack.isEmpty || (stack == outStack.item && outStack.components.isEmpty))
             return true
         return false
     }

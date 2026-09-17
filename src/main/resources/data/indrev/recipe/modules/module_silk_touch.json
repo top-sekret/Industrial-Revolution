@@ -1,0 +1,23 @@
+{
+  "type": "indrev:modules",
+  "ingredients": [
+    {
+      "ingredient": "indrev:circuit_mk4"
+    },
+    {
+      "ingredient": "#c:silver_plates"
+    },
+    {
+      "ingredient": "#c:silver_plates"
+    },
+    {
+      "ingredient": "indrev:enriched_nikolite_ingot"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:module_silk_touch"
+    }
+  ],
+  "processTime": 400
+}

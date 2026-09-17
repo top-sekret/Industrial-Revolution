@@ -5,19 +5,17 @@ import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.armor.IRArmorMaterial
 import me.steven.indrev.registry.IRFluidRegistry
 import me.steven.indrev.utils.*
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.minecraft.world.item.TooltipFlag
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.item.ArmorItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.equipment.ArmorType
 import net.minecraft.world.item.ItemStack
 import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting
-import net.minecraft.world.level.Level
 import kotlin.math.roundToInt
 
-class JetpackItem(tier: Tier) : ArmorItem(IRArmorMaterial.JETPACK, Type.CHESTPLATE, itemSettings().stacksTo(1)), JetpackHandler {
+class JetpackItem(id: String, tier: Tier) : Item(itemSettings(id).stacksTo(1).humanoidArmor(IRArmorMaterial.JETPACK.material, ArmorType.CHESTPLATE)), JetpackHandler {
 
     init {
         FluidStorage.ITEM.registerForItems({ _, ctx -> JetpackHandler.JetpackFluidStorage(this, ctx) }, this)
@@ -29,20 +27,20 @@ class JetpackItem(tier: Tier) : ArmorItem(IRArmorMaterial.JETPACK, Type.CHESTPLA
 
     override fun appendHoverText(
         stack: ItemStack,
-        world: Level?,
-        tooltip: MutableList<Component>,
-        context: TooltipFlag?
+        context: Item.TooltipContext,
+        display: net.minecraft.world.item.component.TooltipDisplay,
+        tooltip: java.util.function.Consumer<Component>,
+        flag: TooltipFlag
     ) {
         val fuel = getFuelStored(stack)
         if (fuel.amount > 0) {
-            tooltip.addAll(getTooltip(fuel.resource, fuel.amount, capacity))
-            tooltip.add(EMPTY)
+            getTooltip(fuel.resource, fuel.amount, capacity).forEach { tooltip.accept(it) }
+            tooltip.accept(EMPTY)
         }
-        tooltip.add(
+        tooltip.accept(
             translatable("item.indrev.jetpack.tooltip", literal("").append(
                 IndustrialRevolutionClient.JETPACK_TOGGLE_KEYBINDING.translatedKeyMessage).withStyle(ChatFormatting.AQUA)).withStyle(
                 ChatFormatting.GRAY))
-        super.appendHoverText(stack, world, tooltip, context)
     }
 
     override fun getBarWidth(stack: ItemStack): Int {
@@ -50,8 +48,7 @@ class JetpackItem(tier: Tier) : ArmorItem(IRArmorMaterial.JETPACK, Type.CHESTPLA
         return (13.0 - (((capacity - volume.amount()) * 13) / capacity).toDouble()).roundToInt()
     }
 
-    override fun getBarColor(stack: ItemStack): Int = FluidRenderHandlerRegistry.INSTANCE.get(getFuelStored(stack).resource.fluid).getFluidColor(null, null, getFuelStored(stack).resource.fluid.defaultFluidState())
+    override fun getBarColor(stack: ItemStack): Int = (getFuelStored(stack).resource.fluid as? me.steven.indrev.fluids.BaseFluid)?.color ?: 0xFFFFFFFF.toInt()
 
     override fun isBarVisible(stack: ItemStack): Boolean = getFuelStored(stack).amount > 0
-
 }

@@ -23,9 +23,9 @@ class RecyclerScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contai
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.recycler", ctx, playerInventory, blockInventory)
+        configure("block.indrev.recycler", ctx, playerInventory, blockInventory!!)
 
-        val inputSlot = WItemSlot.of(blockInventory, 2)
+        val inputSlot = WItemSlot.of(blockInventory!!, 2)
         root.add(inputSlot, 2.8, 1.8)
 
         withBlockEntity<RecyclerBlockEntity> { be ->
@@ -33,14 +33,14 @@ class RecyclerScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contai
             root.add(processWidget, 3.95, 1.8)
         }
 
-        val outputSlot = WItemSlot.outputOf(blockInventory, 3)
+        val outputSlot = WItemSlot.outputOf(blockInventory!!, 3)
         outputSlot.isInsertingAllowed = false
         root.add(outputSlot, 5.44, 1.8)
 
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("recycler")

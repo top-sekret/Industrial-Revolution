@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "INI",
+    "I I",
+    "INI"
+  ],
+  "key": {
+    "N": "indrev:nikolite_dust",
+    "I": "#c:iron_plates"
+  },
+  "result": {
+    "id": "indrev:machine_block"
+  }
+}

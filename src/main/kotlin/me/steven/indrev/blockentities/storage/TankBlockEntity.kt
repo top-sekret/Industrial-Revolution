@@ -5,6 +5,7 @@ import me.steven.indrev.blockentities.BaseBlockEntity
 import me.steven.indrev.blockentities.Syncable
 import me.steven.indrev.blocks.misc.TankBlock
 import me.steven.indrev.components.FluidComponent
+import me.steven.indrev.components.IRDataComponents
 import me.steven.indrev.registry.IRBlockRegistry
 import me.steven.indrev.utils.bucket
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
@@ -12,6 +13,8 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.core.component.DataComponentGetter
+import net.minecraft.core.component.DataComponentMap
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.Level
@@ -51,6 +54,17 @@ class TankBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockEntity(IRBloc
         fluidComponent.fromTag(tag)
     }
 
+    override fun collectImplicitComponents(builder: DataComponentMap.Builder) {
+        val nbt = CompoundTag()
+        fluidComponent.toTag(nbt)
+        builder.set(IRDataComponents.TANK_DATA, nbt)
+    }
+
+    override fun applyImplicitComponents(getter: DataComponentGetter) {
+        val nbt = getter.get(IRDataComponents.TANK_DATA) ?: return
+        fluidComponent.fromTag(nbt)
+    }
+
     override fun toClientTag(tag: CompoundTag) {
         fluidComponent.toTag(tag)
     }
@@ -85,12 +99,12 @@ class TankBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockEntity(IRBloc
             return true
         }
 
-        override fun insert(resource: FluidVariant?, maxAmount: Long, transaction: TransactionContext?): Long {
+        override fun insert(resource: FluidVariant, maxAmount: Long, transaction: TransactionContext): Long {
             if (!initialFluid.isBlank && resource != initialFluid) return 0
             return super.insert(resource, maxAmount, transaction)
         }
 
-        override fun extract(resource: FluidVariant?, maxAmount: Long, transaction: TransactionContext?): Long {
+        override fun extract(resource: FluidVariant, maxAmount: Long, transaction: TransactionContext): Long {
             if (!initialFluid.isBlank && resource != initialFluid) return 0
             return super.extract(resource, maxAmount, transaction)
         }

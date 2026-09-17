@@ -17,8 +17,12 @@ import net.minecraft.world.level.storage.loot.LootParams
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.core.BlockPos
+import net.minecraft.world.item.ItemStack
+import net.minecraft.resources.ResourceKey
+import net.minecraft.core.registries.Registries
+import java.util.Optional
 import net.minecraft.core.Direction
 
 class FisherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
@@ -52,13 +56,14 @@ class FisherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
             if (level?.isWaterAt(pos) == true) {
                 val identifiers = getIdentifiers(tier)
                 val id = identifiers[level!!.random!!.nextInt(identifiers.size)]
-                val lootTable = (level as ServerLevel).server.lootData.getLootTable(id)
+                val lootTable = (level as ServerLevel).server.reloadableRegistries()
+                    .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id))
                 val ctx = LootContext.Builder(LootParams.Builder(level as ServerLevel)
                     .withParameter(LootContextParams.ORIGIN, pos.toVec3d())
                     .withParameter(LootContextParams.TOOL, rodStack)
                     .create(LootContextParamSets.FISHING))
-                    .create(null)
-                lootTable.getRandomItems(ctx) { stack -> inventoryComponent?.inventory?.output(stack) }
+                    .create(Optional.empty())
+                lootTable.getRandomItems(ctx) { stack: ItemStack -> inventoryComponent?.inventory?.output(stack) }
                 rodStack?.apply {
                     if (maxDamage > 0) {
                         damageValue++
@@ -88,8 +93,8 @@ class FisherBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     companion object {
-        private val FISH_IDENTIFIER = ResourceLocation("gameplay/fishing/fish")
-        private val JUNK_IDENTIFIER = ResourceLocation("gameplay/fishing/junk")
-        private val TREASURE_IDENTIFIER = ResourceLocation("gameplay/fishing/treasure")
+        private val FISH_IDENTIFIER = Identifier.parse("gameplay/fishing/fish")
+        private val JUNK_IDENTIFIER = Identifier.parse("gameplay/fishing/junk")
+        private val TREASURE_IDENTIFIER = Identifier.parse("gameplay/fishing/treasure")
     }
 }

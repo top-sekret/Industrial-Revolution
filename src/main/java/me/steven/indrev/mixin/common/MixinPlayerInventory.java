@@ -14,13 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Inventory.class)
 public abstract class MixinPlayerInventory {
-    @Shadow public abstract ItemStack getArmor(int slot);
-
     @Shadow @Final public Player player;
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void indrev_tickJetpack(CallbackInfo ci) {
-        ItemStack armorStack = getArmor(EquipmentSlot.CHEST.getIndex());
+        ItemStack armorStack = player.getItemBySlot(EquipmentSlot.CHEST);
         if (armorStack.getItem() instanceof JetpackHandler handler && handler.isUsable(armorStack)) {
             handler.tickJetpack(armorStack, player);
         }

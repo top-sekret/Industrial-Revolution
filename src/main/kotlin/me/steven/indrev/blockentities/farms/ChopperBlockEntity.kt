@@ -19,8 +19,12 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.item.AxeItem
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.BoneMealItem
+import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.SwordItem
+import net.minecraft.world.level.block.Block
+import net.minecraft.core.registries.Registries
+import net.minecraft.tags.TagKey
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.storage.loot.LootContext
 import net.minecraft.world.level.storage.loot.LootParams
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams
@@ -33,14 +37,18 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.level.chunk.ChunkAccess
 
 class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMachineBlockEntity<BasicMachineConfig>(tier, MachineRegistry.CHOPPER_REGISTRY, pos, state) {
-    
+
+    companion object {
+        val SAPLING_BLOCKS: TagKey<Block> = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("saplings"))
+    }
+
     init {
         this.enhancerComponent = EnhancerComponent(intArrayOf(15, 16, 17, 18), Enhancer.DEFAULT, this::getMaxCount)
         this.inventoryComponent = inventory(this) {
             input {
                 slots = intArrayOf(2, 3, 4, 5)
                 //todo tool tags?
-                2 filter { stack -> stack.item is AxeItem || stack.item is SwordItem }
+                2 filter { stack -> stack.item is AxeItem || stack.has(DataComponents.WEAPON) }
                 3 filter { (_, item) -> item is BoneMealItem }
                 4..5 filter { (stack, item), _ -> stack.`is`(ItemTags.SAPLINGS)
                         || (item is BlockItem && (item.block is MushroomBlock || item.block is BambooStalkBlock)) }
@@ -78,7 +86,7 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
             while (scheduledBlocks.hasNext() && cooldown >= config.processSpeed) {
                 val pos = scheduledBlocks.next()
                 if (!scannedBlocks.add(pos)) continue
-                if (pos.x shr 4 != currentChunk?.pos?.x || pos.z shr 4 != currentChunk.pos.z) {
+                if (pos.x shr 4 != currentChunk?.pos?.x || pos.z shr 4 != currentChunk?.pos?.z) {
                     currentChunk = level?.getChunk(pos)
                 }
                 val blockState = currentChunk?.getBlockState(pos) ?: continue
@@ -102,16 +110,17 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
                     }
                 }
             }
+            val serverLevel = level as? ServerLevel ?: return
             brokenBlocks.forEach { (blockPos, blockState) ->
                 val droppedStacks = blockState.getDrops(
-                    LootParams.Builder(level as ServerLevel)
+                    LootParams.Builder(serverLevel)
                         .withParameter(LootContextParams.ORIGIN, blockPos.toVec3d())
                         .withParameter(LootContextParams.BLOCK_STATE, blockState)
                         .withParameter(LootContextParams.TOOL, ItemStack.EMPTY))
 
                 droppedStacks.forEach {
                     if (!inventory.output(it))
-                        Containers.dropItemStack(level, blockPos.x.toDouble(), blockPos.y.toDouble(), blockPos.z.toDouble(), it)
+                        Containers.dropItemStack(serverLevel, blockPos.x.toDouble(), blockPos.y.toDouble(), blockPos.z.toDouble(), it)
                 }
             }
             temperatureComponent?.tick(performedActions > 0)
@@ -131,7 +140,7 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
                 energyOf(toolStack) != null -> energyOf(toolStack)!!.use(amount.toLong())
                 toolStack.isEmpty -> false
                 toolStack.isDamageableItem -> {
-                    toolStack.hurt(amount, level?.random, null)
+                    toolStack.damageValue += amount
                     if (toolStack.damageValue >= toolStack.maxDamage)
                         toolStack.shrink(1)
                     true
@@ -149,7 +158,7 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
             block is LeavesBlock -> {
                 level?.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3)
             }
-            toolStack.item is SwordItem && block is BambooStalkBlock && blockPos.y > worldPosition.y -> {
+            toolStack.has(DataComponents.WEAPON) && toolStack.item !is AxeItem && block is BambooStalkBlock && blockPos.y > worldPosition.y -> {
                 val upPos = blockPos.above()
                 val up = chunk.getBlockState(upPos)
                 scannedBlocks.add(upPos)
@@ -164,22 +173,24 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
     }
 
     private fun tryUse(blockState: BlockState, itemStack: ItemStack, pos: BlockPos): Boolean {
+        val lvl = level ?: return false
+        val random = lvl.random
         val item = itemStack.item
         val block = blockState.block
         when {
             item is BoneMealItem && itemStack.count > 1
-                    && (blockState.`is`(BlockTags.SAPLINGS) || block is MushroomBlock || block is BambooStalkBlock || block is BambooSaplingBlock)
+                    && (blockState.`is`(SAPLING_BLOCKS) || block is MushroomBlock || block is BambooStalkBlock || block is BambooSaplingBlock)
                     && block is BonemealableBlock
-                    && block.isValidBonemealTarget(level, pos, blockState, false)
-                    && block.isBonemealSuccess(level, level?.random, pos, blockState) -> {
-                block.performBonemeal(level as ServerLevel, level?.random, pos, blockState)
-                level?.levelEvent(2005, pos, 0)
+                    && block.isValidBonemealTarget(lvl, pos, blockState)
+                    && block.isBonemealSuccess(lvl, random, pos, blockState) -> {
+                block.performBonemeal(lvl as ServerLevel, random, pos, blockState)
+                lvl.levelEvent(2005, pos, 0)
                 itemStack.shrink(1)
             }
             block is AirBlock
                     && item is BlockItem
                     && (itemStack.`is`(ItemTags.SAPLINGS) || item.block is MushroomBlock || item.block is BambooStalkBlock)
-                    && item.block.defaultBlockState().canSurvive(level, pos)
+                    && item.block.defaultBlockState().canSurvive(lvl, pos)
                     && itemStack.count > 1 -> {
                 if (item.block is BambooStalkBlock)
                     level?.setBlock(pos, Blocks.BAMBOO_SAPLING.defaultBlockState(), 3)

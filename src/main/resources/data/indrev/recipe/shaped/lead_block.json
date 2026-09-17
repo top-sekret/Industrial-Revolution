@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NNN",
+    "NNN"
+  ],
+  "key": {
+    "N": "#c:lead_ingots"
+  },
+  "result": {
+    "id": "indrev:lead_block"
+  }
+}

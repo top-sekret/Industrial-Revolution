@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NCN",
+    "IMI",
+    "IBI"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk1",
+    "I": "#c:copper_plates",
+    "N": "indrev:heat_coil",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:coal_generator_mk1"
+  }
+}

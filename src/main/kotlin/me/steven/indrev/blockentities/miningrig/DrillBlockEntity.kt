@@ -12,17 +12,22 @@ import me.steven.indrev.utils.component1
 import me.steven.indrev.utils.component2
 import me.steven.indrev.utils.component3
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider
+import net.minecraft.core.HolderLookup
+import net.minecraft.util.ProblemReporter
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
+import net.minecraft.world.level.storage.TagValueOutput
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.ContainerHelper
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.entity.player.Player
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.ContainerLevelAccess
@@ -36,7 +41,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Registry
 import net.minecraft.world.level.Level
 
-class DrillBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainerBlockEntity(IRBlockRegistry.DRILL_BLOCK_ENTITY_TYPE, pos, state), ExtendedScreenHandlerFactory {
+class DrillBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainerBlockEntity(IRBlockRegistry.DRILL_BLOCK_ENTITY_TYPE, pos, state), ExtendedMenuProvider<BlockPos> {
     var inventory: NonNullList<ItemStack> = NonNullList.withSize(1, ItemStack.EMPTY)
 
     var position: Double = 1.0
@@ -72,8 +77,8 @@ class DrillBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainer
             miningRig.sync()
 
             val drillStack = inventory[0]
-            drillStack.hurt(1, level!!.random, null)
-            if (drillStack.damageValue >= drillStack.maxDamage) {
+            drillStack.hurtAndBreak(1, level as ServerLevel, null) { }
+            if (drillStack.isEmpty) {
                 inventory[0] = ItemStack.EMPTY
             }
 
@@ -92,10 +97,7 @@ class DrillBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainer
                 val yOffset = y - serverPlayerEntity.y
                 val zOffset = z - serverPlayerEntity.z
                 if (xOffset * xOffset + yOffset * yOffset + zOffset * zOffset < 64 * 64) {
-                    val buf = FriendlyByteBuf(Unpooled.buffer())
-                    buf.writeBlockPos(worldPosition)
-                    buf.writeInt(BuiltInRegistries.BLOCK.getId(block))
-                    ServerPlayNetworking.send(serverPlayerEntity, MiningRigSpawnBlockParticlesPacket.BLOCK_BREAK_PACKET, buf)
+                    ServerPlayNetworking.send(serverPlayerEntity, MiningRigSpawnBlockParticlesPacket.Payload(worldPosition, BuiltInRegistries.BLOCK.getId(block)))
                 }
             }
         }
@@ -105,8 +107,8 @@ class DrillBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainer
 
     override fun getDefaultName(): Component = translatable("block.indrev.drill")
 
-    override fun createMenu(syncId: Int, playerInventory: Inventory): AbstractContainerMenu {
-        return MiningRigDrillScreenHandler(syncId, playerInventory, ContainerLevelAccess.create(level, worldPosition))
+    override fun createMenu(containerId: Int, inventory: Inventory): AbstractContainerMenu {
+        return MiningRigDrillScreenHandler(containerId, inventory, ContainerLevelAccess.create(level!!, worldPosition))
     }
 
     override fun getItems(): NonNullList<ItemStack> = inventory
@@ -115,32 +117,38 @@ class DrillBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainer
         inventory = list
     }
 
-    override fun load(tag: CompoundTag) {
-        super.load(tag)
+    override fun loadAdditional(input: ValueInput) {
+        super.loadAdditional(input)
         inventory = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY)
-        if (!tryLoadLootTable(tag)) {
-            ContainerHelper.loadAllItems(tag, inventory)
+        if (!tryLoadLootTable(input)) {
+            ContainerHelper.loadAllItems(input, inventory)
         }
-        position = tag.getDouble("Position")
-        miningProgress = tag.getDouble("Mining")
+        position = input.getDoubleOr("Position", 1.0)
+        miningProgress = input.getDoubleOr("Mining", 0.0)
     }
 
-    override fun saveAdditional(tag: CompoundTag) {
-        super.saveAdditional(tag)
-        if (!trySaveLootTable(tag)) {
-            ContainerHelper.saveAllItems(tag, inventory)
+    override fun saveAdditional(out: ValueOutput) {
+        super.saveAdditional(out)
+        if (!trySaveLootTable(out)) {
+            ContainerHelper.saveAllItems(out, inventory)
         }
-        tag.putDouble("Position", position)
-        tag.putDouble("Mining", miningProgress)
+        out.putDouble("Position", position)
+        out.putDouble("Mining", miningProgress)
     }
 
     override fun getUpdatePacket(): ClientboundBlockEntityDataPacket {
         return ClientboundBlockEntityDataPacket.create(this)
     }
 
-    override fun getUpdateTag(): CompoundTag {
-        val nbt = super.getUpdateTag()
-        saveAdditional(nbt)
+    override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag {
+        val nbt = super.getUpdateTag(registries)
+        val out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries)
+        saveAdditional(out)
+        val result = out.buildResult()
+        for (key in result.keySet()) {
+            val tag = result[key] ?: continue
+            nbt.put(key, tag)
+        }
         return nbt
     }
 
@@ -151,9 +159,7 @@ class DrillBlockEntity(pos: BlockPos, state: BlockState) : RandomizableContainer
         (level as ServerLevel).chunkSource.blockChanged(getBlockPos())
     }
 
-    override fun writeScreenOpeningData(player: ServerPlayer, buf: FriendlyByteBuf) {
-        buf.writeBlockPos(worldPosition)
-    }
+    override fun getScreenOpeningData(player: ServerPlayer): BlockPos = worldPosition
 
     fun getSpeedMultiplier(): Double {
         val item = inventory[0].item

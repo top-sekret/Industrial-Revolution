@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 public abstract class MixinEntity implements IREntityExtension {
-    @Shadow public Level level;
+    @Shadow public abstract net.minecraft.world.level.Level level();
 
     @Shadow public abstract double getX();
 
@@ -42,13 +42,13 @@ public abstract class MixinEntity implements IREntityExtension {
         }
     }
 
-    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
-    private void indrev_onDropItem(ItemStack stack, float yOffset, CallbackInfoReturnable<ItemEntity> cir) {
-        if (!level.isClientSide && machineInv != null) {
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
+    private void indrev_onDropItem(net.minecraft.server.level.ServerLevel serverLevel, ItemStack stack, float yOffset, CallbackInfoReturnable<ItemEntity> cir) {
+        if (machineInv != null) {
             if (!machineInv.output(stack)) {
-                ItemEntity itemEntity = new ItemEntity(level, getX(), getY() + yOffset, getZ(), stack);
+                ItemEntity itemEntity = new ItemEntity(serverLevel, getX(), getY() + yOffset, getZ(), stack);
                 itemEntity.setDefaultPickUpDelay();
-                this.level.addFreshEntity(itemEntity);
+                serverLevel.addFreshEntity(itemEntity);
             }
             cir.cancel();
         }

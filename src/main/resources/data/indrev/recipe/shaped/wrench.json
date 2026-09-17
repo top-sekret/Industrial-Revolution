@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " CC",
+    " SC",
+    "S  "
+  ],
+  "key": {
+    "C": "#c:copper_plates",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "indrev:wrench"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "NMN",
+    "SBS"
+  ],
+  "key": {
+    "M": "indrev:machine_block",
+    "C": "indrev:circuit_mk1",
+    "N": "#c:bronze_plates",
+    "B": "indrev:battery",
+    "S": "#c:silver_plates"
+  },
+  "result": {
+    "id": "indrev:sawmill_mk1"
+  }
+}

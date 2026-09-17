@@ -9,12 +9,16 @@ import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.LevelReader
 
 class PlankBlock(settings: Properties) : SnowLayerBlock(settings) {
-    override fun canSurvive(state: BlockState, world: LevelReader?, pos: BlockPos): Boolean = true
+    override fun canSurvive(state: BlockState, level: LevelReader, pos: BlockPos): Boolean = true
 
     override fun getCollisionShape(
         state: BlockState,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
     ): VoxelShape = SHAPE_BY_LAYER[state.getValue(LAYERS)]
+
+    companion object {
+        private val SHAPE_BY_LAYER = boxes(8) { height -> column(16.0, 0.0, height * 2.0) }
+    }
 }

@@ -43,7 +43,7 @@ class LaserEmitterScreenHandler(
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     override fun addPainters() {
         if (rootPanel != null && !fullscreen) {

@@ -5,25 +5,24 @@ import me.steven.indrev.gui.tooltip.energy.EnergyTooltipData
 import me.steven.indrev.utils.energyOf
 import me.steven.indrev.utils.use
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.inventory.tooltip.TooltipComponent
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.PickaxeItem
+import net.minecraft.world.item.ToolMaterial
 import net.minecraft.tags.BlockTags
-import net.minecraft.network.chat.Component
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.Level
 import java.util.*
 
 open class IRMiningDrillItem(
-    toolMaterial: net.minecraft.world.item.Tier,
+    toolMaterial: ToolMaterial,
     private val tier: Tier,
     private val maxStored: Double,
     val baseMiningSpeed: Float,
     settings: Properties
-) : PickaxeItem(toolMaterial, 0, 0F, settings.durability(-1)), IREnergyItem {
+) : Item(settings.pickaxe(toolMaterial, 0f, 0f).durability(-1)), IREnergyItem {
 
 
     override fun getDestroySpeed(stack: ItemStack, state: BlockState): Float {
@@ -32,45 +31,26 @@ open class IRMiningDrillItem(
         return when {
             canMine && hasEnergy -> baseMiningSpeed
             !hasEnergy -> 0F
-            else -> super.getDestroySpeed(stack, state)
+            else -> 1F
         }
     }
 
-    override fun hurtEnemy(stack: ItemStack, target: LivingEntity?, attacker: LivingEntity): Boolean {
-        if (attacker !is Player) return false
-        energyOf(attacker.inventory, attacker.inventory.selected)?.use(2) ?: return false
-        return true
+    override fun hurtEnemy(stack: ItemStack, target: LivingEntity, attacker: LivingEntity) {
+        if (attacker !is Player) return
+        energyOf(attacker.inventory, attacker.inventory.selectedSlot)?.use(2)
     }
 
     override fun mineBlock(
         stack: ItemStack,
         world: Level,
         state: BlockState,
-        pos: BlockPos?,
+        pos: BlockPos,
         miner: LivingEntity
     ): Boolean {
         if (miner !is Player) return false
-        energyOf(miner.inventory, miner.inventory.selected)?.use(1) ?: return false
+        energyOf(miner.inventory, miner.inventory.selectedSlot)?.use(1) ?: return false
         return true
     }
-
-    override fun getBarColor(stack: ItemStack?): Int = getDurabilityBarColor(stack)
-
-    override fun isBarVisible(stack: ItemStack?): Boolean = hasDurabilityBar(stack)
-
-    override fun getBarWidth(stack: ItemStack?): Int = getDurabilityBarProgress(stack)
-
-    override fun isEnchantable(stack: ItemStack?): Boolean = false
-
-    override fun appendHoverText(
-        stack: ItemStack,
-        world: Level?,
-        tooltip: MutableList<Component>?,
-        context: TooltipFlag?
-    ) {
-    }
-
-    override fun isValidRepairItem(stack: ItemStack?, ingredient: ItemStack?): Boolean = false
 
     override fun getTooltipImage(stack: ItemStack): Optional<TooltipComponent> {
         val handler = energyOf(stack) ?: return Optional.empty()

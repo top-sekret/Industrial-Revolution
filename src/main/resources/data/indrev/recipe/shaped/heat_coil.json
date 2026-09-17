@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    " I ",
+    " I "
+  ],
+  "key": {
+    "I": "#c:copper_plates"
+  },
+  "result": {
+    "id": "indrev:heat_coil"
+  }
+}

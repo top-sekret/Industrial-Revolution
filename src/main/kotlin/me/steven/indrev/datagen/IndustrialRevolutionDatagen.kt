@@ -4,9 +4,9 @@ import me.steven.indrev.IndustrialRevolution
 import me.steven.indrev.registry.WorldGeneration.configuredFeatures
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider
 import net.minecraft.data.registries.RegistriesDatapackGenerator
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.RegistrySetBuilder
@@ -18,27 +18,26 @@ import java.util.concurrent.CompletableFuture
 
 class IndustrialRevolutionDatagen : DataGeneratorEntrypoint {
     override fun onInitializeDataGenerator(datagen: FabricDataGenerator) {
-        datagen.createPack().addProvider(IndustrialRevolutionDatagen::IRBlockTagProvider)
-        datagen.createPack().addProvider { a, b -> object: FabricDynamicRegistryProvider(a,b) {
-            override fun getName(): String {
-                return "sf"
-            }
-
-            override fun configure(registries: HolderLookup.Provider?, entries: Entries) {
-                for (feature in configuredFeatures) {
-                    entries.add(feature.configuredFeatureKey, feature.configuredFeature)
-                    entries.add(feature.placedFeatureKey, PlacedFeature(Holder.direct(feature.configuredFeature), feature.modifiers))
+        val pack = datagen.createPack()
+        pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory(::IRBlockTagProvider))
+        pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory { output, future ->
+            object : FabricDynamicRegistryProvider(output, future) {
+                override fun getName(): String {
+                    return "sf"
                 }
 
-
+                override fun configure(registries: HolderLookup.Provider, entries: Entries) {
+                    for (feature in configuredFeatures) {
+                        entries.add(feature.configuredFeatureKey, feature.configuredFeature)
+                        entries.add(feature.placedFeatureKey, PlacedFeature(Holder.direct(feature.configuredFeature), feature.modifiers))
+                    }
+                }
             }
-
-        } }
-
+        })
     }
 
-    override fun buildRegistry(registryBuilder: RegistrySetBuilder?) {
-        registryBuilder?.add(Registries.CONFIGURED_FEATURE) { registerable ->
+    override fun buildRegistry(registryBuilder: RegistrySetBuilder) {
+        registryBuilder.add(Registries.CONFIGURED_FEATURE) { registerable ->
             for (feature in configuredFeatures) {
                 registerable.register(
                     feature.configuredFeatureKey,
@@ -47,7 +46,7 @@ class IndustrialRevolutionDatagen : DataGeneratorEntrypoint {
             }
         }
 
-        registryBuilder?.add(Registries.PLACED_FEATURE) { registerable ->
+        registryBuilder.add(Registries.PLACED_FEATURE) { registerable ->
             for (feature in configuredFeatures) {
                 registerable.register(
                     feature.placedFeatureKey,
@@ -60,7 +59,7 @@ class IndustrialRevolutionDatagen : DataGeneratorEntrypoint {
 
     }
 
-    class IRBlockTagProvider(datagen: FabricDataOutput, future: CompletableFuture<HolderLookup.Provider>) : FabricTagProvider.BlockTagProvider(datagen, future) {
+    class IRBlockTagProvider(datagen: FabricPackOutput, future: CompletableFuture<HolderLookup.Provider>) : FabricTagsProvider.BlockTagsProvider(datagen, future) {
         override fun addTags(arg: HolderLookup.Provider) {
             BuiltInRegistries.BLOCK.keySet().forEach { id ->
                 if (id.namespace == IndustrialRevolution.MOD_ID) {

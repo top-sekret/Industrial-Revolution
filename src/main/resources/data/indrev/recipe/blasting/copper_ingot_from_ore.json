@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:blasting",
+  "group": "copper_ingots",
+  "ingredient": "#minecraft:copper_ores",
+  "result": "minecraft:copper_ingot",
+  "cookingtime": 150
+}

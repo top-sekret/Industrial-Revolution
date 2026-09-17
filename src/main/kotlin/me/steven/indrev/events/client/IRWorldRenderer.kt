@@ -1,41 +1,40 @@
 package me.steven.indrev.events.client
 
 import me.steven.indrev.IndustrialRevolution
-import me.steven.indrev.utils.component1
-import me.steven.indrev.utils.component2
-import me.steven.indrev.utils.component3
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
+import me.steven.indrev.blockentities.farms.AOEMachineBlockEntityRenderer
+import me.steven.indrev.components.IRDataComponents
+import me.steven.indrev.utils.isItem
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.RenderType
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.LevelRenderer
+import net.minecraft.client.renderer.state.level.BlockOutlineRenderState
+import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.LongTag
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.HitResult
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
 
-object IRWorldRenderer : WorldRenderEvents.BeforeBlockOutline {
+object IRWorldRenderer : LevelRenderEvents.BeforeBlockOutline {
 
-    override fun beforeBlockOutline(context: WorldRenderContext, hitResult: HitResult?): Boolean {
+    override fun beforeBlockOutline(context: LevelRenderContext, outlineState: BlockOutlineRenderState): Boolean {
         val player = Minecraft.getInstance().player ?: return true
-        val stack = player.mainHandItem ?: return true
-        if (!stack.`is`(IndustrialRevolution.SCREWDRIVER_TAG) || stack.tag?.contains("SelectedHeliostats") != true) return true
+        val stack = player.mainHandItem
+        if (stack.isEmpty) return true
+        val selected = stack.components.getOrDefault(IRDataComponents.SELECTED_HELIOSTATS, ListTag())
+        if (!stack.isItem(IndustrialRevolution.SCREWDRIVER_TAG) || selected.isEmpty) return true
 
-        val positions = stack.tag?.getList("SelectedHeliostats", 4)?.map { BlockPos.of((it as LongTag).getAsLong()) } ?: return true
-        val vcp = context.consumers() as MultiBufferSource.BufferSource
-        val vc = vcp.getBuffer(RenderType.lines()) ?: return true
-        val (cX, cY, cZ) = Minecraft.getInstance().gameRenderer.mainCamera.position
-        context.matrixStack().run {
-            positions.forEach { (x, y, z) ->
+        val positions = selected.map { BlockPos.of((it as LongTag).value) }
+        val camPos = context.levelState().cameraRenderState.pos
+        val cX = camPos.x
+        val cY = camPos.y
+        val cZ = camPos.z
+        context.poseStack().run {
+            positions.forEach { pos ->
                 pushPose()
-                translate(x.toDouble() - cX, y.toDouble() - cY, z.toDouble() - cZ)
-                LevelRenderer.renderLineBox(this, vc, AABB(BlockPos.ZERO), 1f, 0.6f, 1f, 1f)
+                translate(pos.x.toDouble() - cX, pos.y.toDouble() - cY, pos.z.toDouble() - cZ)
+                AOEMachineBlockEntityRenderer.drawLineBox(this, context.submitNodeCollector(), AABB(BlockPos.ZERO), 0xFFFF99FF.toInt())
                 popPose()
             }
         }
-        vcp.endBatch()
-        return !positions.contains((hitResult as? BlockHitResult)?.blockPos)
+        return !positions.contains(outlineState.pos())
     }
 }

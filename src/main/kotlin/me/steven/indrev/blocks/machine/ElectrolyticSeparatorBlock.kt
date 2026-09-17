@@ -4,7 +4,6 @@ import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.config.IRConfig
 import me.steven.indrev.gui.screenhandlers.machines.ElectrolyticSeparatorScreenHandler
 import me.steven.indrev.registry.MachineRegistry
-import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
 
 class ElectrolyticSeparatorBlock(registry: MachineRegistry, settings: Properties, tier: Tier)
     : HorizontalFacingMachineBlock(registry, settings, tier,

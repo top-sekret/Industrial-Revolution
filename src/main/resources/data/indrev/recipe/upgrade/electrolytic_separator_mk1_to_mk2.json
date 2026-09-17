@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [
+    "indrev:electrolytic_separator_mk1",
+    "indrev:tier_upgrade_mk2"
+  ],
+  "result": {
+    "id": "indrev:electrolytic_separator_mk2"
+  }
+}

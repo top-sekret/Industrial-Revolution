@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BNB",
+    "NIN",
+    "BNB"
+  ],
+  "key": {
+    "N": "indrev:nikolite_dust",
+    "I": "#c:gold_plates",
+    "B": "#c:copper_plates"
+  },
+  "result": {
+    "id": "indrev:circuit_mk1"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NCN",
+    "IFI",
+    "IBI"
+  ],
+  "key": {
+    "F": "indrev:pulverizer_mk4",
+    "C": "indrev:circuit_mk4",
+    "I": "#c:steel_plates",
+    "N": "indrev:enriched_nikolite_ingot",
+    "B": "indrev:battery"
+  },
+  "result": {
+    "id": "indrev:pulverizer_factory_mk4"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": "#c:steel_dusts",
+  "result": "indrev:steel_ingot",
+  "cookingtime": 150
+}

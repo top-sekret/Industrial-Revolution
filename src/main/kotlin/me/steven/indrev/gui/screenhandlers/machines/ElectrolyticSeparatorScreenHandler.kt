@@ -24,7 +24,7 @@ class ElectrolyticSeparatorScreenHandler(syncId: Int, playerInventory: Inventory
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.electrolytic_separator", ctx, playerInventory, blockInventory)
+        configure("block.indrev.electrolytic_separator", ctx, playerInventory, blockInventory!!)
 
         withBlockEntity<ElectrolyticSeparatorBlockEntity> { be ->
             val fluid = fluidTank(be, ElectrolyticSeparatorBlockEntity.INPUT_TANK_ID)
@@ -46,7 +46,7 @@ class ElectrolyticSeparatorScreenHandler(syncId: Int, playerInventory: Inventory
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("electrolytic_separator")

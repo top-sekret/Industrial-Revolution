@@ -8,16 +8,13 @@ import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.*
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.item.TooltipFlag
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.item.ItemStack
-import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.redstone.Orientation
 import net.minecraft.network.chat.Component
-import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.world.level.BlockGetter
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
+import java.util.function.Consumer
 
 class MiningRigBlock(registry: MachineRegistry, settings: Properties, tier: Tier) : HorizontalFacingMachineBlock(
     registry,
@@ -26,33 +23,24 @@ class MiningRigBlock(registry: MachineRegistry, settings: Properties, tier: Tier
     IRConfig.machines.miner,
     ::MiningRigComputerScreenHandler,
 ) {
-    override fun appendHoverText(
-        stack: ItemStack?,
-        view: BlockGetter?,
-        tooltip: MutableList<Component>?,
-        options: TooltipFlag?
-    ) {
-        super.appendHoverText(stack, view, tooltip, options)
-        tooltip?.add(
-            translatable("block.indrev.mining_rig.tooltip").withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC)
-        )
+    override fun appendExtraTooltip(builder: Consumer<Component>) {
+        builder.accept(translatable("block.indrev.mining_rig.tooltip").withStyle(net.minecraft.ChatFormatting.BLUE, net.minecraft.ChatFormatting.ITALIC))
     }
 
     override fun neighborChanged(
-        state: BlockState?,
-        world: Level?,
-        pos: BlockPos?,
-        block: Block?,
-        fromPos: BlockPos?,
-        notify: Boolean
+        state: BlockState,
+        level: Level,
+        pos: BlockPos,
+        block: Block,
+        orientation: Orientation?,
+        movedByPiston: Boolean
     ) {
-        super.neighborChanged(state, world, pos, block, fromPos, notify)
+        super.neighborChanged(state, level, pos, block, orientation, movedByPiston)
 
-        if (world is ServerLevel) {
-            val (x,y, z) = fromPos!!.subtract(pos)
-            val dir = Direction.fromDelta(x,y, z) ?: return
-            if (itemStorageOf(world, fromPos, dir) != null) {
-                val blockEntity = world.getBlockEntity(pos) as? MiningRigBlockEntity ?: return
+        if (level is ServerLevel) {
+            val hasStorage = Direction.values().any { dir -> itemStorageOf(level, pos.relative(dir), dir.opposite) != null }
+            if (hasStorage) {
+                val blockEntity = level.getBlockEntity(pos) as? MiningRigBlockEntity ?: return
                 blockEntity.storageDirections.addAll(Direction.values())
             }
         }

@@ -1,0 +1,18 @@
+{
+  "type": "indrev:infuse",
+  "ingredients": [
+    {
+      "ingredient": "#c:coal_dusts"
+    },
+    {
+      "ingredient": "#c:iron_dusts"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:steel_dust",
+      "count": 2
+    }
+  ],
+  "processTime": 600
+}

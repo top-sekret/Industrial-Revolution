@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "indrev:cable_mk2"
+    },
+    "title": {
+      "translate": "advancements.indrev.cable_mk2"
+    },
+    "description": {
+      "translate": "advancements.indrev.cable_mk2.description"
+    }
+  },
+  "parent": "indrev:cable_mk1",
+  "criteria": {
+    "checkInv": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "indrev:cable_mk2"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

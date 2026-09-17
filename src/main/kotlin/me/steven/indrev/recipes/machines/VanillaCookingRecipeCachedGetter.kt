@@ -18,8 +18,8 @@ class VanillaCookingRecipeCachedGetter<T : AbstractCookingRecipe>(private val ty
     override fun getMatchingRecipe(world: ServerLevel, itemStack: ItemStack): Collection<T> {
         if (itemStack.isEmpty) return emptyList()
         else if (recipeCache.containsKey(itemStack.item)) return recipeCache[itemStack.item]
-        val matches = world.recipeManager.getRecipes(type).values
-            .filter { recipe -> recipe.ingredient.test(itemStack) }
+        val matches = world.recipeAccess().getRecipes(type).values
+            .filter { recipe -> recipe.input().test(itemStack) }
         recipeCache.putAll(itemStack.item, matches)
         return matches
     }

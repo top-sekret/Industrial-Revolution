@@ -2,6 +2,7 @@ package me.steven.indrev.mixin.common;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import me.steven.indrev.api.ServerWorldExtension;
+import me.steven.indrev.networks.CodecHolder;
 import me.steven.indrev.networks.Network;
 import me.steven.indrev.networks.NetworkState;
 import me.steven.indrev.networks.ServoNetworkState;
@@ -11,12 +12,18 @@ import me.steven.indrev.networks.fluid.FluidNetworkState;
 import me.steven.indrev.networks.item.ItemNetworkState;
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import team.reborn.energy.api.EnergyStorage;
+
+import java.util.function.Supplier;
 
 @Mixin(ServerLevel.class)
 public abstract class MixinServerWorld implements ServerWorldExtension {
@@ -28,7 +35,7 @@ public abstract class MixinServerWorld implements ServerWorldExtension {
     private EnergyNetworkState indrev_energyNetworkState = null;
 
     @Shadow
-    public abstract DimensionDataStorage getDataStorage();
+    public abstract SavedDataStorage getDataStorage();
 
     @NotNull
     @Override
@@ -41,11 +48,7 @@ public abstract class MixinServerWorld implements ServerWorldExtension {
     public EnergyNetworkState indrev_getEnergyNetworkState() {
         ServerLevel world = (ServerLevel) (Object) this;
         if (indrev_energyNetworkState == null) {
-            indrev_energyNetworkState = getDataStorage()
-                    .computeIfAbsent(
-                            nbt -> EnergyNetworkState.Companion.readNbt(nbt, () -> new EnergyNetworkState(world)),
-                            () -> new EnergyNetworkState(world),
-                            Network.Type.Companion.getENERGY().getKey());
+            indrev_energyNetworkState = getDataStorage().computeIfAbsent(energyDataType(world));
         }
         return indrev_energyNetworkState;
     }
@@ -55,11 +58,7 @@ public abstract class MixinServerWorld implements ServerWorldExtension {
     public FluidNetworkState indrev_getFluidNetworkState() {
         ServerLevel world = (ServerLevel) (Object) this;
         if (indrev_fluidNetworkState == null) {
-            indrev_fluidNetworkState = getDataStorage()
-                    .computeIfAbsent(
-                            nbt -> ServoNetworkState.Companion.readNbt(nbt, () -> new FluidNetworkState(world)),
-                            () -> new FluidNetworkState(world),
-                            Network.Type.Companion.getFLUID().getKey());
+            indrev_fluidNetworkState = getDataStorage().computeIfAbsent(fluidDataType(world));
         }
         return indrev_fluidNetworkState;
     }
@@ -69,12 +68,32 @@ public abstract class MixinServerWorld implements ServerWorldExtension {
     public ItemNetworkState indrev_getItemNetworkState() {
         ServerLevel world = (ServerLevel) (Object) this;
         if (indrev_itemNetworkState == null) {
-            indrev_itemNetworkState = getDataStorage()
-                    .computeIfAbsent(
-                            nbt -> ItemNetworkState.Companion.readNbt(nbt, () -> new ItemNetworkState(world)),
-                            () -> new ItemNetworkState(world),
-                            Network.Type.Companion.getITEM().getKey());
+            indrev_itemNetworkState = getDataStorage().computeIfAbsent(itemDataType(world));
         }
         return indrev_itemNetworkState;
+    }
+
+    private SavedDataType<EnergyNetworkState> energyDataType(ServerLevel world) {
+        return new SavedDataType<>(
+                Identifier.parse(Network.Type.Companion.getENERGY().getKey()),
+                (Supplier<EnergyNetworkState>) () -> new EnergyNetworkState(world),
+                CodecHolder.energy(world),
+                DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    }
+
+    private SavedDataType<FluidNetworkState> fluidDataType(ServerLevel world) {
+        return new SavedDataType<>(
+                Identifier.parse(Network.Type.Companion.getFLUID().getKey()),
+                (Supplier<FluidNetworkState>) () -> new FluidNetworkState(world),
+                CodecHolder.fluid(world),
+                DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    }
+
+    private SavedDataType<ItemNetworkState> itemDataType(ServerLevel world) {
+        return new SavedDataType<>(
+                Identifier.parse(Network.Type.Companion.getITEM().getKey()),
+                (Supplier<ItemNetworkState>) () -> new ItemNetworkState(world),
+                CodecHolder.item(world),
+                DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
     }
 }

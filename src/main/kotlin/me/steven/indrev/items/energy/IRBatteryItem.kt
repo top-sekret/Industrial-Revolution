@@ -17,14 +17,6 @@ class IRBatteryItem(settings: Properties, maxStored: Long) :
         EnergyStorage.ITEM.registerForItems({ _, ctx -> SimpleItemEnergyStorageImpl.createSimpleStorage(ctx, maxStored, Tier.MK1.io, Tier.MK1.io) }, this)
     }
 
-    override fun getBarColor(stack: ItemStack?): Int = getDurabilityBarColor(stack)
-
-    override fun isBarVisible(stack: ItemStack?): Boolean = hasDurabilityBar(stack)
-
-    override fun getBarWidth(stack: ItemStack?): Int = getDurabilityBarProgress(stack)
-
-    override fun isValidRepairItem(stack: ItemStack?, ingredient: ItemStack?): Boolean = false
-
     override fun getTooltipImage(stack: ItemStack): Optional<TooltipComponent> {
         val handler = energyOf(stack) ?: return Optional.empty()
         return Optional.of(EnergyTooltipData(handler.amount, handler.capacity))

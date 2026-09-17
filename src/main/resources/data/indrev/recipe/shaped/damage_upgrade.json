@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "SES",
+    "N N"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk1",
+    "S": "minecraft:diamond_sword",
+    "E": "indrev:empty_enhancer",
+    "N": "indrev:enriched_nikolite_dust"
+  },
+  "result": {
+    "id": "indrev:damage_enhancer"
+  }
+}

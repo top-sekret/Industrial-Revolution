@@ -1,28 +1,19 @@
 package me.steven.indrev.tools
 
-import me.steven.indrev.registry.IRItemRegistry
-import net.minecraft.world.item.Tier
-import net.minecraft.world.item.crafting.Ingredient
+import me.steven.indrev.utils.identifier
+import net.minecraft.core.registries.Registries
+import net.minecraft.tags.BlockTags
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ToolMaterial
+import net.minecraft.tags.TagKey
 
-enum class IRToolMaterial(
-    private val miningLevel: Int,
-    private val itemDurability: Int,
-    private val miningSpeed: Float,
-    private val attackDamage: Float,
-    private val enchantability: Int,
-    private val repairIngredient: () -> Ingredient?
-) : Tier {
-    TIN(1, 200, 4.0f, 1.0f, 14, { Ingredient.of(IRItemRegistry.TIN_INGOT()) }),
-    COPPER(2, 300, 4.5f, 1.0f, 14, { Ingredient.of(IRItemRegistry.COPPER_INGOT()) }),
-    STEEL(3, 600, 4.5f, 2.0f, 14, { Ingredient.of(IRItemRegistry.STEEL_INGOT()) }),
-    LEAD(2, 900, 3.0f, 2.0f, 8, { Ingredient.of(IRItemRegistry.LEAD_INGOT()) }),
-    BRONZE(2, 500, 3.5f, 2.5f, 12, { Ingredient.of(IRItemRegistry.BRONZE_INGOT()) }),
-    SILVER(2, 500, 5.0f, 1.0f, 24, { Ingredient.of(IRItemRegistry.SILVER_INGOT()) });
-
-    override fun getAttackDamageBonus(): Float = attackDamage
-    override fun getUses(): Int = itemDurability
-    override fun getEnchantmentValue(): Int = enchantability
-    override fun getLevel(): Int = miningLevel
-    override fun getSpeed(): Float = miningSpeed
-    override fun getRepairIngredient(): Ingredient? = repairIngredient()
+enum class IRToolMaterial(val material: ToolMaterial) {
+    TIN(ToolMaterial(BlockTags.INCORRECT_FOR_STONE_TOOL, 200, 4.0f, 1.0f, 14, repairTag("tin"))),
+    COPPER(ToolMaterial(BlockTags.INCORRECT_FOR_COPPER_TOOL, 300, 4.5f, 1.0f, 14, repairTag("copper"))),
+    STEEL(ToolMaterial(BlockTags.INCORRECT_FOR_STONE_TOOL, 600, 4.5f, 2.0f, 14, repairTag("steel"))),
+    LEAD(ToolMaterial(BlockTags.INCORRECT_FOR_STONE_TOOL, 900, 3.0f, 2.0f, 8, repairTag("lead"))),
+    BRONZE(ToolMaterial(BlockTags.INCORRECT_FOR_STONE_TOOL, 500, 3.5f, 2.5f, 12, repairTag("bronze"))),
+    SILVER(ToolMaterial(BlockTags.INCORRECT_FOR_STONE_TOOL, 500, 5.0f, 1.0f, 24, repairTag("silver")));
 }
+
+private fun repairTag(name: String): TagKey<Item> = TagKey.create(Registries.ITEM, identifier("tool_materials/$name"))

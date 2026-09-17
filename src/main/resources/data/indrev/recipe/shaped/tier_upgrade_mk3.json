@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "PCP",
+    "NPN"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk3",
+    "P": "#c:electrum_plates",
+    "N": "indrev:enriched_nikolite_dust"
+  },
+  "result": {
+    "id": "indrev:tier_upgrade_mk3"
+  }
+}

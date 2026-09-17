@@ -1,15 +1,23 @@
 package me.steven.indrev.recipes.machines
 
-import com.google.gson.JsonObject
+import com.mojang.serialization.Codec
+import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.steven.indrev.components.CraftingComponent
 import me.steven.indrev.recipes.machines.entries.InputEntry
 import me.steven.indrev.recipes.machines.entries.OutputEntry
-import me.steven.indrev.utils.*
+import me.steven.indrev.utils.IRFluidAmount
+import me.steven.indrev.utils.IRFluidTank
+import me.steven.indrev.utils.fromPacket
+import me.steven.indrev.utils.toPacket
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
+import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
 import net.minecraft.world.item.ItemStack
-import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.world.item.crafting.RecipeSerializer
-import net.minecraft.resources.ResourceLocation
 
 abstract class IRFluidRecipe : IRRecipe {
     abstract val fluidInput: Array<IRFluidAmount>
@@ -36,70 +44,63 @@ abstract class IRFluidRecipe : IRRecipe {
         return super.canStart(component)
     }
 
-    open class IRFluidRecipeSerializer<T : IRFluidRecipe>(private val factory: (ResourceLocation, Array<InputEntry>, Array<OutputEntry>, Array<IRFluidAmount>, Array<IRFluidAmount>, Int) -> T) : RecipeSerializer<T> {
-        override fun fromNetwork(id: ResourceLocation, buf: FriendlyByteBuf): T {
-            val ticks = buf.readInt()
-            val inputFluidsSize = buf.readInt()
-            val inputFluids = mutableListOf<IRFluidAmount>()
-            (0 until inputFluidsSize).forEach { _ ->
-                inputFluids.add(fromPacket(buf))
-            }
+    companion object {
+        fun <T : IRFluidRecipe> irFluidRecipeSerializer(factory: (Array<InputEntry>, Array<OutputEntry>, Array<IRFluidAmount>, Array<IRFluidAmount>, Int) -> T): RecipeSerializer<T> =
+            RecipeSerializer(
+                RecordCodecBuilder.mapCodec { builder ->
+                    builder.group(
+                        IRRecipe.INPUT_ENTRY_CODEC.irArrayCodec().optionalFieldOf("ingredients", emptyArray()).forGetter { it.input },
+                        Codec.INT.fieldOf("processTime").forGetter { it.ticks },
+                        // optional: fluid-only recipes (e.g. electrolysis) have no item output
+                        IRRecipe.OUTPUT_ENTRY_CODEC.irArrayCodec().optionalFieldOf("output", emptyArray()).forGetter { it.outputs },
+                        FLUID_AMOUNT_CODEC.irArrayCodec().optionalFieldOf("fluidInput", emptyArray()).forGetter { it.fluidInput },
+                        FLUID_AMOUNT_CODEC.irArrayCodec().optionalFieldOf("fluidOutput", emptyArray()).forGetter { it.fluidOutput }
+                    ).apply(builder) { input, ticks, output, fluidInput, fluidOutput -> factory(input, output, fluidInput, fluidOutput, ticks) }
+                },
+                StreamCodec.of(
+                    { buf, recipe ->
+                        buf.writeVarInt(recipe.ticks)
+                        buf.writeVarInt(recipe.fluidInput.size)
+                        recipe.fluidInput.forEach { it.toPacket(buf) }
+                        buf.writeVarInt(recipe.fluidOutput.size)
+                        recipe.fluidOutput.forEach { it.toPacket(buf) }
+                        buf.writeVarInt(recipe.input.size)
+                        recipe.input.forEach { (ingredient, count) ->
+                            Ingredient.CONTENTS_STREAM_CODEC.encode(buf, ingredient)
+                            buf.writeVarInt(count)
+                        }
+                        buf.writeVarInt(recipe.outputs.size)
+                        recipe.outputs.forEach { entry ->
+                            ItemStackTemplate.STREAM_CODEC.encode(buf, entry.template)
+                            buf.writeDouble(entry.chance)
+                        }
+                    },
+                    { buf ->
+                        val ticks = buf.readVarInt()
+                        val inputFluidsSize = buf.readVarInt()
+                        val inputFluids = Array(inputFluidsSize) { fromPacket(buf) }
+                        val outputFluidsSize = buf.readVarInt()
+                        val outputFluids = Array(outputFluidsSize) { fromPacket(buf) }
+                        val size = buf.readVarInt()
+                        val ingredients = Array(size) {
+                            InputEntry(Ingredient.CONTENTS_STREAM_CODEC.decode(buf), buf.readVarInt())
+                        }
+                        val outputSize = buf.readVarInt()
+                        val output = Array(outputSize) {
+                            OutputEntry(ItemStackTemplate.STREAM_CODEC.decode(buf), buf.readDouble())
+                        }
+                        factory(ingredients, output, inputFluids, outputFluids, ticks)
+                    }
+                )
+            )
 
-            val outputFluidsSize = buf.readInt()
-            val outputFluids = mutableListOf<IRFluidAmount>()
-            (0 until outputFluidsSize).forEach { _ ->
-                outputFluids.add(fromPacket(buf))
-            }
-            val size = buf.readInt()
-            val ingredients = mutableListOf<InputEntry>()
-            (0 until size).forEach { _ ->
-                val ingredient = Ingredient.fromNetwork(buf)
-                val count = buf.readInt()
-                ingredients.add(InputEntry(ingredient, count))
-            }
-            val outputSize = buf.readInt()
-            val output = mutableListOf<OutputEntry>()
-            (0 until outputSize).forEach { _ ->
-                val stack = buf.readItem()
-                val chance = buf.readDouble()
-                output.add(OutputEntry(stack, chance))
-            }
-            return factory(id, ingredients.toTypedArray(), output.toTypedArray(), inputFluids.toTypedArray(), outputFluids.toTypedArray(), ticks)
-        }
-
-        override fun fromJson(id: ResourceLocation, json: JsonObject): T {
-            val ingredients = IRRecipe.ingredientsFromElement(json["ingredients"])
-            val ticks = json.get("processTime").asInt
-            val output = IRRecipe.itemStacksFromElement(json["output"])
-            val fluidInputJson = json.get("fluidInput")
-            val fluidInput = if (fluidInputJson == null) emptyArray() else getFluidFromJson(fluidInputJson)
-
-            val fluidOutputJson = json.get("fluidOutput")
-            val fluidOutput = if (fluidOutputJson == null) emptyArray() else getFluidFromJson(fluidOutputJson)
-
-            return factory(id, ingredients, output, fluidInput, fluidOutput, ticks)
-        }
-
-        override fun toNetwork(buf: FriendlyByteBuf, recipe: T) {
-            buf.writeInt(recipe.ticks)
-            buf.writeInt(recipe.fluidInput.size)
-            recipe.fluidInput.forEach { fluidInput ->
-                fluidInput.toPacket(buf)
-            }
-            buf.writeInt(recipe.fluidOutput.size)
-            recipe.fluidOutput.forEach { fluidOutput ->
-                fluidOutput.toPacket(buf)
-            }
-            buf.writeInt(recipe.input.size)
-            recipe.input.forEach { (ingredient, count) ->
-                ingredient.toNetwork(buf)
-                buf.writeInt(count)
-            }
-            buf.writeInt(recipe.outputs.size)
-            recipe.outputs.forEach { (stack, chance) ->
-                buf.writeItem(stack)
-                buf.writeDouble(chance)
-            }
+        // 26.x: FluidVariant.CODEC now expects a nested holder object; keep the simple
+        // {"fluid": "<id>", "amount": N} JSON shape by decoding the fluid name directly.
+        val FLUID_AMOUNT_CODEC: Codec<ResourceAmount<FluidVariant>> = RecordCodecBuilder.create { i ->
+            i.group(
+                BuiltInRegistries.FLUID.byNameCodec().fieldOf("fluid").forGetter { it.resource().getFluid() },
+                Codec.LONG.fieldOf("amount").forGetter { it.amount() }
+            ).apply(i) { fluid, amount -> ResourceAmount(FluidVariant.of(fluid), amount) }
         }
     }
 }

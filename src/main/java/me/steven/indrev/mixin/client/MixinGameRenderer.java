@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = GameRenderer.class, priority = 999)
 public class MixinGameRenderer {
-    @Inject(method = "getNightVisionScale", at = @At("INVOKE"), cancellable = true)
+    @Inject(method = "nightVisionScale", at = @At("HEAD"), cancellable = true)
     private static void indrev_nightVisionStrength(LivingEntity livingEntity, float f, CallbackInfoReturnable<Float> cir) {
         if (livingEntity instanceof IRPlayerEntityExtension && ((IRPlayerEntityExtension) livingEntity).isApplied(ArmorModule.NIGHT_VISION)) {
             cir.setReturnValue(1f);

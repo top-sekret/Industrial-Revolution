@@ -24,9 +24,9 @@ class SmelterScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.smelter", ctx, playerInventory, blockInventory)
+        configure("block.indrev.smelter", ctx, playerInventory, blockInventory!!)
 
-        val inputSlot = WItemSlot.of(blockInventory, 2)
+        val inputSlot = WItemSlot.of(blockInventory!!, 2)
         root.add(inputSlot, 3.5, 1.8)
 
         withBlockEntity<SmelterBlockEntity> { be ->
@@ -40,7 +40,7 @@ class SmelterScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("smelter")

@@ -10,17 +10,20 @@ import me.steven.indrev.packets.client.GuiPropertySyncPacket
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.entity.player.Inventory
-import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.world.inventory.ContainerLevelAccess
 import net.minecraft.world.inventory.MenuType
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
+import java.util.Optional
 import java.util.function.BiFunction
 
 open class IRGuiScreenHandler(
-    type: MenuType<*>?,
+    type: MenuType<*>,
     syncId: Int,
     playerInventory: Inventory,
     val ctx: ContainerLevelAccess
@@ -29,9 +32,6 @@ open class IRGuiScreenHandler(
     var component: GuiSyncableComponent? = null
 
     init {
-        dataSlots.clear()
-        remoteDataSlots.clear()
-
         ctx.execute { world, pos ->
             val blockEntity = world.getBlockEntity(pos) as? BaseBlockEntity ?: return@execute
             component = blockEntity.guiSyncableComponent
@@ -45,9 +45,9 @@ open class IRGuiScreenHandler(
         val offset = 170 - rootPanel.width
         rootPanel.backgroundPainter =
             BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_light.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(8)
                     .setRightPadding(offset),
-                BackgroundPainter.createNinePatch(ResourceLocation("libgui", "textures/widget/panel_dark.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(8)
                     .setRightPadding(offset)
             )
     }
@@ -55,17 +55,17 @@ open class IRGuiScreenHandler(
 
     @Suppress("UNCHECKED_CAST")
     inline fun <T : BlockEntity> withBlockEntity(block: (T) -> Unit) {
-        val be = ctx.evaluate(BiFunction { world, pos ->
-            world.getBlockEntity(pos) as? T ?: return@BiFunction null
-        }).orElse(null)
-        block(be ?: return)
+        val be = ctx.evaluate(BiFunction<Level, BlockPos, Optional<BlockEntity>> { world, pos ->
+            Optional.ofNullable(world.getBlockEntity(pos))
+        }).orElse(Optional.empty()).orElse(null) as? T
+        if (be != null) block(be)
     }
 
     @Suppress("UNCHECKED_CAST")
     inline fun <T : BlockEntity, U> query(block: (T) -> U): U {
-        val be = ctx.evaluate(BiFunction { world, pos ->
-            world.getBlockEntity(pos) as? T ?: return@BiFunction null
-        }).orElse(null)
+        val be = ctx.evaluate(BiFunction<Level, BlockPos, Optional<BlockEntity>> { world, pos ->
+            Optional.ofNullable(world.getBlockEntity(pos))
+        }).orElse(Optional.empty()).orElse(null) as? T
         return block(be ?: error("burh"))
     }
 
@@ -75,11 +75,9 @@ open class IRGuiScreenHandler(
         if (player is ServerPlayer) {
             for (i in props.indices) {
                 if (props[i].isDirty) {
-                    val buf = FriendlyByteBuf(Unpooled.buffer())
-                    buf.writeInt(containerId)
-                    buf.writeInt(i)
+                    val buf = RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess())
                     props[i].toPacket(buf)
-                    ServerPlayNetworking.send(player, GuiPropertySyncPacket.SYNC_PROPERTY, buf)
+                    ServerPlayNetworking.send(player, GuiPropertySyncPacket.SyncPayload(containerId, i, buf.array().copyOfRange(buf.readerIndex(), buf.writerIndex())))
                     props[i].isDirty = false
 
                     onSyncedProperty(i, props[i])

@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "indrev:copper_chunk"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:copper_dust",
+      "count": 1
+    }
+  ],
+  "processTime": 200
+}

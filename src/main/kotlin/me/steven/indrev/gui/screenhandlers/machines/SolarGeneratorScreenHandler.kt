@@ -29,7 +29,7 @@ class SolarGeneratorScreenHandler(
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.solar_generator", ctx, playerInventory, blockInventory)
+        configure("block.indrev.solar_generator", ctx, playerInventory, blockInventory!!)
 
         ctx.execute { world, pos ->
             val blockEntity = world.getBlockEntity(pos) as? SolarGeneratorBlockEntity ?: return@execute
@@ -47,7 +47,7 @@ class SolarGeneratorScreenHandler(
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("solar_generator")

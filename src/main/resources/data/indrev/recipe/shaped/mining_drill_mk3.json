@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NPN",
+    "OCO",
+    "OBO"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk3",
+    "N": "indrev:enriched_nikolite_dust",
+    "P": "indrev:diamond_drill_head",
+    "B": "indrev:battery",
+    "O": "#c:electrum_plates"
+  },
+  "result": {
+    "id": "indrev:mining_drill_mk3"
+  }
+}

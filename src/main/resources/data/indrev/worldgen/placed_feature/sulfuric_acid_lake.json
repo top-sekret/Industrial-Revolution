@@ -1,33 +1,12 @@
 {
-  "feature": {
-    "type": "minecraft:lake",
-    "config": {
-      "barrier": {
-        "type": "minecraft:simple_state_provider",
-        "state": {
-          "Name": "minecraft:coarse_dirt"
-        }
-      },
-      "fluid": {
-        "type": "minecraft:simple_state_provider",
-        "state": {
-          "Name": "indrev:sulfuric_acid",
-          "Properties": {
-            "level": "0"
-          }
-        }
-      }
-    }
-  },
+  "feature": "indrev:sulfuric_acid_lake",
   "placement": [
     {
       "type": "minecraft:count",
       "count": {
         "type": "minecraft:uniform",
-        "value": {
-          "max_inclusive": 60,
-          "min_inclusive": 0
-        }
+        "max_inclusive": 60,
+        "min_inclusive": 0
       }
     }
   ]

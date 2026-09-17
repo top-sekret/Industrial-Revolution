@@ -1,0 +1,15 @@
+{
+  "type": "indrev:pulverize",
+  "ingredients": [
+    {
+      "ingredient": "#c:iron_ingots"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:iron_dust",
+      "count": 1
+    }
+  ],
+  "processTime": 150
+}

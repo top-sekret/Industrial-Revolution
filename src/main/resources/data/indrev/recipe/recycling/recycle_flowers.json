@@ -1,0 +1,16 @@
+{
+  "type": "indrev:recycle",
+  "ingredients": [
+    {
+      "ingredient": "#minecraft:flowers",
+      "count": 3
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:biomass",
+      "count": 1
+    }
+  ],
+  "processTime": 50
+}

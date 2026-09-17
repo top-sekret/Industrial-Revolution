@@ -16,5 +16,5 @@ class SolarGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) :
 
     }
 
-    override fun shouldGenerate(): Boolean = this.level?.canSeeSky(worldPosition.above()) == true && this.level?.isDay == true && energy < energyCapacity
+    override fun shouldGenerate(): Boolean = this.level?.canSeeSky(worldPosition.above()) == true && this.level?.isBrightOutside == true && energy < energyCapacity
 }

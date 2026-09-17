@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Recipe
 import net.minecraft.server.level.ServerLevel
 
-interface IRecipeGetter<T : Recipe<Container>>  {
+interface IRecipeGetter<T : Recipe<*>>  {
     fun getMatchingRecipe(world: ServerLevel, itemStack: ItemStack): Collection<T>
 
     fun getMatchingRecipe(world: ServerLevel, fluidInput: FluidVariant): Collection<T>

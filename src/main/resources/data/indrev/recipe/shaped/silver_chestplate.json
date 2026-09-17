@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:silver_ingots"
+  },
+  "result": {
+    "id": "indrev:silver_chestplate"
+  }
+}

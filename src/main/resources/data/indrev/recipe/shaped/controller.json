@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IBI",
+    "BNB",
+    "IBI"
+  ],
+  "key": {
+    "I": "#c:steel_plates",
+    "B": "#c:silver_plates",
+    "N": "minecraft:redstone"
+  },
+  "result": {
+    "id": "indrev:controller"
+  }
+}

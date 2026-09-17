@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.RegistryFriendlyByteBuf
 
 class IRFluidTank(val index: Int, val component: () -> FluidComponent) : SingleVariantStorage<FluidVariant>(), SyncableObject by DefaultSyncableObject() {
 
@@ -37,10 +37,9 @@ class IRFluidTank(val index: Int, val component: () -> FluidComponent) : SingleV
             FluidKeys.get(variant.fluid).withAmount(FluidAmount.BUCKET).render(faces, vcp, matrices)
     }*/
 
-    fun renderGuiRect(matrices: PoseStack, x: Int, y: Int, width: Int, height: Int) {
+    fun renderGuiRect(ctx: net.minecraft.client.gui.GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int) {
         if (!variant.isBlank) {
-            //FluidKeys.get(variant.fluid).withAmount(FluidAmount.BUCKET).renderGuiRect(x0, y0, x1, y1)
-            renderInGui(matrices, resource, amount, capacity, x, y, width, height)
+            renderInGui(ctx, variant, amount, capacity, x, y, width, height)
         }
     }
 
@@ -84,20 +83,21 @@ class IRFluidTank(val index: Int, val component: () -> FluidComponent) : SingleV
         }
     }
 
-    override fun toPacket(buf: FriendlyByteBuf) {
-        resource.toPacket(buf)
+    override fun toPacket(buf: RegistryFriendlyByteBuf) {
+        FluidVariant.PACKET_CODEC.encode(buf, variant)
         buf.writeLong(amount)
     }
 
     @Environment(EnvType.CLIENT)
-    override fun fromPacket(buf: FriendlyByteBuf) {
-        this.variant = FluidVariant.fromPacket(buf)
+    override fun fromPacket(buf: RegistryFriendlyByteBuf) {
+        this.variant = FluidVariant.PACKET_CODEC.decode(buf)
         this.amount = buf.readLong()
     }
 
     fun fromTag(nbt: CompoundTag) {
-        this.variant = FluidVariant.fromNbt(nbt.getCompound("variant"))
-        this.amount = nbt.getLong("amt")
+        val variantTag = nbt.getCompound("variant").orElse(null) ?: return
+        this.variant = fluidVariantFromNbt(variantTag)
+        this.amount = nbt.getLong("amt").orElse(0L)
     }
 
     inner class ExposedIRFluidTank : SnapshotParticipant<ResourceAmount<FluidVariant>>(), SingleSlotStorage<FluidVariant> by this {

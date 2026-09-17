@@ -10,7 +10,7 @@ import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.ContainerLevelAccess
 import net.minecraft.world.level.block.state.StateDefinition
-import net.minecraft.world.level.block.state.properties.DirectionProperty
+import net.minecraft.world.level.block.state.properties.EnumProperty
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.block.Rotation
 import net.minecraft.core.Direction
@@ -23,14 +23,15 @@ open class HorizontalFacingMachineBlock(
     screenHandler: ((Int, Inventory, ContainerLevelAccess) -> AbstractContainerMenu)?
 ) : MachineBlock(registry, settings, tier, config, screenHandler) {
 
-    override fun getStateForPlacement(ctx: BlockPlaceContext?): BlockState? {
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
         super.getStateForPlacement(ctx)
-        return this.defaultBlockState().setValue(HORIZONTAL_FACING, ctx?.horizontalDirection?.opposite)
+        val dir = ctx.getNearestLookingDirections().firstOrNull { it.axis != Direction.Axis.Y } ?: Direction.NORTH
+        return this.defaultBlockState().setValue(HORIZONTAL_FACING, dir.opposite)
     }
 
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>?) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
         super.createBlockStateDefinition(builder)
-        builder?.add(HORIZONTAL_FACING)
+        builder.add(HORIZONTAL_FACING)
     }
 
     override fun rotate(state: BlockState, rotation: Rotation): BlockState {
@@ -40,7 +41,7 @@ open class HorizontalFacingMachineBlock(
     override fun getFacing(state: BlockState): Direction = state.getValue(HORIZONTAL_FACING)
 
     companion object {
-        val HORIZONTAL_FACING: DirectionProperty = BlockStateProperties.HORIZONTAL_FACING
+        val HORIZONTAL_FACING: EnumProperty<Direction> = BlockStateProperties.HORIZONTAL_FACING
 
         fun getRotated(direction: Direction, rotation: Rotation): Direction =
             if (direction.axis.isVertical) direction else when (rotation) {

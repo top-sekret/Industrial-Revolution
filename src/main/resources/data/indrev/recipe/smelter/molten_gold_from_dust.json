@@ -1,0 +1,15 @@
+{
+  "type": "indrev:smelter",
+  "ingredients": [
+    {
+      "ingredient": "#c:gold_dusts"
+    }
+  ],
+  "fluidOutput": [
+    {
+      "fluid": "indrev:molten_gold_still",
+      "amount": 9000
+    }
+  ],
+  "processTime": 600
+}

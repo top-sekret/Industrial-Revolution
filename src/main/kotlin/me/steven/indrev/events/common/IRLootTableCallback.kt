@@ -1,27 +1,26 @@
 package me.steven.indrev.events.common
 
 import me.steven.indrev.registry.IRItemRegistry
-import net.fabricmc.fabric.api.loot.v2.LootTableEvents
-import net.fabricmc.fabric.api.loot.v2.LootTableSource
-import net.minecraft.world.level.storage.loot.LootDataManager
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents
+import net.fabricmc.fabric.api.loot.v3.LootTableSource
+import net.minecraft.core.HolderLookup
+import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.world.level.storage.loot.LootPool
 import net.minecraft.world.level.storage.loot.LootTable
-import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition
 import net.minecraft.world.level.storage.loot.entries.LootItem
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue
-import net.minecraft.server.packs.resources.ResourceManager
-import net.minecraft.resources.ResourceLocation
 
 object IRLootTableCallback : LootTableEvents.Modify {
 
     override fun modifyLootTable(
-        resourceManager: ResourceManager,
-        lootManager: LootDataManager?,
-        id: ResourceLocation?,
+        key: ResourceKey<LootTable>,
         tableBuilder: LootTable.Builder,
-        source: LootTableSource?
+        source: LootTableSource,
+        registries: HolderLookup.Provider
     ) {
-        val chance = when (id) {
+        val chance = when (key.identifier()) {
             abandonedMineshaft, simpleDungeon -> 0.3f
             buriedTreasure -> 0.4f
             woodlandMansion -> 0.5f
@@ -35,11 +34,11 @@ object IRLootTableCallback : LootTableEvents.Modify {
         tableBuilder.pool(builder.build())
     }
 
-    private val abandonedMineshaft = ResourceLocation("chests/abandoned_mineshaft")
-    private val buriedTreasure = ResourceLocation("chests/buried_treasure")
-    private val simpleDungeon = ResourceLocation("chests/simple_dungeon")
-    private val woodlandMansion = ResourceLocation("chests/woodland_mansion")
-    private val endCityTreasure = ResourceLocation("chests/end_city_treasure")
+    private val abandonedMineshaft = Identifier.parse("chests/abandoned_mineshaft")
+    private val buriedTreasure = Identifier.parse("chests/buried_treasure")
+    private val simpleDungeon = Identifier.parse("chests/simple_dungeon")
+    private val woodlandMansion = Identifier.parse("chests/woodland_mansion")
+    private val endCityTreasure = Identifier.parse("chests/end_city_treasure")
     private val colorModules = arrayOf(
         IRItemRegistry.PINK_MODULE_ITEM,
         IRItemRegistry.RED_MODULE_ITEM,

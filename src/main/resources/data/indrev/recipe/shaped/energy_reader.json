@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "TPT"
+  ],
+  "key": {
+    "C": "indrev:circuit_mk1",
+    "T": "#c:tin_plates",
+    "P": "#c:copper_plates"
+  },
+  "result": {
+    "id": "indrev:energy_reader"
+  }
+}

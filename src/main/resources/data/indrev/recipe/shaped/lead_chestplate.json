@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:lead_ingots"
+  },
+  "result": {
+    "id": "indrev:lead_chestplate"
+  }
+}

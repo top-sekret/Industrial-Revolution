@@ -39,8 +39,8 @@ open class MultiBlockComponent(
     }
 
     fun readNbt(tag: CompoundTag?) {
-        shouldRenderHologram = tag?.getBoolean("ShouldRenderHologram") ?: false
-        variant = tag?.getInt("Variant") ?: 0
+        shouldRenderHologram = tag?.getBooleanOr("ShouldRenderHologram", false) ?: false
+        variant = tag?.getIntOr("Variant", 0) ?: 0
     }
 
     fun writeNbt(tag: CompoundTag): CompoundTag {

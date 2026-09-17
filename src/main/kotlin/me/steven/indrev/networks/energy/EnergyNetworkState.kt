@@ -3,7 +3,6 @@ package me.steven.indrev.networks.energy
 import me.steven.indrev.networks.Network
 import me.steven.indrev.networks.NetworkState
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.NbtUtils
 import net.minecraft.nbt.ListTag
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.core.BlockPos
@@ -43,7 +42,7 @@ class EnergyNetworkState(world: ServerLevel) : NetworkState<EnergyNetwork>(Netwo
         networks.forEach { network ->
             val pos = network.pipes.minByOrNull { it }  ?: return@forEach
             val networkTag = CompoundTag()
-            networkTag.put("Pos", NbtUtils.writeBlockPos(pos))
+            networkTag.putLong("Pos", pos.asLong())
             networkTag.putLong("Energy", (network as EnergyNetwork).energy)
             list.add(networkTag)
         }
@@ -55,12 +54,12 @@ class EnergyNetworkState(world: ServerLevel) : NetworkState<EnergyNetwork>(Netwo
     companion object {
         fun readNbt(tag: CompoundTag, supplier: () -> EnergyNetworkState): EnergyNetworkState {
             val state = supplier()
-            val list = tag.getList("SavedEnergy", 10)
+            val list = tag.getList("SavedEnergy").orElseGet { ListTag() }
 
-            list.forEach { t ->
+            for (t in list) {
                 val networkTag = t as CompoundTag
-                val pos = NbtUtils.readBlockPos(networkTag.getCompound("Pos"))
-                val energy = networkTag.getLong("Energy")
+                val pos = BlockPos.of(networkTag.getLong("Pos").orElse(0L))
+                val energy = networkTag.getLong("Energy").orElse(0L)
                 state.savedEnergy[pos] = energy
             }
 

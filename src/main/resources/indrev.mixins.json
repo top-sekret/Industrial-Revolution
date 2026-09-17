@@ -7,8 +7,6 @@
     "common.MixinAbstractCookingRecipe",
     "common.MixinEnchantmentHelper",
     "common.MixinEntity",
-    "common.MixinItemPredicate",
-    "common.MixinItemStack",
     "common.MixinLivingEntity",
     "common.MixinPiglinBrain",
     "common.MixinPlayerEntity",
@@ -20,7 +18,6 @@
     "client.MixinBuiltChunk",
     "client.MixinClientPlayerInteractionManager",
     "client.MixinGameRenderer",
-    "client.MixinItemRenderer",
     "client.MixinLivingEntityClient",
     "client.MixinMinecraftClient",
     "client.MixinWItemSlot"

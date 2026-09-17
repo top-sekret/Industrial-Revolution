@@ -27,13 +27,13 @@ class SolidInfuserFactoryScreenHandler(
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.solid_infuser_factory", ctx, playerInventory, blockInventory, invPos = 4.85, widgetPos = 0.5)
+        configure("block.indrev.solid_infuser_factory", ctx, playerInventory, blockInventory!!, invPos = 4.85, widgetPos = 0.5)
         withBlockEntity<SolidInfuserFactoryBlockEntity> { blockEntity ->
             val offset = 2.2
 
             for (index in blockEntity.inventoryComponent!!.inventory.inputSlots.indices step 2) {
                 val slot = blockEntity.inventoryComponent!!.inventory.inputSlots[index]
-                val inputSlot = WItemSlot.of(blockInventory, slot, 1, 2)
+                val inputSlot = WItemSlot.of(blockInventory!!, slot, 1, 2)
                 root.add(inputSlot, offset + ((index * 1.4) / 2), 0.6)
             }
 
@@ -43,7 +43,7 @@ class SolidInfuserFactoryScreenHandler(
             }
 
             for ((index, slot) in blockEntity.inventoryComponent!!.inventory.outputSlots.withIndex()) {
-                val outputSlot = WItemSlot.of(blockInventory, slot)
+                val outputSlot = WItemSlot.of(blockInventory!!, slot)
                 root.add(outputSlot, offset + (index * 1.4), 3.8)
                 outputSlot.addChangeListener { _, _, _, _ ->
                     val player = playerInventory.player
@@ -58,7 +58,7 @@ class SolidInfuserFactoryScreenHandler(
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("infuser_factory_screen")

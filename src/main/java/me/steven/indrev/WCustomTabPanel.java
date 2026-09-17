@@ -39,10 +39,10 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,8 +78,8 @@ public class WCustomTabPanel extends WPanel {
     public WPanel setBackgroundPainter(BackgroundPainter painter) {
         return super.setBackgroundPainter(
                 BackgroundPainter.createLightDarkVariants(
-                        BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/panel_light.png")).setPadding(0).setTopPadding(-25),
-                        BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/panel_dark.png")).setPadding(8).setTopPadding(-25)
+                        BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(0).setTopPadding(-25),
+                        BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(8).setTopPadding(-25)
                 ));
     }
 
@@ -307,9 +307,25 @@ public class WCustomTabPanel extends WPanel {
 
         @Environment(EnvType.CLIENT)
         @Override
-        public InputResult onClick(int x, int y, int button) {
-            super.onClick(x, y, button);
+        public InputResult onClick(net.minecraft.client.input.MouseButtonEvent event, boolean doubled) {
+            super.onClick(event, doubled);
+            select();
+            return InputResult.PROCESSED;
+        }
 
+
+        @Environment(EnvType.CLIENT)
+        @Override
+        public InputResult onKeyPressed(net.minecraft.client.input.KeyEvent event) {
+            if (isActivationKey(event.key())) {
+                select();
+                return InputResult.PROCESSED;
+            }
+            return InputResult.IGNORED;
+        }
+
+        @Environment(EnvType.CLIENT)
+        private void select() {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 
             for (WTab tab : tabWidgets) {
@@ -318,24 +334,11 @@ public class WCustomTabPanel extends WPanel {
 
             mainPanel.setSelectedCard(data.getWidget());
             WCustomTabPanel.this.layout();
-            return InputResult.PROCESSED;
-        }
-
-
-        @Environment(EnvType.CLIENT)
-        @Override
-        public InputResult onKeyPressed(int ch, int key, int modifiers) {
-            if (isActivationKey(ch)) {
-                onClick(0, 0, 0);
-                return InputResult.PROCESSED;
-            }
-            return InputResult.IGNORED;
         }
 
         @Environment(EnvType.CLIENT)
         @Override
-        public void paint(GuiGraphics ctx, int x, int y, int mouseX, int mouseY) {
-            PoseStack matrices = ctx.pose();
+        public void paint(GuiGraphicsExtractor ctx, int x, int y, int mouseX, int mouseY) {
             Font renderer = Minecraft.getInstance().font;
             Component title = data.getTitle();
             Icon icon = data.getIcon();
@@ -390,17 +393,17 @@ public class WCustomTabPanel extends WPanel {
     @Environment(EnvType.CLIENT)
     final static class Painters {
         static final BackgroundPainter SELECTED_TAB = BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(new ResourceLocation("indrev", "textures/gui/selected_light.png")).setTopPadding(2),
-                BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/selected_dark.png")).setTopPadding(2)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("indrev", "textures/gui/selected_light.png")).setTopPadding(2),
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/tab/selected_dark.png")).setTopPadding(2)
         );
 
         static final BackgroundPainter UNSELECTED_TAB = BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(new ResourceLocation("indrev", "textures/gui/unselected_light.png")),
-                BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/unselected_dark.png"))
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("indrev", "textures/gui/unselected_light.png")),
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/tab/unselected_dark.png"))
         );
 
-        static final BackgroundPainter SELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/focus.png")).setTopPadding(2);
-        static final BackgroundPainter UNSELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new ResourceLocation("libgui", "textures/widget/tab/focus.png"));
+        static final BackgroundPainter SELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/tab/focus.png")).setTopPadding(2);
+        static final BackgroundPainter UNSELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/tab/focus.png"));
     }
 }
 

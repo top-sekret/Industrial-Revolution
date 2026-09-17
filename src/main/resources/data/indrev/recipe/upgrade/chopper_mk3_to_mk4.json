@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [
+    "indrev:chopper_mk3",
+    "indrev:tier_upgrade_mk4"
+  ],
+  "result": {
+    "id": "indrev:chopper_mk4"
+  }
+}

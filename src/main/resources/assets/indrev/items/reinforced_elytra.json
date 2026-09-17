@@ -1,0 +1,14 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:broken",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "indrev:item/broken_reinforced_elytra"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "indrev:item/reinforced_elytra"
+    }
+  }
+}

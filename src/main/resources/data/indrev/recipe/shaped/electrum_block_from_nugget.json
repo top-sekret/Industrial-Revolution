@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NNN",
+    "NNN"
+  ],
+  "key": {
+    "N": "#c:electrum_nuggets"
+  },
+  "result": {
+    "id": "indrev:electrum_ingot"
+  }
+}

@@ -24,25 +24,25 @@ class SolidInfuserScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
     init {
         val root = WGridPanel()
         setRootPanel(root)
-        configure("block.indrev.solid_infuser", ctx, playerInventory, blockInventory)
+        configure("block.indrev.solid_infuser", ctx, playerInventory, blockInventory!!)
 
-        val firstInput = WItemSlot.of(blockInventory, 2)
+        val firstInput = WItemSlot.of(blockInventory!!, 2)
         root.add(firstInput, 2.9, 1.8)
 
-        val secondInput = WItemSlot.of(blockInventory, 3)
+        val secondInput = WItemSlot.of(blockInventory!!, 3)
         root.add(secondInput, 4.0, 1.8)
 
         val processWidget = query<SolidInfuserBlockEntity, WCustomBar> { be -> processBar(be, SolidInfuserBlockEntity.CRAFTING_COMPONENT_ID) }
         root.add(processWidget, 5.15, 1.8)
 
-        val outputSlot = WItemSlot.outputOf(blockInventory, 4)
+        val outputSlot = WItemSlot.outputOf(blockInventory!!, 4)
         outputSlot.isInsertingAllowed = false
         root.add(outputSlot, 6.6, 1.8)
 
         root.validate(this)
     }
 
-    override fun stillValid(player: Player?): Boolean = true
+    override fun stillValid(player: Player): Boolean = true
 
     companion object {
         val SCREEN_ID = identifier("infuser")

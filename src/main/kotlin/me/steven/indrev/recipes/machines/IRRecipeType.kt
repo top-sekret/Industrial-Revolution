@@ -10,9 +10,9 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.RecipeType
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
-class IRRecipeType<T : IRRecipe>(val id: ResourceLocation) : IRecipeGetter<T>, RecipeType<T> {
+class IRRecipeType<T : IRRecipe>(val id: Identifier) : IRecipeGetter<T>, RecipeType<T> {
 
     private val recipeCache: Multimap<Item, T> = HashMultimap.create()
     private val fluidOnlyRecipeCache:  Multimap<FluidVariant, T> = HashMultimap.create()
@@ -21,7 +21,7 @@ class IRRecipeType<T : IRRecipe>(val id: ResourceLocation) : IRecipeGetter<T>, R
         if (itemStack.isEmpty) return emptyList()
         else if (recipeCache.containsKey(itemStack.item)) return recipeCache[itemStack.item]
         val matches = ImmutableList.copyOf(
-            world.recipeManager.getRecipes(this).values
+            world.recipeAccess().getRecipes(this).values
                 .filter { recipe -> recipe.input.any { it.ingredient.test(itemStack) } }
         )
         recipeCache.putAll(itemStack.item, matches)
@@ -31,7 +31,7 @@ class IRRecipeType<T : IRRecipe>(val id: ResourceLocation) : IRecipeGetter<T>, R
     override fun getMatchingRecipe(world: ServerLevel, fluidInput: FluidVariant): Collection<T> {
         if (fluidOnlyRecipeCache.containsKey(fluidInput)) return fluidOnlyRecipeCache[fluidInput]
         val matches = ImmutableList.copyOf(
-            world.recipeManager.getRecipes(this).values
+            world.recipeAccess().getRecipes(this).values
                 .filter { recipe -> recipe is IRFluidRecipe && recipe.fluidInput.any { it.resource == fluidInput } }
         )
         fluidOnlyRecipeCache.putAll(fluidInput, matches)

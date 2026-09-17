@@ -1,0 +1,26 @@
+{
+  "type": "indrev:modules",
+  "ingredients": [
+    {
+      "ingredient": "indrev:circuit_mk4"
+    },
+    {
+      "ingredient": "#c:silver_plates"
+    },
+    {
+      "ingredient": "#c:silver_plates"
+    },
+    {
+      "ingredient": "indrev:enriched_nikolite_ingot"
+    },
+    {
+      "ingredient": "indrev:enriched_nikolite_ingot"
+    }
+  ],
+  "output": [
+    {
+      "item": "indrev:module_looting"
+    }
+  ],
+  "processTime": 400
+}

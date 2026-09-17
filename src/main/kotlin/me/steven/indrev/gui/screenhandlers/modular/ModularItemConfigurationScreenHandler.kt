@@ -22,16 +22,16 @@ import net.minecraft.world.item.Item
 import net.minecraft.network.FriendlyByteBuf
 import me.steven.indrev.utils.literal
 import me.steven.indrev.utils.translatable
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.core.Registry
 
 class ModularItemConfigurationScreenHandler(playerInventory: Inventory) : LightweightGuiDescription() {
 
     val iconProvider: (Item) -> Icon? = { item ->
         val id = BuiltInRegistries.ITEM.getKey(item)
-        val textureId = ResourceLocation(id.namespace, "textures/item/${id.path}.png")
+        val textureId = Identifier.fromNamespaceAndPath(id.namespace, "textures/item/${id.path}.png")
         Icon { ctx, x, y, size ->
             if (item is IRGamerAxeItem)
                 ScreenDrawing.texturedRect(ctx, x, y, size, size, textureId, 0f, 0f, 1f, 0.14285714f, -1)
@@ -56,27 +56,23 @@ class ModularItemConfigurationScreenHandler(playerInventory: Inventory) : Lightw
                     val icon = iconProvider(moduleItem!!)
                     val moduleBox = WBox(Axis.VERTICAL)
                     moduleBox.add(object : WWidget() {
-                        override fun paint(ctx: GuiGraphics, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+                        override fun paint(ctx: GuiGraphicsExtractor, x: Int, y: Int, mouseX: Int, mouseY: Int) {
                             icon?.paint(ctx, x, y, width)
                         }
 
-                        override fun addTooltip(tooltip: TooltipBuilder?) {
-                            tooltip?.add(translatable(moduleItem.descriptionId))
+                        override fun addTooltip(tooltip: TooltipBuilder) {
+                            tooltip.add(translatable(moduleItem.descriptionId))
                         }
                     })
                     val maxLevel = module.getMaxInstalledLevel(stack)
                     val slider = object : WSlider(0, maxLevel, Axis.HORIZONTAL) {
-                        override fun addTooltip(tooltip: TooltipBuilder?) {
-                            tooltip?.add(literal("${value * 100 / maxLevel}%"))
+                        override fun addTooltip(tooltip: TooltipBuilder) {
+                            tooltip.add(literal("${value * 100 / maxLevel}%"))
                         }
                     }
                     slider.value = module.getLevel(stack)
                     slider.setDraggingFinishedListener { value ->
-                        val buf = FriendlyByteBuf(Unpooled.buffer())
-                        buf.writeUtf(module.key)
-                        buf.writeInt(value)
-                        buf.writeInt(slot)
-                        ClientPlayNetworking.send(UpdateModularToolLevelPacket.UPDATE_MODULAR_TOOL_LEVEL, buf)
+                        ClientPlayNetworking.send(UpdateModularToolLevelPacket.Payload(module.key, value, slot))
                     }
                     moduleBox.add(slider)
                     tabPanel.add(moduleBox)
