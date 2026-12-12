@@ -2,6 +2,7 @@ package me.steven.indrev.blocks.models.pipes
 
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.blockentities.cables.BasePipeBlockEntity
+import me.steven.indrev.blocks.machine.pipes.BasePipeBlock
 import me.steven.indrev.utils.identifier
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh
@@ -117,9 +118,11 @@ abstract class BasePipeBlockStateModel(val tier: Tier, val type: String) : Block
         random: RandomSource,
         cull: Predicate<Direction?>
     ) {
-        val blockEntity = level.getBlockEntity(pos) as? BasePipeBlockEntity ?: return
-        if (blockEntity.coverState != null) {
-            val coverState = blockEntity.coverState!!
+        // 26.2: the destroy-crack pass re-emits with BlockAndTintGetter.EMPTY (no BE), so a
+        // missing BE must fall back to the bare core mesh instead of aborting.
+        val blockEntity = level.getBlockEntity(pos) as? BasePipeBlockEntity
+        if (blockEntity?.coverState != null) {
+            val coverState = blockEntity!!.coverState!!
             val model = Minecraft.getInstance().modelManager.blockStateModelSet.get(coverState)
             val color = 255 shl 24 or (Minecraft.getInstance().blockColors.getTintSource(coverState, 0)?.colorInWorld(coverState, level, pos) ?: -1)
 
@@ -140,12 +143,15 @@ abstract class BasePipeBlockStateModel(val tier: Tier, val type: String) : Block
         }
 
         meshArray[0]?.outputTo(emitter)
-        if (blockEntity.connections.containsKey(Direction.NORTH)) meshArray[1]?.outputTo(emitter)
-        if (blockEntity.connections.containsKey(Direction.EAST)) meshArray[2]?.outputTo(emitter)
-        if (blockEntity.connections.containsKey(Direction.SOUTH)) meshArray[3]?.outputTo(emitter)
-        if (blockEntity.connections.containsKey(Direction.WEST)) meshArray[4]?.outputTo(emitter)
-        if (blockEntity.connections.containsKey(Direction.UP)) meshArray[5]?.outputTo(emitter)
-        if (blockEntity.connections.containsKey(Direction.DOWN)) meshArray[6]?.outputTo(emitter)
+        if (blockEntity == null) return
+        // 26.2: only CONNECTED draws an arm (1.20 filtered via getRenderData); containsKey would
+        // also match WRENCHED entries and disagree with the selection shape.
+        if (blockEntity.connections[Direction.NORTH] == BasePipeBlock.ConnectionType.CONNECTED) meshArray[1]?.outputTo(emitter)
+        if (blockEntity.connections[Direction.EAST] == BasePipeBlock.ConnectionType.CONNECTED) meshArray[2]?.outputTo(emitter)
+        if (blockEntity.connections[Direction.SOUTH] == BasePipeBlock.ConnectionType.CONNECTED) meshArray[3]?.outputTo(emitter)
+        if (blockEntity.connections[Direction.WEST] == BasePipeBlock.ConnectionType.CONNECTED) meshArray[4]?.outputTo(emitter)
+        if (blockEntity.connections[Direction.UP] == BasePipeBlock.ConnectionType.CONNECTED) meshArray[5]?.outputTo(emitter)
+        if (blockEntity.connections[Direction.DOWN] == BasePipeBlock.ConnectionType.CONNECTED) meshArray[6]?.outputTo(emitter)
     }
 
     companion object {

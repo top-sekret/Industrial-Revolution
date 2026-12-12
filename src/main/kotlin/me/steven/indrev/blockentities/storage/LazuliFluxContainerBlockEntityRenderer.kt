@@ -95,14 +95,16 @@ class LazuliFluxContainerBlockEntityRenderer : BlockEntityRenderer<LazuliFluxCon
         val g = ((state.color shr 8) and 0xFF) / 255f
         val b = (state.color and 0xFF) / 255f
 
-        val maxU = sprite.getU(4f)
-        val minU = sprite.getU(floor(width * 16).toFloat())
+        // 26.2: getU/getV take normalized [0,1] fractions; these were 0-16 pixel offsets.
+        val maxU = sprite.getU(4f / 16f)
+        val minU = sprite.getU(floor(width * 16).toFloat() / 16f)
         val v0 = sprite.getV(0f)
-        val v1 = sprite.getV(16f)
+        val v1 = sprite.getV(16f / 16f)
 
         collector.submitCustomGeometry(poseStack, renderType, { pose, buffer ->
             fun vertex(x: Float, y: Float, u: Float, v: Float, alpha: Float = a) {
-                buffer.addVertex(pose, x, y, 0.0f).setColor(r, g, b, alpha).setUv(u, v).setLight(EMISSIVE_LIGHT).setOverlay(OverlayTexture.NO_OVERLAY)
+                // 26.2: the entity vertex format requires a normal; omitting it throws "Missing elements in vertex".
+                buffer.addVertex(pose, x, y, 0.0f).setColor(r, g, b, alpha).setUv(u, v).setLight(EMISSIVE_LIGHT).setOverlay(OverlayTexture.NO_OVERLAY).setNormal(0f, 0f, 1f)
             }
 
             // main level quad (x from 0.25 to maxX, full height)

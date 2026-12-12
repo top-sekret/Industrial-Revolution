@@ -11,6 +11,10 @@ import me.steven.indrev.blockentities.miningrig.DrillRenderState
 import me.steven.indrev.blockentities.solarpowerplant.HeliostatBlockEntity
 import me.steven.indrev.blockentities.solarpowerplant.HeliostatRenderState
 import me.steven.indrev.blockentities.solarpowerplant.SolarPowerPlantTowerBlockEntity
+import me.steven.indrev.blockentities.cables.BasePipeBlockEntity
+import me.steven.indrev.blockentities.cables.PipeBERState
+import me.steven.indrev.blockentities.MachineWorkingOverlayBER
+import me.steven.indrev.blockentities.cables.PipeBlockEntityRenderer
 import me.steven.indrev.blockentities.storage.TankBlockEntity
 import me.steven.indrev.blockentities.storage.TankRenderState
 import me.steven.indrev.components.multiblock.MultiblockRenderState
@@ -142,7 +146,15 @@ object IndustrialRevolutionClient : ClientModInitializer {
         MachineRegistry.HEAT_GENERATOR_REGISTRY.registerBlockEntityRenderer { _ -> HeatGeneratorBlockEntityRenderer() }
         MachineRegistry.LASER_EMITTER_REGISTRY.registerBlockEntityRenderer { _ -> LaserBlockEntityRenderer() }
         MachineRegistry.STEAM_TURBINE_REGISTRY.registerBlockEntityRenderer { _ -> MultiblockBlockEntityRenderer<SteamTurbineBlockEntity> { be -> be.multiblockComponent!! } }
+        // 26.2: emissive machine working overlays (electric furnace, solid infuser) are drawn via BER FULL_LIGHT
+        MachineRegistry.ELECTRIC_FURNACE_REGISTRY.registerBlockEntityRenderer { _ -> MachineWorkingOverlayBER() }
+        MachineRegistry.SOLID_INFUSER_REGISTRY.registerBlockEntityRenderer { _ -> MachineWorkingOverlayBER() }
         BlockEntityRendererRegistry.register<TankBlockEntity, TankRenderState>(IRBlockRegistry.TANK_BLOCK_ENTITY) { _ -> TankBlockEntityRenderer() }
+        // 26.2: cable emissive center overlay is drawn via BER FULL_LIGHT (chunk mesh can't do per-quad fullbright)
+        BlockEntityRendererRegistry.register<BasePipeBlockEntity, PipeBERState>(IRBlockRegistry.COVERABLE_BLOCK_ENTITY_TYPE_MK1) { _ -> PipeBlockEntityRenderer() }
+        BlockEntityRendererRegistry.register<BasePipeBlockEntity, PipeBERState>(IRBlockRegistry.COVERABLE_BLOCK_ENTITY_TYPE_MK2) { _ -> PipeBlockEntityRenderer() }
+        BlockEntityRendererRegistry.register<BasePipeBlockEntity, PipeBERState>(IRBlockRegistry.COVERABLE_BLOCK_ENTITY_TYPE_MK3) { _ -> PipeBlockEntityRenderer() }
+        BlockEntityRendererRegistry.register<BasePipeBlockEntity, PipeBERState>(IRBlockRegistry.COVERABLE_BLOCK_ENTITY_TYPE_MK4) { _ -> PipeBlockEntityRenderer() }
         BlockEntityRendererRegistry.register<DrillBlockEntity, DrillRenderState>(IRBlockRegistry.DRILL_BLOCK_ENTITY_TYPE) { _ -> DrillBlockEntityRenderer() }
         BlockEntityRendererRegistry.register<CapsuleBlockEntity, CapsuleRenderState>(IRBlockRegistry.CAPSULE_BLOCK_ENTITY) { ctx -> CapsuleBlockEntityRenderer(ctx) }
         BlockEntityRendererRegistry.register<BiomassComposterBlockEntity, BlockEntityRenderState>(IRBlockRegistry.BIOMASS_COMPOSTER_BLOCK_ENTITY) { _ -> BiomassComposterBlockEntityRenderer() }

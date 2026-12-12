@@ -58,6 +58,19 @@ abstract class BasePipeBlock(settings: Properties, val tier: Tier, val type: Net
         else getShape(blockEntity)
     }
 
+    // 26.2: the selection outline / rendering shape comes from Block.getShape (the old getOutlineShape),
+    // NOT from getCollisionShape — without this override the pipe outlines as a full cube.
+    override fun getShape(
+        state: BlockState,
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape {
+        val blockEntity = level.getBlockEntity(pos) as? BasePipeBlockEntity ?: return Shapes.block()
+        return if (blockEntity.coverState != null) Shapes.block()
+        else getShape(blockEntity)
+    }
+
     override fun hasDynamicShape(): Boolean = true
 
     override fun attack(state: BlockState, world: Level, pos: BlockPos, player: Player) {

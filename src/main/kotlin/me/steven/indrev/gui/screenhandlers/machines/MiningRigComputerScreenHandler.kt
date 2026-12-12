@@ -44,7 +44,7 @@ class MiningRigComputerScreenHandler(syncId: Int, playerInventory: Inventory, ct
 
             root.add(WText(literal("Insert"), HorizontalAlignment.CENTER, 0x8080), 7.5, 1.9)
             root.add(WText(literal("data card"), HorizontalAlignment.CENTER, 0x8080), 7.5, 2.6)
-            val cardSlot = WTooltipedItemSlot.of(blockInventory!!, 0, translatable("gui.indrev.scan_output_slo1t_type"))
+            val cardSlot = WTooltipedItemSlot.of(blockInventory!!, 0, translatable("gui.indrev.scan_output_slot_type"))
             root.add(cardSlot, 7.0, 3.3)
 
             root.add(WText(translatable("block.indrev.drill.active"), HorizontalAlignment.CENTER, 0x8080), 3.35, 1.0)

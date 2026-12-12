@@ -20,6 +20,14 @@ class DuctBlock(settings: Properties) : HorizontalFacingBlock(settings) {
         Direction.EAST -> FACING_EAST
         else -> FACING_NORTH
     }
+
+    // 26.2: the selection outline reads getShape (not getCollisionShape); mirror the custom shape.
+    override fun getShape(
+        state: BlockState,
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = getCollisionShape(state, level, pos, context)
     companion object {
         private val FACING_SOUTH: VoxelShape = box(2.0, 0.0, 0.0, 14.0, 14.0, 14.0)
         private val FACING_NORTH: VoxelShape = box(2.0, 0.0, 2.0, 14.0, 14.0, 16.0)

@@ -78,8 +78,8 @@ public class WCustomTabPanel extends WPanel {
     public WPanel setBackgroundPainter(BackgroundPainter painter) {
         return super.setBackgroundPainter(
                 BackgroundPainter.createLightDarkVariants(
-                        BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(0).setTopPadding(-25),
-                        BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(8).setTopPadding(-25)
+                        BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_light.png")).setPadding(0).setTopPadding(-25),
+                        BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_dark.png")).setPadding(8).setTopPadding(-25)
                 ));
     }
 

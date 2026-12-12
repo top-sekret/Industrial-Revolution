@@ -165,9 +165,9 @@ class RancherScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Contain
         val offset = 178 - rootPanel.width
         (rootPanel as WCustomTabPanel).setForceBackgroundPainter(
             BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_light.png")).setPadding(8).setLeftPadding(0)
                     .setRightPadding(offset).setTopPadding(-25),
-                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_dark.png")).setPadding(8)
                     .setRightPadding(offset)
             ))
     }

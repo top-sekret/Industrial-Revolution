@@ -22,8 +22,8 @@ import kotlin.math.atan2
 val isClient = FabricLoader.getInstance().environmentType == EnvType.CLIENT
 
 val UPGRADE_SLOT_PANEL_PAINTER: BackgroundPainter = BackgroundPainter.createLightDarkVariants(
-    BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(4),
-    BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(4)
+    BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_light.png")).setPadding(4),
+    BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_dark.png")).setPadding(4)
 )
 
 fun draw2Colors(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, color1: Long, color2: Long) {

@@ -39,6 +39,14 @@ class SulfurCrystalBlock(settings: Properties) : Block(settings) {
         else -> UP_SHAPE
     }
 
+    // 26.2: the selection outline reads getShape (not getCollisionShape); mirror the custom shape.
+    override fun getShape(
+        state: BlockState,
+        level: net.minecraft.world.level.BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = getCollisionShape(state, level, pos, context)
+
     override fun neighborChanged(
         state: BlockState,
         level: Level,

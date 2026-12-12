@@ -54,8 +54,9 @@ open class AOEMachineBlockEntityRenderer : BlockEntityRenderer<AOEMachineBlockEn
             val a = ((color shr 24) and 0xFF) / 255f
             collector.submitCustomGeometry(poseStack, RenderTypes.lines(), { pose, buffer ->
                 fun line(x1: Double, y1: Double, z1: Double, x2: Double, y2: Double, z2: Double) {
-                    buffer.addVertex(pose, x1.toFloat(), y1.toFloat(), z1.toFloat()).setColor(r, g, b, a)
-                    buffer.addVertex(pose, x2.toFloat(), y2.toFloat(), z2.toFloat()).setColor(r, g, b, a)
+                    // 26.2: the lines vertex format requires a normal and a line width in addition to position+color.
+                    buffer.addVertex(pose, x1.toFloat(), y1.toFloat(), z1.toFloat()).setColor(r, g, b, a).setNormal(0f, 1f, 0f).setLineWidth(1f)
+                    buffer.addVertex(pose, x2.toFloat(), y2.toFloat(), z2.toFloat()).setColor(r, g, b, a).setNormal(0f, 1f, 0f).setLineWidth(1f)
                 }
 
                 val x1 = box.minX

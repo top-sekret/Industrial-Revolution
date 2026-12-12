@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.renderer.v1.Renderer
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadTransform
 import net.fabricmc.fabric.api.client.renderer.v1.model.FabricBlockStateModel
 import net.minecraft.client.renderer.block.BlockAndTintGetter
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel
@@ -17,6 +16,7 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
+
 import net.minecraft.data.AtlasIds
 import net.minecraft.client.resources.model.ModelBaker
 import net.minecraft.client.resources.model.ModelDebugName
@@ -49,6 +49,11 @@ open class MachineBlockStateModel(val id: String) : BlockStateModel, FabricBlock
 
     var defaultMesh: Mesh? = null
     var workingStateMesh: Mesh? = null
+    // 26.2: emissive working overlays can't be fullbright in the chunk mesh (per-quad emissive is
+    // write-only), so MachineWorkingOverlayBER draws this mesh (only the emissive working overlays,
+    // all directions, unrotated — facing rotation is applied via poseStack at submit time) with
+    // FULL_LIGHT while the BE's workingState is true.
+    var emissiveWorkingMesh: Mesh? = null
 
     fun factoryOverlay() {
         overlayIds.add(blockSpriteId("block/factory_overlay"))
@@ -67,6 +72,17 @@ open class MachineBlockStateModel(val id: String) : BlockStateModel, FabricBlock
 
         buildDefaultMesh()
         buildWorkingStateMesh()
+        buildEmissiveWorkingMesh()
+    }
+
+    fun buildEmissiveWorkingMesh() {
+        val builder = Renderer.get().mutableMesh()
+        val emitter = builder.emitter()
+
+        for (direction in Direction.values()) {
+            workingOverlays.forEach { overlay -> if (overlay != null && emissives.contains(overlay)) emitter.draw(direction, overlay, -1) }
+        }
+        emissiveWorkingMesh = builder.immutableCopy()
     }
 
     private fun processSprites(ids: List<Identifier>, arr: Array<TextureAtlasSprite?>, materials: net.minecraft.client.resources.model.sprite.MaterialBaker) {
@@ -106,9 +122,10 @@ open class MachineBlockStateModel(val id: String) : BlockStateModel, FabricBlock
     //don't judge me
     fun isEmissive(sprite: TextureAtlasSprite?) = sprite?.contents()?.name()?.toString()?.contains("emissive") == true
 
-    override fun collectParts(random: RandomSource, parts: MutableList<BlockStateModelPart>) {
-        // dynamic model - geometry is emitted in emitQuads
-    }
+    // 26.2: do NOT put crack geometry in collectParts - Fabric's LevelRendererMixin cancels it
+    // and re-runs the crack pass through FabricBlockStateModel.emitQuads with
+    // BlockAndTintGetter.EMPTY; see emitQuads for the BE-less fallback.
+    override fun collectParts(random: RandomSource, parts: MutableList<BlockStateModelPart>) {}
 
     // 26.2: AtlasManager is keyed by atlas definition id, not texture location
     override fun particleMaterial(): Material.Baked = Material.Baked(baseSprite ?: Minecraft.getInstance().atlasManager.getAtlasOrThrow(AtlasIds.BLOCKS).missingSprite(), false)
@@ -123,22 +140,54 @@ open class MachineBlockStateModel(val id: String) : BlockStateModel, FabricBlock
         random: RandomSource,
         cull: Predicate<Direction?>
     ) {
-        val block = state.block as? MachineBlock ?: return
-        val direction = block.getFacing(state)
-        val blockEntity = level.getBlockEntity(pos) as? MachineBlockEntity<*> ?: return
-        emitter.pushTransform(rotateQuads(direction))
-        val m = if (blockEntity.workingState) workingStateMesh else defaultMesh
-        m?.outputTo(emitter)
-        emitter.popTransform()
+        state.block as? MachineBlock ?: return
+        // 26.2: the destroy-crack pass re-emits through emitQuads with BlockAndTintGetter.EMPTY
+        // (no chunk, no block entities), so the BE lookup must not abort the emission.
+        val blockEntity = level.getBlockEntity(pos) as? MachineBlockEntity<*>
+        val rotY = facingRotationY(state)
+        for (dir in Direction.values()) {
+            emitter.draw(dir, baseSprite!!, -1, rotY)
+            if (blockEntity?.workingState == true) workingOverlays.forEach { if (it != null) emitter.draw(dir, it, -1, rotY) }
+            overlays.forEach { if (it != null) emitter.draw(dir, it, -1, rotY) }
+        }
+    }
+
+    // 26.2: rotation is applied per-vertex in draw() instead of via pushTransform, so Indigo
+    // samples light/AO AFTER rotation (a pushed transform runs before the renderer's shading
+    // transform and leaves faces lit for their unrotated direction) and cullFace() can name the
+    // final world direction for proper neighbor culling.
+    protected fun facingRotationY(state: BlockState): Float {
+        val direction = (state.block as? MachineBlock)?.getFacing(state) ?: return 0f
+        return when (direction) {
+            Direction.EAST -> 270f
+            Direction.SOUTH -> 180f
+            Direction.WEST -> 90f
+            else -> 0f
+        }
     }
 
     protected fun QuadEmitter.draw(
         side: Direction,
         sprite: TextureAtlasSprite,
-        color: Int = -1
+        color: Int = -1,
+        rotY: Float = 0f
     ) {
-        chunkLayer(ChunkSectionLayer.CUTOUT)
         square(side, 0f, 0f, 1f, 1f, 0f)
+        if (rotY != 0f) {
+            val q = Axis.YP.rotationDegrees(rotY)
+            val tmp = Vector3f()
+            for (i in 0..3) {
+                copyPos(i, tmp)
+                tmp.sub(0.5f, 0.5f, 0.5f).rotate(q).add(0.5f, 0.5f, 0.5f)
+                pos(i, tmp)
+                if (hasNormal(i)) {
+                    copyNormal(i, tmp)
+                    tmp.rotate(q)
+                    normal(i, tmp)
+                }
+            }
+            cullFace(rotatedDirection(side, rotY))
+        }
         materialBake(Material.Baked(sprite, false), 0)
         if (color != -1) color(0, color)
         if (emissives.contains(sprite))
@@ -146,45 +195,32 @@ open class MachineBlockStateModel(val id: String) : BlockStateModel, FabricBlock
         val uv =
             if (sprite.contents().width() == 16 && sprite.contents().height() == 16) MachineTextureUV.FULL
             else MachineTextureUV.BY_DIRECTION[side]!!
-        uv(0, sprite.getU(uv.u1), sprite.getV(uv.v1))
-        uv(1, sprite.getU(uv.u1), sprite.getV(uv.v2))
-        uv(2, sprite.getU(uv.u2), sprite.getV(uv.v2))
-        uv(3, sprite.getU(uv.u2), sprite.getV(uv.v1))
+        // 26.2: getU/getV take a normalized [0,1] fraction of the sprite, not pixel offsets, so
+        // MachineTextureUV (0-16 space, Blockbench convention, v=0 at the sprite top) is divided by 16.
+        // No V flip: vanilla FaceBakery packs UVPair.pack(sprite.getU(fu), sprite.getV(fv)) directly —
+        // the atlas is stored top-down and GL v=0 is the first (top) row, same as Fabric's QuadSpriteBaker.
+        uv(0, sprite.getU(uv.u1 / 16f), sprite.getV(uv.v1 / 16f))
+        uv(1, sprite.getU(uv.u1 / 16f), sprite.getV(uv.v2 / 16f))
+        uv(2, sprite.getU(uv.u2 / 16f), sprite.getV(uv.v2 / 16f))
+        uv(3, sprite.getU(uv.u2 / 16f), sprite.getV(uv.v1 / 16f))
+        // 26.2 FIX: materialBake()'s postMaterialBake (atlas binding) clobbers the packed quad
+        // header bits, resetting the chunk layer to SOLID — transparent overlays then render as
+        // opaque sheets (flat monocolored faces). Set the layer LAST, like fromBakedQuad does.
+        chunkLayer(ChunkSectionLayer.CUTOUT)
         emit()
     }
 
-    /**
-     * Original code belongs to Haven-King.
-     * Source: https://github.com/Haven-King/Automotion
-     */
-    fun rotateQuads(direction: Direction): QuadTransform = QuadTransform { q ->
-        val rotate = Axis.YP.rotationDegrees(
-            when (direction) {
-                Direction.NORTH -> 0f
-                Direction.EAST -> 270f
-                Direction.SOUTH -> 180f
-                Direction.WEST -> 90f
-                else -> 0f
-            }
-        )
-
-        val tmp = Vector3f()
-        for (i in 0..3) {
-            q.copyPos(i, tmp)
-            tmp.add(-0.5f, -0.5f, -0.5f)
-            tmp.rotate(rotate)
-            tmp.add(0.5f, 0.5f, 0.5f)
-            q.pos(i, tmp)
-
-            if (q.hasNormal(i)) {
-                q.copyNormal(i, tmp)
-                tmp.rotate(rotate)
-                q.normal(i, tmp)
-            }
+    private fun rotatedDirection(side: Direction, rotY: Float): Direction {
+        val v = Vector3f(side.stepX.toFloat(), side.stepY.toFloat(), side.stepZ.toFloat())
+        v.rotate(Axis.YP.rotationDegrees(rotY))
+        val x = Math.round(v.x)
+        val y = Math.round(v.y)
+        val z = Math.round(v.z)
+        return when {
+            y != 0 -> if (y > 0) Direction.UP else Direction.DOWN
+            x != 0 -> if (x > 0) Direction.EAST else Direction.WEST
+            else -> if (z > 0) Direction.SOUTH else Direction.NORTH
         }
-        q.cullFace(null)
-        q.nominalFace(direction)
-        true
     }
 
     enum class MachineTextureUV(val direction: Direction?, val u1: Float, val v1: Float, val u2: Float, val v2: Float) {

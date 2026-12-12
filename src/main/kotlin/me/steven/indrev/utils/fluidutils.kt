@@ -169,15 +169,18 @@ fun drawFluidInTank(
     ms: PoseStack,
     collector: SubmitNodeCollector,
     fluid: FluidVariant,
-    fill: Float
+    fill: Float,
+    // 26.2: caller-resolved tint (FluidVariantRendering.getColor - biome aware in-world).
+    // BaseFluid.color no longer exists; -1 falls back to white.
+    color: Int = -1
 ) {
     val width = 1.8f / 16f
     var fill = fill
     val sprite = Minecraft.getInstance().modelManager.fluidStateModelSet.get(fluid.fluid.defaultFluidState()).stillMaterial().sprite()
-    val color = (fluid.fluid as? BaseFluid)?.color ?: -1
-    val r = ((color shr 16) and 0xFF) / 255f
-    val g = ((color shr 8) and 0xFF) / 255f
-    val b = (color and 0xFF) / 255f
+    val tint = if (color == -1) 0xFFFFFF else color
+    val r = ((tint shr 16) and 0xFF) / 255f
+    val g = ((tint shr 8) and 0xFF) / 255f
+    val b = (tint and 0xFF) / 255f
 
     // Make sure fill is within [TANK_W, 1 - TANK_W]
     fill = width + (1 - 2 * width) * Math.min(1f, Math.max(fill, 0f))
@@ -190,13 +193,15 @@ fun drawFluidInTank(
         bottomHeight = 1 - fill
     }
 
+    // 26.2: getU/getV take normalized [0,1] fractions; 16f (full sprite) becomes 1f.
     val u0 = sprite.getU(0f)
-    val u1 = sprite.getU(16f)
+    val u1 = sprite.getU(1f)
     val v0 = sprite.getV(0f)
-    val v1 = sprite.getV(16f)
+    val v1 = sprite.getV(1f)
     collector.submitCustomGeometry(ms, RenderTypes.entityTranslucent(sprite.atlasLocation()), { pose, buffer ->
         fun vertex(x: Float, y: Float, z: Float, u: Float, v: Float) {
-            buffer.addVertex(pose, x, y, z).setColor(r, g, b, 1f).setUv(u, v).setLight(FULL_LIGHT).setOverlay(OverlayTexture.NO_OVERLAY)
+            // 26.2: the entity vertex format requires a normal; omitting it throws "Missing elements in vertex".
+            buffer.addVertex(pose, x, y, z).setColor(r, g, b, 1f).setUv(u, v).setLight(FULL_LIGHT).setOverlay(OverlayTexture.NO_OVERLAY).setNormal(0f, 1f, 0f)
         }
 
         // side faces
@@ -220,16 +225,17 @@ fun drawFluidInTank(
         vertex(1 - width, bottomHeight, 1 - width, u1, v1)
         vertex(1 - width, bottomHeight, width, u0, v1)
 
-        // top cap
+        // top cap (CCW seen from above: +Z then +X edges -> normal +Y; the previous order
+        // wound it -Y and the cap was backface-culled, leaving the fluid top dark/see-through)
         vertex(width, topHeight, width, u0, v0)
-        vertex(1 - width, topHeight, width, u1, v0)
+        vertex(width, topHeight, 1 - width, u1, v0)
         vertex(1 - width, topHeight, 1 - width, u1, v1)
-        vertex(width, topHeight, 1 - width, u0, v1)
+        vertex(1 - width, topHeight, width, u0, v1)
 
-        // bottom cap
-        vertex(width, bottomHeight, 1 - width, u0, v0)
-        vertex(1 - width, bottomHeight, 1 - width, u1, v0)
-        vertex(1 - width, bottomHeight, width, u1, v1)
-        vertex(width, bottomHeight, width, u0, v1)
+        // bottom cap (CCW seen from below: +X then +Z edges -> normal -Y)
+        vertex(width, bottomHeight, width, u0, v0)
+        vertex(1 - width, bottomHeight, width, u1, v0)
+        vertex(1 - width, bottomHeight, 1 - width, u1, v1)
+        vertex(width, bottomHeight, 1 - width, u0, v1)
     })
 }

@@ -55,10 +55,11 @@ class LazuliFluxContainerBlockStateModel(id: String) : MachineBlockStateModel("l
         val blockEntity = level.getBlockEntity(pos) as? LazuliFluxContainerBlockEntity ?: return
 
         blockEntity.transferConfig.forEach { side, mode ->
+            val rotY = facingRotationY(state)
             if (mode.input && overlays[1] != null) {
-                emitter.draw(side, overlays[1]!!)
+                emitter.draw(side, overlays[1]!!, -1, rotY)
             } else if (mode.output && overlays[2] != null) {
-                emitter.draw(side, overlays[2]!!)
+                emitter.draw(side, overlays[2]!!, -1, rotY)
             }
         }
     }

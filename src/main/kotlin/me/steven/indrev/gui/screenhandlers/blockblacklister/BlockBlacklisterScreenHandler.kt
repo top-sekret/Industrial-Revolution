@@ -91,8 +91,8 @@ class BlockBlacklisterScreenHandler : LightweightGuiDescription() {
 
     override fun addPainters() {
         rootPanel.backgroundPainter = BackgroundPainter.createLightDarkVariants(
-            BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath(LibGuiCommon.MOD_ID, "textures/widget/panel_light.png")).setRightPadding(-35),
-            BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath(LibGuiCommon.MOD_ID, "textures/widget/panel_dark.png")).setRightPadding(-35)
+            BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath(LibGuiCommon.MOD_ID, "textures/gui/sprites/widget/panel_light.png")).setRightPadding(-35),
+            BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath(LibGuiCommon.MOD_ID, "textures/gui/sprites/widget/panel_dark.png")).setRightPadding(-35)
         )
     }
 

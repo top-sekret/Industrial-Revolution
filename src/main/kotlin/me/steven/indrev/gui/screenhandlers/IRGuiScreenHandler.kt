@@ -45,9 +45,9 @@ open class IRGuiScreenHandler(
         val offset = 170 - rootPanel.width
         rootPanel.backgroundPainter =
             BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_light.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_light.png")).setPadding(8)
                     .setRightPadding(offset),
-                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/widget/panel_dark.png")).setPadding(8)
+                BackgroundPainter.createNinePatch(Identifier.fromNamespaceAndPath("libgui", "textures/gui/sprites/widget/panel_dark.png")).setPadding(8)
                     .setRightPadding(offset)
             )
     }

@@ -61,7 +61,7 @@ class DrillBlockEntityRenderer : BlockEntityRenderer<DrillBlockEntity, DrillRend
         poseStack.translate(-0.5, state.position, -0.5)
         val parts = mutableListOf<BlockStateModelPart>()
         model.collectParts(RandomSource.create(), parts)
-        collector.submitBlockModel(poseStack, Sheets.cutoutBlockItemSheet(), parts, intArrayOf(), state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
+        collector.submitBlockModel(poseStack, Sheets.cutoutBlockItemSheet(), parts, intArrayOf(), state.lightCoords, OverlayTexture.NO_OVERLAY, 0)
         poseStack.popPose()
     }
 

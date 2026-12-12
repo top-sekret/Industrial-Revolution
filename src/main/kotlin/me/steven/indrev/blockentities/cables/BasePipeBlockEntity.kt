@@ -5,6 +5,8 @@ import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import me.steven.indrev.api.machines.Tier
+import me.steven.indrev.blockentities.sendUpdatePacketNearby
+import me.steven.indrev.blockentities.syncNearby
 import me.steven.indrev.blocks.machine.pipes.BasePipeBlock
 import me.steven.indrev.networks.Network
 import me.steven.indrev.registry.IRBlockRegistry
@@ -40,6 +42,15 @@ class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockP
 
     var coverState: BlockState? = null
 
+    // 26.2: energy-gated cable glow. The server sets this to the network's normalized flow this
+    // tick (flow / maxCableTransfer, clamped to 0..1, quantized to 1/32); 0 = cutoff (no glow).
+    // PipeBlockEntityRenderer scales the emissive overlay brightness by it. Synced like coverState.
+    var energyFlow: Float = 0f
+
+    // Client-only (never synced): temporally smoothed glow display level, lerped toward
+    // energyFlow by the BER each frame so flow changes and binary-mode 0/1 jumps fade smoothly.
+    var clientGlow: Float = 0f
+
     override fun getRenderData(): Any {
         return PipeRenderData(
             coverState,
@@ -50,6 +61,7 @@ class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockP
     override fun loadAdditional(input: ValueInput) {
         this.coverState = null
         input.read("coverState", BlockState.CODEC).ifPresent { this.coverState = it }
+        energyFlow = input.getFloatOr("energyFlow", 0f)
         connections.clear()
         input.listOrEmpty("connections", CONNECTION_CODEC).forEach { entry ->
             val dir = Direction.from3DDataValue(entry.d.toInt())
@@ -58,13 +70,22 @@ class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockP
         }
         super.loadAdditional(input)
 
-        if (level != null && level!!.isClientSide) {
-            level?.setBlocksDirty(worldPosition, blockState, blockState)
+        // 26.2: LevelExtractor.setBlockDirty skips same-state updates (requiresRender gate), so
+        // connection-only BE updates never re-mesh; mark the section dirty unconditionally.
+        // NOTE: setSectionDirtyWithNeighbors takes SECTION coords (marks a ±1 section range).
+        val clientLevel = level as? net.minecraft.client.multiplayer.ClientLevel
+        if (clientLevel != null) {
+            clientLevel.setSectionDirtyWithNeighbors(
+                Math.floorDiv(worldPosition.x, 16),
+                Math.floorDiv(worldPosition.y, 16),
+                Math.floorDiv(worldPosition.z, 16)
+            )
         }
     }
 
     override fun saveAdditional(out: ValueOutput) {
         this.coverState?.let { out.store("coverState", BlockState.CODEC, it) }
+        out.putFloat("energyFlow", energyFlow)
         val list = out.list("connections", CONNECTION_CODEC)
         connections.forEach { (dir, conn) ->
             if (conn != BasePipeBlock.ConnectionType.NONE) {
@@ -76,7 +97,9 @@ class BasePipeBlockEntity(val pipeType: Network.Type<*>, tier: Tier, pos: BlockP
     fun sync() {
         Preconditions.checkNotNull(level) // Maintain distinct failure case from below
         check(level is ServerLevel) { "Cannot call sync() on the logical client! Did you check world.isClient first?" }
-        (level as ServerLevel).chunkSource.blockChanged(getBlockPos())
+        // 26.2: blockChanged alone leaves clients stale (lazy chunk-map BE broadcast); push the
+        // BE data packet directly, with a next-tick resend for the placement race.
+        syncNearby(level as ServerLevel)
     }
 
     override fun getUpdatePacket(): ClientboundBlockEntityDataPacket {

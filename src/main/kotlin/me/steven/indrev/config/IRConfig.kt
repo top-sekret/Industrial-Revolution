@@ -282,6 +282,12 @@ class Cables {
     val fluidPipeMk2 = 2
     val fluidPipeMk3 = 4
     val fluidPipeMk4 = 8
+
+    // 26.2: cable glow syncs a normalized flow level (0..1 in 1/32 steps) to cable BEs, and each
+    // BE sync re-marks its chunk section — fluctuating flow can cause frequent chunk mesh
+    // rebuilds. Enable to quantize the glow to binary (no flow = 0, any flow = 1) so syncs only
+    // happen on on/off transitions; the client still fades the level over time for smoothness.
+    val glowBinaryQuantization = false
 }
 
 class Upgrades  {

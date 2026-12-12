@@ -20,7 +20,9 @@ abstract class BaseBlockEntity(type: BlockEntityType<*>, pos: BlockPos, state: B
     fun sync() {
         Preconditions.checkNotNull(level) // Maintain distinct failure case from below
         check(level is ServerLevel) { "Cannot call sync() on the logical client! Did you check world.isClient first?" }
-        (level as ServerLevel).chunkSource.blockChanged(getBlockPos())
+        // 26.2: blockChanged alone leaves clients stale (lazy chunk-map BE broadcast); push the
+        // BE data packet directly, with a next-tick resend for the placement race.
+        syncNearby(level as ServerLevel)
     }
 
     abstract fun toTag(tag: CompoundTag)
@@ -40,10 +42,15 @@ abstract class BaseBlockEntity(type: BlockEntityType<*>, pos: BlockPos, state: B
     }
 
     override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag {
-        val nbt = super.getUpdateTag(registries)
-        toClientTag(nbt)
-        nbt.putBoolean("#c", true)
-        return nbt
+        // Must match loadAdditional's read path: it expects the payload under "indrev_data"
+        // (as saveAdditional stores it). Writing the client tag at the root meant clients
+        // silently dropped every BE update packet.
+        val inner = CompoundTag()
+        toClientTag(inner)
+        inner.putBoolean("#c", true)
+        val out = CompoundTag()
+        out.put("indrev_data", inner)
+        return out
     }
 
     override fun saveAdditional(out: ValueOutput) {
@@ -61,6 +68,17 @@ abstract class BaseBlockEntity(type: BlockEntityType<*>, pos: BlockPos, state: B
             } else {
                 fromTag(nbt)
             }
+        }
+        // 26.2: LevelExtractor.setBlockDirty skips same-state updates (requiresRender gate), so
+        // BE-data-only changes never re-mesh; mark the section dirty unconditionally instead.
+        // NOTE: setSectionDirtyWithNeighbors takes SECTION coords (marks a ±1 section range).
+        val clientLevel = level as? net.minecraft.client.multiplayer.ClientLevel
+        if (clientLevel != null) {
+            clientLevel.setSectionDirtyWithNeighbors(
+                Math.floorDiv(worldPosition.x, 16),
+                Math.floorDiv(worldPosition.y, 16),
+                Math.floorDiv(worldPosition.z, 16)
+            )
         }
     }
 }

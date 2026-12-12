@@ -246,6 +246,9 @@ object IRBlockRegistry {
     val ITEM_PIPE_MK3 = ItemPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("item_pipe_mk3"), Tier.MK3)
     val ITEM_PIPE_MK4 = ItemPipeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("item_pipe_mk4"), Tier.MK4)
 
+    // 26.2: chunk-mesh quads can't be fullbright (per-quad emissive is write-only, per-vertex
+    // lightmaps are dropped). The cable's emissive center overlay is drawn by PipeBlockEntityRenderer
+    // with FULL_LIGHT (the tank-fluid BER mechanism), so no lightLevel halo is needed here.
     val CABLE_MK1 = CableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("cable_mk1"), Tier.MK1)
     val CABLE_MK2 = CableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("cable_mk2"), Tier.MK2)
     val CABLE_MK3 = CableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().forceSolidOff().requiresCorrectToolForDrops().withId("cable_mk3"), Tier.MK3)

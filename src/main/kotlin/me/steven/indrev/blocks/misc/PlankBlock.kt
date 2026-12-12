@@ -18,6 +18,14 @@ class PlankBlock(settings: Properties) : SnowLayerBlock(settings) {
         context: CollisionContext
     ): VoxelShape = SHAPE_BY_LAYER[state.getValue(LAYERS)]
 
+    // 26.2: the selection outline reads getShape (not getCollisionShape); mirror the custom shape.
+    override fun getShape(
+        state: BlockState,
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = getCollisionShape(state, level, pos, context)
+
     companion object {
         private val SHAPE_BY_LAYER = boxes(8) { height -> column(16.0, 0.0, height * 2.0) }
     }

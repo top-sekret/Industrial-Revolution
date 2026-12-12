@@ -1,7 +1,6 @@
 package me.steven.indrev.gui.screenhandlers.machines
 
 import io.github.cottonmc.cotton.gui.client.BackgroundPainter
-import io.github.cottonmc.cotton.gui.client.ScreenDrawing
 import io.github.cottonmc.cotton.gui.widget.WGridPanel
 import io.github.cottonmc.cotton.gui.widget.WItemSlot
 import io.github.cottonmc.cotton.gui.widget.data.HorizontalAlignment
@@ -21,6 +20,7 @@ import net.minecraft.world.entity.player.Inventory
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.inventory.ContainerLevelAccess
 import me.steven.indrev.utils.translatable
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 
 class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, ctx: ContainerLevelAccess) :
@@ -31,11 +31,13 @@ class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, 
         ctx
     ) {
 
-    val shieldPainter by lazy { getSlotPainter(40, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_shield.png")) }
-    val helmetPainter by lazy { getSlotPainter(39, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_helmet.png")) }
-    val chestplatePainter by lazy { getSlotPainter(38, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_chestplate.png")) }
-    val leggingsPainter by lazy { getSlotPainter(37, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_leggings.png")) }
-    val bootsPainter by lazy { getSlotPainter(36, Identifier.fromNamespaceAndPath("minecraft", "textures/item/empty_armor_slot_boots.png")) }
+    // 26.2: empty_armor_slot_*.png no longer exist; the slot art lives in the GUI sprite
+    // directory (textures/gui/sprites/container/slot/*) and is blitted by short sprite id.
+    val shieldPainter by lazy { getSlotPainter(40, "container/slot/shield") }
+    val helmetPainter by lazy { getSlotPainter(39, "container/slot/helmet") }
+    val chestplatePainter by lazy { getSlotPainter(38, "container/slot/chestplate") }
+    val leggingsPainter by lazy { getSlotPainter(37, "container/slot/leggings") }
+    val bootsPainter by lazy { getSlotPainter(36, "container/slot/boots") }
 
     init {
         val root = WGridPanel()
@@ -116,10 +118,14 @@ class LazuliFluxContainerScreenHandler(syncId: Int, playerInventory: Inventory, 
 
     override fun stillValid(player: Player): Boolean = true
 
-    private fun getSlotPainter(slot: Int, identifier: Identifier) = BackgroundPainter { matrices, left, top, panel ->
-        BackgroundPainter.SLOT.paintBackground(matrices, left, top, panel)
+    private fun getSlotPainter(slot: Int, spriteId: String) = BackgroundPainter { ctx, left, top, panel ->
+        BackgroundPainter.SLOT.paintBackground(ctx, left, top, panel)
         if (playerInventory.getItem(slot).isEmpty)
-            ScreenDrawing.texturedRect(matrices, left + 1, top + 1, 16, 16, identifier, -1)
+            ctx.blitSprite(
+                RenderPipelines.GUI_TEXTURED,
+                Identifier.withDefaultNamespace(spriteId),
+                left + 1, top + 1, 16, 16
+            )
     }
 
     companion object {

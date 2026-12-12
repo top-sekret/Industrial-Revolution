@@ -1,0 +1,6 @@
+{
+  "parent": "indrev:block/machine",
+  "textures": {
+    "texture": "indrev:block/data_card_writer"
+  }
+}

@@ -44,6 +44,15 @@ class ChargePadBlock(registry: MachineRegistry, settings: Properties, tier: Tier
             else -> FACING_NORTH
         }
 
+    // 26.2: the selection outline reads getShape (not getCollisionShape); mirror the custom shape
+    // so the outline matches (1.20's getOutlineShape was ported to getCollisionShape).
+    override fun getShape(
+        state: BlockState,
+        level: net.minecraft.world.level.BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = getCollisionShape(state, level, pos, context)
+
     override fun useItemOn(
         itemStack: ItemStack,
         state: BlockState,

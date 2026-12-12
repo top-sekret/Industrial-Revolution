@@ -1,3 +1,220 @@
 {
-	"parent": "indrev:block/cable_center_mk1"
+	"textures": {
+		"base": "indrev:block/cable_center",
+		"glow": "indrev:block/cable_center_emissive_mk1"
+	},
+	"elements": [
+		{
+			"from": [
+				5.5,
+				5.5,
+				5.5
+			],
+			"to": [
+				10.5,
+				10.5,
+				10.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#base"
+				},
+				"east": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#base"
+				},
+				"south": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#base"
+				},
+				"west": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#base"
+				},
+				"up": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#base"
+				},
+				"down": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#base"
+				}
+			}
+		},
+		{
+			"from": [
+				5.49,
+				5.49,
+				5.49
+			],
+			"to": [
+				10.51,
+				10.51,
+				10.51
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#glow"
+				},
+				"east": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#glow"
+				},
+				"south": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#glow"
+				},
+				"west": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#glow"
+				},
+				"up": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#glow"
+				},
+				"down": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#glow"
+				}
+			}
+		}
+	],
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [
+				75,
+				45,
+				0
+			],
+			"translation": [
+				0,
+				2.5,
+				0
+			]
+		},
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				45,
+				0
+			]
+		},
+		"firstperson_lefthand": {
+			"rotation": [
+				0,
+				225,
+				0
+			]
+		},
+		"ground": {
+			"translation": [
+				0,
+				2,
+				0
+			]
+		},
+		"gui": {
+			"rotation": [
+				30,
+				225,
+				0
+			],
+			"scale": [
+				1.25,
+				1.25,
+				1.25
+			]
+		},
+		"head": {
+			"rotation": [
+				0,
+				180,
+				0
+			],
+			"translation": [
+				0,
+				13,
+				7
+			],
+			"scale": [
+				2,
+				2,
+				2
+			]
+		},
+		"fixed": {
+			"rotation": [
+				0,
+				180,
+				0
+			],
+			"scale": [
+				2,
+				2,
+				2
+			]
+		}
+	}
 }

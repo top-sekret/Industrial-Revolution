@@ -78,6 +78,14 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
         }
     }
 
+    // 26.2: the selection outline reads getShape (not getCollisionShape); mirror the custom shape.
+    override fun getShape(
+        state: BlockState,
+        level: net.minecraft.world.level.BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = getCollisionShape(state, level, pos, context)
+
     override fun useItemOn(
         itemStack: ItemStack,
         state: BlockState,

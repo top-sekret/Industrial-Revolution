@@ -33,6 +33,14 @@ class PumpBlock(registry: MachineRegistry, settings: Properties) : HorizontalFac
         else -> Shapes.block()
     }
 
+    // 26.2: the selection outline reads getShape (not getCollisionShape); mirror the custom shape.
+    override fun getShape(
+        state: BlockState,
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = getCollisionShape(state, level, pos, context)
+
     override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
         val dir = ctx.getNearestLookingDirections().firstOrNull { it.axis != Direction.Axis.Y } ?: Direction.NORTH
         return this.defaultBlockState().setValue(HORIZONTAL_FACING, dir)

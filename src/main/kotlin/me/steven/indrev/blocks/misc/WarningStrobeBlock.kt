@@ -19,6 +19,14 @@ class WarningStrobeBlock(settings: Properties) : Block(settings) {
         context: CollisionContext
     ): VoxelShape = SHAPE
 
+    // 26.2: the selection outline reads getShape (not getCollisionShape); mirror the custom shape.
+    override fun getShape(
+        state: BlockState,
+        level: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape = getCollisionShape(state, level, pos, context)
+
     override fun canSurvive(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {
         val blockBelow = world.getBlockState(pos.below())
         return isFaceFull(blockBelow.getCollisionShape(world, pos.below()), Direction.UP)

@@ -110,6 +110,7 @@ object IndustrialRevolution : ModInitializer {
         ServerTickEvents.END_LEVEL_TICK.register(NetworkEvents)
         ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register(NetworkEvents)
         ServerLifecycleEvents.SERVER_STOPPING.register(NetworkEvents)
+        me.steven.indrev.blockentities.BeSyncResend.register()
 
         ServerPlayConnectionEvents.JOIN.register { handler, _, _ ->
             val player = handler.player
@@ -148,7 +149,7 @@ object IndustrialRevolution : ModInitializer {
     val MOD_GROUP_KEY = ResourceKey.create(Registries.CREATIVE_MODE_TAB, identifier("mod_group"))
 
     val MOD_GROUP: CreativeModeTab =
-        FabricCreativeModeTab.builder().icon { ItemStack { MachineRegistry.PULVERIZER_REGISTRY.block(Tier.MK4).asItem() } }.title(Component.literal("indrev.indrev_group")).build()
+        FabricCreativeModeTab.builder().icon { ItemStack { MachineRegistry.PULVERIZER_REGISTRY.block(Tier.MK4).asItem() } }.title(Component.translatable("itemGroup.indrev.indrev_group")).build()
 
     val COOLERS_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, identifier("coolers"))
     val WRENCH_TAG: TagKey<Item> = TagKey.create(Registries.ITEM, Identifier.parse("c:wrenches"))
