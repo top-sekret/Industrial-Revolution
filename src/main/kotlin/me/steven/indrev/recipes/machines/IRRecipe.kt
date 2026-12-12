@@ -42,7 +42,12 @@ inline fun <reified T> Codec<T>.irArrayCodec(): Codec<Array<T>> =
 interface IRRecipe : Recipe<RecipeInput> {
     /** Identifier of this recipe's type, used as a stable stand-in for the per-holder recipe id. */
     val id: Identifier
-        get() = (getType() as IRRecipeType<*>).id
+        // 26.2: vanilla cooking recipes (AbstractCookingRecipe adapted via MixinAbstractCookingRecipe,
+        // e.g. the electric furnace's smelting/blasting/smoking) carry vanilla RecipeTypes, so the
+        // cast must fall back to their registry key (minecraft:smelting etc.) instead of crashing.
+        get() = (getType() as? IRRecipeType<*>)?.id
+            ?: BuiltInRegistries.RECIPE_TYPE.getKey(getType())
+            ?: Identifier.withDefaultNamespace("unknown")
 
     val input: Array<InputEntry>
     val outputs: Array<OutputEntry>
