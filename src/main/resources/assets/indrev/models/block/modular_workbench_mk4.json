@@ -4,6 +4,7 @@
 	"textures": {
 		"0": "indrev:block/machine_block",
 		"2": "indrev:block/capsule",
+		"all": "indrev:block/machine_block",
 		"particle": "indrev:block/machine_block"
 	},
 	"elements": [
