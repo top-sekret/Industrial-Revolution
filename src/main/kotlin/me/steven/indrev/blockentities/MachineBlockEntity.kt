@@ -177,6 +177,11 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         fluidComponent?.fromTag(tag)
         multiblockComponent?.readNbt(tag)
         energy = tag.getLong("Energy").orElse(0L)
+        // Persist the working state: the change-only state packet can miss the first server tick
+        // after a world load (the server ticks before the client is ready and never re-sends
+        // while the state stays true), so a client loading a chunk with an already-running
+        // machine (mining rig screen, machine glows) would show it as idle forever.
+        workingState = tag.getBoolean("WorkingState").orElse(false)
     }
 
     override fun toTag(tag: CompoundTag) {
@@ -185,6 +190,7 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
         temperatureComponent?.writeNbt(tag)
         fluidComponent?.toTag(tag)
         multiblockComponent?.writeNbt(tag)
+        tag.putBoolean("WorkingState", workingState)
     }
 
     override fun fromClientTag(tag: CompoundTag) {
