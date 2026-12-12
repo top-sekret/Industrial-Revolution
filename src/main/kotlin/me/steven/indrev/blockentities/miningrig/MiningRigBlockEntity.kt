@@ -155,6 +155,7 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     override fun toClientTag(tag: CompoundTag) {
+        super.toClientTag(tag)
         // The ItemStack codec throws on air/empty; only sync when there is something to show.
         if (lastMinedItem.isEmpty) return
         val ops = RegistryAccess.EMPTY.createSerializationContext(NbtOps.INSTANCE)
@@ -162,6 +163,24 @@ class MiningRigBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
     }
 
     override fun fromClientTag(tag: CompoundTag) {
+        super.fromClientTag(tag)
+        val blockTag = tag.getCompoundOrEmpty("LastMinedBlock")
+        if (blockTag.isEmpty) return
+        val ops = RegistryAccess.EMPTY.createSerializationContext(NbtOps.INSTANCE)
+        val parsed = ItemStack.CODEC.parse(ops, blockTag)
+        lastMinedItem = if (parsed.isError) ItemStack.EMPTY else parsed.getOrThrow()
+    }
+
+    override fun toTag(tag: CompoundTag) {
+        super.toTag(tag)
+        if (!lastMinedItem.isEmpty) {
+            val ops = RegistryAccess.EMPTY.createSerializationContext(NbtOps.INSTANCE)
+            tag.put("LastMinedBlock", ItemStack.CODEC.encodeStart(ops, lastMinedItem).getOrThrow() as CompoundTag)
+        }
+    }
+
+    override fun fromTag(tag: CompoundTag) {
+        super.fromTag(tag)
         val blockTag = tag.getCompoundOrEmpty("LastMinedBlock")
         if (blockTag.isEmpty) return
         val ops = RegistryAccess.EMPTY.createSerializationContext(NbtOps.INSTANCE)

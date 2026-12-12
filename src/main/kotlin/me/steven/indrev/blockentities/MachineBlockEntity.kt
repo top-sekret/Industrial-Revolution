@@ -24,7 +24,9 @@ import net.minecraft.world.WorldlyContainer
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
+import net.minecraft.core.HolderLookup
 import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.storage.ValueInput
 import kotlin.collections.set
 
 abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: MachineRegistry, pos: BlockPos, state: BlockState)
@@ -194,9 +196,32 @@ abstract class MachineBlockEntity<T : IConfig>(val tier: Tier, val registry: Mac
     }
 
     override fun fromClientTag(tag: CompoundTag) {
+        // Chunk packets and BE update packets serialize via getUpdateTag ("#c"), NOT the full
+        // world-save tag, so the client only ever runs fromClientTag. Sync workingState here:
+        // the change-only state packet is never re-sent while the state stays true, so a client
+        // loading a chunk with an already-running machine would show it idle forever otherwise.
+        workingState = tag.getBoolean("WorkingState").orElse(false)
     }
 
     override fun toClientTag(tag: CompoundTag) {
+        tag.putBoolean("WorkingState", workingState)
+    }
+
+    // Subclasses frequently override toClientTag/fromClientTag without calling super, so also
+    // write/read WorkingState at the getUpdateTag/loadAdditional level to cover every machine.
+    override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag {
+        val tag = super.getUpdateTag(registries)
+        tag.getCompoundOrEmpty("indrev_data").putBoolean("WorkingState", workingState)
+        return tag
+    }
+
+    override fun loadAdditional(input: ValueInput) {
+        super.loadAdditional(input)
+        if (level?.isClientSide == true) {
+            input.read("indrev_data", CompoundTag.CODEC).ifPresent {
+                workingState = it.getBoolean("WorkingState").orElse(false)
+            }
+        }
     }
 
     open inner class MachineEnergyStorage : IREnergyStorage() {
