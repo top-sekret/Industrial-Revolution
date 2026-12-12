@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "indrev-test",
+  "version": "1.0.0",
+  "name": "Industrial Revolution Gametests",
+  "description": "Client gametests covering every machine kind",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.CraftingMachineGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.FluidMachineGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.GeneratorGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.FarmMachineGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.MiningRigGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.ModularWorkbenchGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.FactoryGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.StochasticRecipeGameTest"
+      }
+    ]
+  },
+  "depends": {
+    "indrev": "*"
+  }
+}

@@ -142,6 +142,17 @@ dependencies {
 
 loom {
     accessWidenerPath = file("src/main/resources/indrev.accesswidener")
+
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "indrev-test"
+            // Client gametests only (runClientGameTest); server gametests stay disabled.
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = true
+        }
+    }
 }
 
 processResources {
@@ -150,6 +161,12 @@ processResources {
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
+}
+
+// MC's DEFAULT graphics backend prefers OpenGL (llvmpipe under Xvfb); force Vulkan so the
+// run binds the RTX 4090 instead of software rendering.
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+    args '--graphicsBackend', 'vulkan'
 }
 
 // ensure that the encoding is set to UTF-8, no matter what the system default is
