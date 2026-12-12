@@ -60,7 +60,10 @@ open class MachineBlockStateModel(val id: String) : BlockStateModel, FabricBlock
     }
 
     fun tierOverlay(tier: Tier) {
-        overlayIds.add(blockSpriteId("block/${tier.toString().lowercase(Locale.getDefault())}_overlay"))
+        // 1.20.1 parity: creative machines render with the MK4 model, so they share its overlay
+        // (there is no creative_overlay texture; referencing it logged missing-texture warnings).
+        val name = if (tier == Tier.CREATIVE) "mk4" else tier.toString().lowercase(Locale.getDefault())
+        overlayIds.add(blockSpriteId("block/${name}_overlay"))
     }
 
     open fun bakeSprites(baker: ModelBaker) {

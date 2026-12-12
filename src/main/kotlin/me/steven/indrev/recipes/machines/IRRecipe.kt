@@ -95,7 +95,9 @@ interface IRRecipe : Recipe<RecipeInput> {
     fun craft(random: RandomSource?): List<ItemStack> {
         val produced = ArrayList<ItemStack>(outputs.size)
         outputs.forEach { entry ->
-            if (entry.chance >= 1.0 || random != null && random.nextDouble() > entry.chance) produced.add(entry.stack.copy())
+            // chance = probability OF producing (recipe json "chance": 0.8 -> 80%); the old
+            // "> chance" comparison produced with probability 1 - chance
+            if (entry.chance >= 1.0 || random != null && random.nextDouble() < entry.chance) produced.add(entry.stack.copy())
         }
         return produced
     }

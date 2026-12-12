@@ -1,6 +1,5 @@
 package me.steven.indrev.blockentities.farms
 
-import me.steven.indrev.IndustrialRevolution
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.components.EnhancerComponent
 import me.steven.indrev.components.autosync
