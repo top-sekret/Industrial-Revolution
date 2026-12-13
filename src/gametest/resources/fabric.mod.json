@@ -38,6 +38,14 @@
       {
         "adapter": "kotlin",
         "value": "me.steven.indrev.gametest.StochasticRecipeGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.PipeGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "me.steven.indrev.gametest.CableGameTest"
       }
     ]
   },
