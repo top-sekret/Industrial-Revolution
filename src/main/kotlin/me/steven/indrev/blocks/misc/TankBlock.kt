@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.EntityBlock
 import net.minecraft.world.level.block.state.BlockState
@@ -100,8 +102,13 @@ class TankBlock(settings: Properties) : Block(settings), EntityBlock {
             val storage = fluidStorageOf(world, pos, hit.direction)
             val inHand = ContainerItemContext.ofPlayerHand(player, hand).find(FluidStorage.ITEM)
             var res = StorageUtil.move(storage, inHand, { true }, Long.MAX_VALUE, null)
-            if (res == 0L)
+            if (res > 0)
+                world.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F)
+            if (res == 0L) {
                 res = StorageUtil.move(inHand, storage, { true }, Long.MAX_VALUE, null)
+                if (res > 0)
+                    world.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F)
+            }
             return if (res > 0) InteractionResult.SUCCESS else InteractionResult.PASS
         }
         return InteractionResult.CONSUME
