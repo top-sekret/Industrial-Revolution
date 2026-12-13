@@ -9,9 +9,10 @@
           "children": [
             {
               "type": "minecraft:item",
-              "functions": [
+              "name": "indrev:sulfur_crystal",
+              "modifier": [
                 {
-                  "function": "minecraft:set_count",
+                  "type": "minecraft:set_count",
                   "count": {
                     "min": 1.0,
                     "max": 3.0,
@@ -19,7 +20,7 @@
                   }
                 },
                 {
-                  "function": "minecraft:apply_bonus",
+                  "type": "minecraft:apply_bonus",
                   "enchantment": "minecraft:fortune",
                   "formula": "minecraft:uniform_bonus_count",
                   "parameters": {
@@ -27,10 +28,9 @@
                   }
                 },
                 {
-                  "function": "minecraft:explosion_decay"
+                  "type": "minecraft:explosion_decay"
                 }
-              ],
-              "name": "indrev:sulfur_crystal"
+              ]
             }
           ]
         }

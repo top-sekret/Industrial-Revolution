@@ -9,28 +9,15 @@
           "children": [
             {
               "type": "minecraft:item",
-              "conditions": [
-                {
-                  "condition": "minecraft:match_tool",
-                  "predicate": {
-                    "enchantments": [
-                      {
-                        "enchantment": "minecraft:silk_touch",
-                        "levels": {
-                          "min": 1
-                        }
-                      }
-                    ]
-                  }
-                }
-              ],
-              "name": "indrev:deepslate_nikolite_ore"
+              "name": "indrev:deepslate_nikolite_ore",
+              "condition": "minecraft:tool/can_silk_touch"
             },
             {
               "type": "minecraft:item",
-              "functions": [
+              "name": "indrev:nikolite_dust",
+              "modifier": [
                 {
-                  "function": "minecraft:set_count",
+                  "type": "minecraft:set_count",
                   "count": {
                     "min": 4.0,
                     "max": 5.0,
@@ -38,7 +25,7 @@
                   }
                 },
                 {
-                  "function": "minecraft:apply_bonus",
+                  "type": "minecraft:apply_bonus",
                   "enchantment": "minecraft:fortune",
                   "formula": "minecraft:uniform_bonus_count",
                   "parameters": {
@@ -46,10 +33,9 @@
                   }
                 },
                 {
-                  "function": "minecraft:explosion_decay"
+                  "type": "minecraft:explosion_decay"
                 }
-              ],
-              "name": "indrev:nikolite_dust"
+              ]
             }
           ]
         }
