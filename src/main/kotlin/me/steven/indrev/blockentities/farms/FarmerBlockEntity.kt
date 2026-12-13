@@ -11,6 +11,7 @@ import me.steven.indrev.utils.toVec3d
 import net.minecraft.world.level.block.AirBlock
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.BonemealSource
 import net.minecraft.world.level.block.BonemealableBlock
 import net.minecraft.world.level.block.CocoaBlock
 import net.minecraft.world.level.block.CropBlock
@@ -87,9 +88,9 @@ class FarmerBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
             val item = stack.item
             val isCropBlock = block is CropBlock || block is StemBlock || block is SweetBerryBushBlock || block is CocoaBlock || block is NetherWartBlock
             when {
-                item is BoneMealItem && isCropBlock && (block as? BonemealableBlock)?.isValidBonemealTarget(world, pos, state) == true && block.isBonemealSuccess(world, world.random, pos, state) -> {
+                item is BoneMealItem && isCropBlock && (block as? BonemealableBlock)?.isValidBonemealTarget(world, pos, state, BonemealSource.INTERACTION) == true && block.isBonemealSuccess(world, world.random, pos, state, BonemealSource.INTERACTION) -> {
                     stack.shrink(1)
-                    block.performBonemeal(world, world.random, pos, state)
+                    block.performBonemeal(world, world.random, pos, state, BonemealSource.INTERACTION)
                     world.levelEvent(2005, pos, 0)
                     true
                 }

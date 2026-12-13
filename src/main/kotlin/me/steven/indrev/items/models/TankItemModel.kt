@@ -88,10 +88,12 @@ class TankItemModel(
         // Align the fluid layer with the shell's display transform (gui/hand/ground rotations
         // and scale); without it the fluid renders at raw block size/position.
         transforms?.let { layer.setItemTransform(it.getTransform(displayContext)) }
-        val quads = layer.prepareQuadList()
+        // 26.3: LayerRenderState only accepts a finished ItemQuads (prepareQuadList is gone)
+        val baked = ArrayList<net.minecraft.client.resources.model.geometry.BakedQuad>()
         builder.forEachMutable { quad ->
-            quads.add(quad.toBakedQuad(sprite))
+            baked.add(quad.toBakedQuad(sprite))
         }
+        layer.setQuads(net.minecraft.client.resources.model.geometry.ItemQuads.split(baked))
     }
 
     private fun drawFluidQuads(emitter: net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter, sprite: net.minecraft.client.renderer.texture.TextureAtlasSprite, p: Float) {

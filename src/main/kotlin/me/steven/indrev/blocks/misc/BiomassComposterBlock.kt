@@ -6,6 +6,9 @@ import me.steven.indrev.blockentities.farms.BiomassComposterBlockEntity
 import me.steven.indrev.registry.IRBlockRegistry
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.bucket
+import me.steven.indrev.utils.compostLayers
+import net.minecraft.core.component.DataComponents
+import net.minecraft.util.Prediction
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
@@ -72,12 +75,12 @@ class BiomassComposterBlock(id: String) : Block(BlockBehaviour.Properties.ofFull
             if (!world.isClientSide)
                 blockEntity.sync()
             return sidedSuccess(world.isClientSide)
-        } else if (ComposterBlock.COMPOSTABLES.contains(stack.item) || stack.isEmpty) {
+        } else if (stack.has(DataComponents.COMPOSTABLE) || stack.isEmpty) {
             compost(stack, player, blockEntity, world)
         } else if (state.getValue(CLOSED)) {
             world.setBlockAndUpdate(pos, state.setValue(CLOSED, false))
             if (!player.isCreative)
-                player.inventory.placeItemBackInInventory(ItemStack(IRBlockRegistry.PLANKS))
+                player.inventory.placeItemBackInInventory(ItemStack(IRBlockRegistry.PLANKS), Prediction.PREDICTED)
         } else if (stack.`is`(IRBlockRegistry.PLANKS.asItem())) {
             world.setBlockAndUpdate(pos, state.setValue(CLOSED, true))
             if (!player.isCreative)
@@ -90,18 +93,19 @@ class BiomassComposterBlock(id: String) : Block(BlockBehaviour.Properties.ofFull
     private fun compost(stack: ItemStack, player: Player, blockEntity: BiomassComposterBlockEntity, world: Level) {
         if (world.isClientSide) return
         if (blockEntity.itemInv.variant.isOf(IRItemRegistry.BIOMASS)) {
-            player.inventory.placeItemBackInInventory(ItemStack(IRItemRegistry.BIOMASS))
+            player.inventory.placeItemBackInInventory(ItemStack(IRItemRegistry.BIOMASS), Prediction.SERVER_ONLY)
             blockEntity.itemInv.variant = ItemVariant.blank()
             blockEntity.itemInv.amount = 0
 
             blockEntity.setChanged()
             blockEntity.sync()
         } else if (blockEntity.biomassLevel < 7 && !stack.isEmpty) {
-            val chance = ComposterBlock.COMPOSTABLES.getValue(stack.item)
+            // 26.3: compostLayers() is the weighted loot draw for this item (0 or 1)
+            val layers = stack.compostLayers(world)
             if (!player.isCreative)
                 stack.shrink(1)
             var leveledUp = false
-            if (world.random.nextInt() < chance) {
+            if (layers > 0) {
                 blockEntity.biomassLevel++
                 blockEntity.setChanged()
                 blockEntity.sync()

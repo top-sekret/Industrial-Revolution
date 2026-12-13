@@ -1,5 +1,7 @@
 package me.steven.indrev.blockentities.laser
 
+import me.steven.indrev.utils.rotate
+
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
@@ -50,7 +52,7 @@ class CapsuleBlockEntityRenderer(private val context: BlockEntityRendererProvide
         poseStack.pushPose()
         poseStack.translate(0.5, 0.35, 0.5)
         poseStack.scale(1.2f, 1.2f, 1.2f)
-        poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 16 * state.activeLasers))
+        poseStack.rotate(Axis.YP, (state.gameTime + state.tickDelta) * 16 * state.activeLasers)
         item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
         poseStack.popPose()
     }

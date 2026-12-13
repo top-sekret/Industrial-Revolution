@@ -1,5 +1,7 @@
 package me.steven.indrev.blockentities.storage
 
+import me.steven.indrev.utils.rotate
+
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
@@ -72,7 +74,7 @@ class ChargePadBlockEntityRenderer(private val context: BlockEntityRendererProvi
         poseStack.pushPose()
         val offset = sin((state.gameTime + state.tickDelta) / 16.0) / 32.0
         poseStack.translate(state.x.toDouble(), 1.1 + offset, state.z.toDouble())
-        poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 4))
+        poseStack.rotate(Axis.YP, (state.gameTime + state.tickDelta) * 4)
         poseStack.scale(0.5f, 0.5f, 0.5f)
         item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
         poseStack.popPose()

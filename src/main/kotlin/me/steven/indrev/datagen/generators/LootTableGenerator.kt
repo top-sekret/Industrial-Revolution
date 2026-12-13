@@ -15,7 +15,6 @@ import net.minecraft.world.level.storage.loot.entries.AlternativesEntry
 import net.minecraft.world.level.storage.loot.entries.LootItem
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount
 import net.minecraft.world.level.storage.loot.functions.ApplyExplosionDecay
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue
 import net.minecraft.advancements.predicates.MinMaxBounds
 import net.minecraft.advancements.predicates.EnchantmentPredicate
 import net.minecraft.advancements.predicates.ItemPredicate
@@ -51,7 +50,7 @@ class LootTableGenerator(val root: File, namespace: String, fallback: (Block) ->
                 override fun generate(): JsonObject? {
                     val lootTable = LootTable.lootTable()
                         .withPool(
-                            LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).add(LootItem.lootTableItem(block))
+                            LootPool.lootPool().add(LootItem.lootTableItem(block))
                                 .`when`(ExplosionCondition.survivesExplosion())
                         )
                         .setParamSet(LootContextParamSets.BLOCK)

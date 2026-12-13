@@ -43,7 +43,7 @@ class ModularElytraFeatureRenderer<S : HumanoidRenderState, M : EntityModel<S>>(
 
         poseStack.pushPose()
         poseStack.translate(0.0f, 0.0f, 0.125f)
-        collector.order(0).submitModel(elytraModel, state, poseStack, RenderTypes.armorCutoutNoCull(textureId), lightCoords, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null)
+        collector.order(0).submitModel(elytraModel, state, poseStack, RenderTypes.armorCutoutNoCull(textureId), lightCoords, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor)
         poseStack.popPose()
     }
 

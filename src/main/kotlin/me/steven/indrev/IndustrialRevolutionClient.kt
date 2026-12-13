@@ -59,7 +59,6 @@ import net.minecraft.client.particle.FlameParticle
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import com.mojang.blaze3d.platform.InputConstants
-import org.lwjgl.glfw.GLFW
 
 @Suppress("UNCHECKED_CAST")
 object IndustrialRevolutionClient : ClientModInitializer {
@@ -204,8 +203,8 @@ object IndustrialRevolutionClient : ClientModInitializer {
     val MODULAR_CONTROLLER_KEYBINDING: KeyMapping = KeyMappingHelper.registerKeyMapping(
         KeyMapping(
             "key.indrev.modular",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_K,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_K,
             INDREV_KEY_CATEGORY
         )
     )
@@ -213,8 +212,8 @@ object IndustrialRevolutionClient : ClientModInitializer {
     val GAMER_AXE_TOGGLE_KEYBINDING: KeyMapping = KeyMappingHelper.registerKeyMapping(
         KeyMapping(
             "key.indrev.gamer_axe_toggle",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_G,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_G,
             INDREV_KEY_CATEGORY
         )
     )
@@ -222,8 +221,8 @@ object IndustrialRevolutionClient : ClientModInitializer {
     val JETPACK_TOGGLE_KEYBINDING: KeyMapping = KeyMappingHelper.registerKeyMapping(
         KeyMapping(
             "key.indrev.jetpack_toggle",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_J,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_J,
             INDREV_KEY_CATEGORY
         )
     )

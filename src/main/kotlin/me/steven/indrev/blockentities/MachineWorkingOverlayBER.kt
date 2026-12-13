@@ -1,5 +1,7 @@
 package me.steven.indrev.blockentities
 
+import me.steven.indrev.utils.rotate
+
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import me.steven.indrev.blocks.machine.MachineBlock
@@ -65,7 +67,7 @@ class MachineWorkingOverlayBER : BlockEntityRenderer<MachineBlockEntity<*>, Mach
         if (state.rotY != 0f) {
             poseStack.pushPose()
             poseStack.translate(0.5f, 0.5f, 0.5f)
-            poseStack.mulPose(Axis.YP.rotationDegrees(state.rotY))
+            poseStack.rotate(Axis.YP, state.rotY)
             poseStack.translate(-0.5f, -0.5f, -0.5f)
             drawEmissiveOverlay(mesh, poseStack, collector, renderType)
             poseStack.popPose()

@@ -10,6 +10,7 @@ import me.steven.indrev.utils.bucket
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.BonemealSource
 import net.minecraft.world.level.block.BonemealableBlock
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.core.BlockPos
@@ -39,10 +40,10 @@ class DirtOxygenatorBlockEntity(pos: BlockPos, state: BlockState) : MachineBlock
         val chance = (streak / 300.0).coerceIn(0.0, 1.0) * 0.6
         if (level!!.random.nextDouble() < chance) {
             if (
-                block.isValidBonemealTarget(lvl, target, targetState)
-                && block.isBonemealSuccess(lvl, lvl.random, target, targetState)
+                block.isValidBonemealTarget(lvl, target, targetState, BonemealSource.INTERACTION)
+                && block.isBonemealSuccess(lvl, lvl.random, target, targetState, BonemealSource.INTERACTION)
             ) {
-                block.performBonemeal(lvl as ServerLevel, lvl.random, target, targetState)
+                block.performBonemeal(lvl as ServerLevel, lvl.random, target, targetState, BonemealSource.INTERACTION)
             }
         }
 

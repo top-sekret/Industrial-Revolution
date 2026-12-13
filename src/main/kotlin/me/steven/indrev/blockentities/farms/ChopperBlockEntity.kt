@@ -5,6 +5,7 @@ import me.steven.indrev.components.EnhancerComponent
 import me.steven.indrev.config.BasicMachineConfig
 import me.steven.indrev.inventories.inventory
 import me.steven.indrev.items.upgrade.Enhancer
+import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.registry.MachineRegistry
 import me.steven.indrev.utils.*
 import net.minecraft.world.level.block.AirBlock
@@ -14,9 +15,9 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.BonemealableBlock
 import net.minecraft.world.level.block.HugeMushroomBlock
 import net.minecraft.world.level.block.LeavesBlock
+import net.minecraft.world.level.block.BonemealSource
 import net.minecraft.world.level.block.MushroomBlock
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.item.AxeItem
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.BoneMealItem
 import net.minecraft.core.component.DataComponents
@@ -48,7 +49,7 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
             input {
                 slots = intArrayOf(2, 3, 4, 5)
                 //todo tool tags?
-                2 filter { stack -> stack.item is AxeItem || stack.has(DataComponents.WEAPON) }
+                2 filter { stack -> stack.isAxeLike() || stack.has(DataComponents.WEAPON) }
                 3 filter { (_, item) -> item is BoneMealItem }
                 4..5 filter { (stack, item), _ -> stack.`is`(ItemTags.SAPLINGS)
                         || (item is BlockItem && (item.block is MushroomBlock || item.block is BambooStalkBlock)) }
@@ -150,7 +151,7 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
         }
         val block = blockState.block
         when {
-            toolStack.item is AxeItem
+            toolStack.isAxeLike()
                     && (blockState.`is`(BlockTags.LOGS) || block is HugeMushroomBlock || block == Blocks.MUSHROOM_STEM) -> {
                 if (!damageTool(1)) return false
                 level?.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3)
@@ -158,7 +159,7 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
             block is LeavesBlock -> {
                 level?.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3)
             }
-            toolStack.has(DataComponents.WEAPON) && toolStack.item !is AxeItem && block is BambooStalkBlock && blockPos.y > worldPosition.y -> {
+            toolStack.has(DataComponents.WEAPON) && !toolStack.isAxeLike() && block is BambooStalkBlock && blockPos.y > worldPosition.y -> {
                 val upPos = blockPos.above()
                 val up = chunk.getBlockState(upPos)
                 scannedBlocks.add(upPos)
@@ -181,9 +182,9 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
             item is BoneMealItem && itemStack.count > 1
                     && (blockState.`is`(SAPLING_BLOCKS) || block is MushroomBlock || block is BambooStalkBlock || block is BambooSaplingBlock)
                     && block is BonemealableBlock
-                    && block.isValidBonemealTarget(lvl, pos, blockState)
-                    && block.isBonemealSuccess(lvl, random, pos, blockState) -> {
-                block.performBonemeal(lvl as ServerLevel, random, pos, blockState)
+                    && block.isValidBonemealTarget(lvl, pos, blockState, BonemealSource.INTERACTION)
+                    && block.isBonemealSuccess(lvl, random, pos, blockState, BonemealSource.INTERACTION) -> {
+                block.performBonemeal(lvl as ServerLevel, random, pos, blockState, BonemealSource.INTERACTION)
                 lvl.levelEvent(2005, pos, 0)
                 itemStack.shrink(1)
             }
@@ -221,3 +222,11 @@ class ChopperBlockEntity(tier: Tier, pos: BlockPos, state: BlockState) : AOEMach
         }
     }
 }
+
+/**
+ * 26.3 removed the AxeItem class; axes are identified by the minecraft:axes item tag.
+ * The mod's gamer axe ships in the fabric-namespaced axes tag, so accept it explicitly
+ * to keep 26.2 class-check parity.
+ */
+private fun ItemStack.isAxeLike(): Boolean =
+    `is`(ItemTags.AXES) || item is me.steven.indrev.items.energy.IRGamerAxeItem

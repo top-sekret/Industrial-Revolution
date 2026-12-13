@@ -63,9 +63,9 @@ class ModuleFeatureRenderer<S : HumanoidRenderState, M : EntityModel<S>>(
         order: Int,
     ) {
         val texture = getArmorTexture(secondLayer, overlay)
-        collector.order(order).submitModel(model, state, poseStack, RenderTypes.armorCutoutNoCull(texture), lightCoords, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor, null)
+        collector.order(order).submitModel(model, state, poseStack, RenderTypes.armorCutoutNoCull(texture), lightCoords, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor)
         if (itemStack.hasFoil()) {
-            collector.order(order + 1).submitModel(model, state, poseStack, RenderTypes.armorEntityGlint(), lightCoords, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor, null)
+            collector.order(order + 1).submitModel(model, state, poseStack, RenderTypes.armorCutoutNoCullGlint(texture), lightCoords, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor)
         }
     }
 

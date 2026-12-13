@@ -162,7 +162,7 @@ open class MachineBlock(
         }
     }
 
-    override fun playerDestroy(level: Level, player: Player, pos: BlockPos, state: BlockState, blockEntity: BlockEntity?, destroyedWith: ItemStack) {
+    override fun playerDestroy(level: ServerLevel, player: ServerPlayer, pos: BlockPos, state: BlockState, blockEntity: BlockEntity?, destroyedWith: ItemStack) {
         player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(this))
         player.causeFoodExhaustion(0.005f)
         writeNbtComponents(level, player, pos, state, blockEntity, destroyedWith)

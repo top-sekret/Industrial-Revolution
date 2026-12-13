@@ -12,8 +12,6 @@ import net.minecraft.core.Direction
 
 open class FluidValveBlock(settings: Properties) : DirectionalBlock(settings) {
 
-    override fun codec(): MapCodec<out FluidValveBlock> = CODEC
-
     init {
         this.registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH))
     }
@@ -32,9 +30,5 @@ open class FluidValveBlock(settings: Properties) : DirectionalBlock(settings) {
 
     override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {
         return defaultBlockState().setValue(FACING, ctx.getNearestLookingDirection().opposite)
-    }
-
-    companion object {
-        val CODEC = simpleCodec(::FluidValveBlock)
     }
 }

@@ -10,14 +10,8 @@ import net.minecraft.core.Direction
 
 open class HorizontalFacingBlock(settings: Properties) : HorizontalDirectionalBlock(settings) {
 
-    override fun codec(): MapCodec<out HorizontalFacingBlock> = CODEC
-
     init {
         this.registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH))
-    }
-
-    companion object {
-        val CODEC = simpleCodec(::HorizontalFacingBlock)
     }
 
     override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState? {

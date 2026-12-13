@@ -26,8 +26,9 @@ abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegist
             val inventory = inventoryComponent?.inventory ?: return false
             val invStack = inventory.getItem(2)
             val item = invStack.item
-            if (!invStack.isEmpty && getFuelMap().containsKey(invStack.item)) {
-                burnTime = getFuelMap()[invStack.item] ?: return false
+            val burnTimeForStack = getBurnTime(invStack)
+            if (!invStack.isEmpty && burnTimeForStack > 0) {
+                burnTime = burnTimeForStack
                 maxBurnTime = burnTime
                 invStack.shrink(1)
                 invStack.get(DataComponents.USE_REMAINDER)?.let { remainder ->
@@ -72,7 +73,8 @@ abstract class SolidFuelGeneratorBlockEntity(tier: Tier, registry: MachineRegist
         super.toTag(tag)
     }
 
-    abstract fun getFuelMap(): Map<Item, Int>
+    /** Burn ticks this stack provides as fuel; 0 when it is not a fuel. 26.3: component-based. */
+    abstract fun getBurnTime(stack: ItemStack): Int
 
     companion object {
         const val BURN_TIME_ID = 4

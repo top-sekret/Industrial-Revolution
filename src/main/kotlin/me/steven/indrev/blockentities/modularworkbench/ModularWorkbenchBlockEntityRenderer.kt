@@ -3,6 +3,7 @@ package me.steven.indrev.blockentities.modularworkbench
 import me.steven.indrev.items.armor.IRModularArmorItem
 import me.steven.indrev.tools.modular.IRModularItem
 import me.steven.indrev.utils.identifier
+import me.steven.indrev.utils.rotate
 import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.model.geom.ModelLayers
 import net.minecraft.client.model.player.PlayerModel
@@ -73,8 +74,8 @@ class ModularWorkbenchBlockEntityRenderer(private val context: BlockEntityRender
             }
             poseStack.pushPose()
             poseStack.translate(0.5, yOffset, 0.5)
-            poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 4))
-            poseStack.mulPose(Axis.ZP.rotationDegrees(180f))
+            poseStack.rotate(Axis.YP, (state.gameTime + state.tickDelta) * 4)
+            poseStack.rotate(Axis.ZP, 180f)
             val rgb = item.getColor(armorStack)
             val color = 0xFF000000.toInt() or (rgb and 0xFFFFFF)
             renderModel(model, poseStack, collector, state.lightCoords, armorStack, color, getBaseTexture(slotType))
@@ -90,7 +91,7 @@ class ModularWorkbenchBlockEntityRenderer(private val context: BlockEntityRender
         } else state.moduleItem?.let { item ->
             poseStack.pushPose()
             poseStack.translate(0.5, 0.35, 0.5)
-            poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 4))
+            poseStack.rotate(Axis.YP, (state.gameTime + state.tickDelta) * 4)
             item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, -1)
             poseStack.popPose()
         }
@@ -101,7 +102,7 @@ class ModularWorkbenchBlockEntityRenderer(private val context: BlockEntityRender
             model.renderToBuffer(poseStackFrom(pose), buffer, light, OverlayTexture.NO_OVERLAY, color)
         })
         if (stack.hasFoil()) {
-            collector.submitCustomGeometry(poseStack, RenderTypes.armorEntityGlint(), { pose, buffer ->
+            collector.submitCustomGeometry(poseStack, RenderTypes.armorCutoutNoCullGlint(texture), { pose, buffer ->
                 model.renderToBuffer(poseStackFrom(pose), buffer, light, OverlayTexture.NO_OVERLAY, color)
             })
         }

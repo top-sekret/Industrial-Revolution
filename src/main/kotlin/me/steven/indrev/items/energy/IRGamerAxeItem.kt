@@ -27,7 +27,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.core.component.DataComponents
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.world.item.AxeItem
 import net.minecraft.core.Holder
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -57,8 +56,8 @@ class IRGamerAxeItem(
     tier: Tier,
     val attackDamage: Float,
     attackSpeed: Float,
-    settings: Properties
-) : AxeItem(material, attackDamage, attackSpeed, settings), IREnergyItem, IRModularItem<Module>, AttributeModifierProvider, CustomEnchantmentProvider {
+    settings: Item.Properties
+) : Item(settings.axe(material, attackDamage, attackSpeed)), IREnergyItem, IRModularItem<Module>, AttributeModifierProvider, CustomEnchantmentProvider {
 
     init {
         EnergyStorage.ITEM.registerForItems({ _, ctx -> SimpleItemEnergyStorageImpl.createSimpleStorage(ctx, maxStored, tier.io, tier.io) }, this)

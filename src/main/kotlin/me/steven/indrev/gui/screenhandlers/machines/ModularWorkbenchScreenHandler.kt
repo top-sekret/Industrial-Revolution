@@ -348,7 +348,7 @@ class ModularWorkbenchScreenHandler(syncId: Int, playerInventory: Inventory, ctx
                     val width = Minecraft.getInstance().font.width(txt)
                     ctx.text(Minecraft.getInstance().font, txt, x + 10 - (width / 2), y + 25, 0x404040, true)
 
-                    val s = sin(world.gameTime.toDouble() / 5) * 10
+                    val s = sin((Minecraft.getInstance().level?.gameTime ?: 0).toDouble() / 5) * 10
                     ScreenDrawing.coloredRect(ctx, x - 3, (y + s).toInt() + 8, this.width + 6, 2, 0x99578bfa.toInt())
                 }
             }

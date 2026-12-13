@@ -55,7 +55,7 @@ class LaserBlockEntityRenderer : BlockEntityRenderer<LaserBlockEntity, LaserRend
             direction == Direction.DOWN -> Axis.of(Direction.EAST.step()).rotationDegrees(180f)
             else -> Axis.of(direction.step()).rotationDegrees(90f)
         }
-        poseStack.mulPose(rotation)
+        poseStack.mulPose(rotation.get(org.joml.Matrix4f()))
         poseStack.translate(-0.5, -0.5, -0.5)
         BeaconRenderer.submitBeaconBeam(
             poseStack,

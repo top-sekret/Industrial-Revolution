@@ -1,5 +1,7 @@
 package me.steven.indrev.blockentities.solarpowerplant
 
+import me.steven.indrev.utils.rotate
+
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.block.MovingBlockRenderState
@@ -52,8 +54,8 @@ class HeliostatBlockEntityRenderer : BlockEntityRenderer<HeliostatBlockEntity, H
         val glass = state.glass ?: return
         poseStack.pushPose()
         poseStack.translate(0.5, 0.5, 0.5)
-        poseStack.mulPose(Axis.YN.rotationDegrees(state.yaw))
-        poseStack.mulPose(Axis.XP.rotationDegrees(state.pitch))
+        poseStack.rotate(Axis.YN, state.yaw)
+        poseStack.rotate(Axis.XP, state.pitch)
         poseStack.translate(-0.5, -0.5, -0.5)
         collector.submitMovingBlock(poseStack, glass, state.lightCoords)
         poseStack.popPose()

@@ -2,6 +2,7 @@ package me.steven.indrev.blockentities.storage
 
 import me.steven.indrev.api.machines.Tier
 import me.steven.indrev.utils.identifier
+import me.steven.indrev.utils.rotate
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
@@ -65,21 +66,21 @@ class LazuliFluxContainerBlockEntityRenderer : BlockEntityRenderer<LazuliFluxCon
         poseStack.translate(0.0, 0.0, offset)
 
         poseStack.translate(0.5, 0.5, 0.5)
-        poseStack.mulPose(Axis.YP.rotationDegrees(90f))
+        poseStack.rotate(Axis.YP, 90f)
         poseStack.translate(-0.5, -0.5, -0.5)
         poseStack.translate(0.0, 0.0, -offset)
         drawOverlay()
         poseStack.translate(0.0, 0.0, offset)
 
         poseStack.translate(0.5, 0.5, 0.5)
-        poseStack.mulPose(Axis.YP.rotationDegrees(90f))
+        poseStack.rotate(Axis.YP, 90f)
         poseStack.translate(-0.5, -0.5, -0.5)
         poseStack.translate(0.0, 0.0, -offset)
         drawOverlay()
         poseStack.translate(0.0, 0.0, offset)
 
         poseStack.translate(0.5, 0.5, 0.5)
-        poseStack.mulPose(Axis.YP.rotationDegrees(90f))
+        poseStack.rotate(Axis.YP, 90f)
         poseStack.translate(-0.5, -0.5, -0.5)
         poseStack.translate(0.0, 0.0, -offset)
         drawOverlay()

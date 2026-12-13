@@ -35,11 +35,11 @@ class SteamTurbineScreenHandler(syncId: Int, playerInventory: Inventory, ctx: Co
                 //"  Consuming: $prefix$a mB"
                                    ""
             }, 1, 2)
-            root.add(WDynamicLabel { "  Generating: ${propertyDelegate!![SteamTurbineBlockEntity.GENERATING] / 100.0}" }, 1, 3)
+            root.add(WDynamicLabel { "  Generating: ${(containerData?.get(SteamTurbineBlockEntity.GENERATING) ?: 0) / 100.0}" }, 1, 3)
 
             //root.add(WFluid(ctx, 0), -1, 0)
 
-            val wKnob = WKnob((propertyDelegate!![SteamTurbineBlockEntity.EFFICIENCY] * 3f) + 30f, pos)
+            val wKnob = WKnob(((containerData?.get(SteamTurbineBlockEntity.EFFICIENCY) ?: 0) * 3f) + 30f, pos)
             root.add(wKnob, 7, 4)
 
             wKnob.setSize(32, 32)

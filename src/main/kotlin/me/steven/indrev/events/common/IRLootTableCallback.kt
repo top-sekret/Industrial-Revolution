@@ -10,7 +10,6 @@ import net.minecraft.world.level.storage.loot.LootPool
 import net.minecraft.world.level.storage.loot.LootTable
 import net.minecraft.world.level.storage.loot.entries.LootItem
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue
 
 object IRLootTableCallback : LootTableEvents.Modify {
 
@@ -28,7 +27,6 @@ object IRLootTableCallback : LootTableEvents.Modify {
             else -> return
         }
         val builder = LootPool.lootPool()
-        builder.setRolls(ConstantValue.exactly(1f))
         colorModules.forEach { builder.add(LootItem.lootTableItem(it)) }
         builder.`when`(LootItemRandomChanceCondition.randomChance(chance))
         tableBuilder.pool(builder.build())

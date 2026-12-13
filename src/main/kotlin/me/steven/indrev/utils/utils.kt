@@ -9,12 +9,26 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction
+import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
 import net.minecraft.core.BlockPos
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.math.Axis
+import org.joml.Matrix4f
+import net.minecraft.core.component.DataComponentType
+import net.minecraft.core.component.DataComponents
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.storage.loot.LootContext
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
+import net.minecraft.world.level.storage.loot.LootParams
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt
+import net.minecraft.world.item.component.Compostable
+import net.minecraft.world.item.component.CookingFuel
+import java.util.Optional
 
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.level.material.Fluid
@@ -174,4 +188,31 @@ fun <T> MutableIterator<T>.sumOf(selector: (T) -> Long): Long {
     var sum = 0L
     this.forEachRemaining { sum += selector(it) }
     return sum
+}
+
+// 26.3: PoseStack.mulPose only accepts Matrix4fc/Transformation; Axis.rotationDegrees
+// still returns a Quaternionf, so convert to a rotation matrix.
+fun PoseStack.rotate(axis: Axis, degrees: Float) {
+    mulPose(axis.rotationDegrees(degrees).get(Matrix4f()))
+}
+
+// 26.3: furnace fuel and compostability are per-stack components with context-resolvable
+// loot number providers; literals resolve without a level, data-driven references need one.
+fun ItemStack.cookingBurnTime(level: Level?): Int =
+    resolveContextInt(level, DataComponents.COOKING_FUEL) { it.burnTime() }
+
+fun ItemStack.compostLayers(level: Level?): Int =
+    resolveContextInt(level, DataComponents.COMPOSTABLE) { it.layers() }
+
+private fun <T : Any> ItemStack.resolveContextInt(
+    level: Level?,
+    component: DataComponentType<T>,
+    extractor: (T) -> ResolvableInt
+): Int {
+    val resolvable = get(component)?.let(extractor) ?: return 0
+    if (resolvable is ResolvableInt.Constant) return resolvable.value()
+    val serverLevel = level as? ServerLevel ?: return 0
+    val context = LootContext.Builder(LootParams.Builder(serverLevel)
+        .create(LootContextParamSets.EMPTY)).create(Optional.empty())
+    return ResolvableInt.getFromItem(this, component, extractor, context, 0)
 }

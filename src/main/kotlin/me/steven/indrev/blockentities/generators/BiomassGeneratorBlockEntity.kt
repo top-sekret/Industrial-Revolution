@@ -6,7 +6,7 @@ import me.steven.indrev.inventories.inventory
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.registry.MachineRegistry
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
 import net.minecraft.core.BlockPos
 
 class BiomassGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
@@ -19,13 +19,6 @@ class BiomassGeneratorBlockEntity(tier: Tier, pos: BlockPos, state: BlockState)
         }
     }
 
-    override fun getFuelMap(): Map<Item, Int> = BURN_TIME_MAP
-
-    companion object {
-        private val BURN_TIME_MAP = hashMapOf<Item, Int>()
-
-        init {
-            BURN_TIME_MAP[IRItemRegistry.BIOMASS] = 150
-        }
-    }
+    override fun getBurnTime(stack: ItemStack): Int =
+        if (stack.`is`(IRItemRegistry.BIOMASS.asItem())) 150 else 0
 }

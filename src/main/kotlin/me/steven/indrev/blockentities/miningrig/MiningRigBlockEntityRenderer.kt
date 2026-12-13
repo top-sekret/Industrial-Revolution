@@ -1,5 +1,7 @@
 package me.steven.indrev.blockentities.miningrig
 
+import me.steven.indrev.utils.rotate
+
 import me.steven.indrev.blockentities.drawEmissiveOverlay
 import me.steven.indrev.blocks.machine.HorizontalFacingMachineBlock
 import me.steven.indrev.blocks.models.MinerBlockStateModel
@@ -76,7 +78,7 @@ class MiningRigBlockEntityRenderer(private val context: BlockEntityRendererProvi
                 return
             }
         }
-        poseStack.mulPose(Axis.YN.rotationDegrees(direction.toYRot()))
+        poseStack.rotate(Axis.YN, direction.toYRot())
         poseStack.scale(0.3f, 0.3f, 0.01f)
         item.submit(poseStack, collector, 15728880, OverlayTexture.NO_OVERLAY, 0)
         poseStack.popPose()

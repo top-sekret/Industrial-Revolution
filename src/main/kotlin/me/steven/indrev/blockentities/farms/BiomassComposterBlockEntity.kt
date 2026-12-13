@@ -6,9 +6,12 @@ import me.steven.indrev.registry.IRBlockRegistry
 import me.steven.indrev.registry.IRFluidRegistry
 import me.steven.indrev.registry.IRItemRegistry
 import me.steven.indrev.utils.bucket
+import me.steven.indrev.utils.compostLayers
 import me.steven.indrev.utils.fluidVariantFromNbt
 import me.steven.indrev.utils.itemVariantFromNbt
 import me.steven.indrev.utils.toNbt
+import net.minecraft.core.component.DataComponents
+import net.minecraft.world.item.ItemStack
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions
@@ -87,18 +90,20 @@ class BiomassComposterBlockEntity(pos: BlockPos, state: BlockState) : BaseBlockE
 
     inner class BiomassComposterItemInv : SingleVariantStorage<ItemVariant>() {
 
-        override fun canInsert(variant: ItemVariant): Boolean = ComposterBlock.COMPOSTABLES.contains(variant.item) && biomassLevel < 7 && !doneInsertionThisTick
+        override fun canInsert(variant: ItemVariant): Boolean =
+            ItemStack(variant.item).has(DataComponents.COMPOSTABLE) && biomassLevel < 7 && !doneInsertionThisTick
 
         override fun insert(insertedVariant: ItemVariant, maxAmount: Long, transaction: TransactionContext): Long {
             StoragePreconditions.notBlankNotNegative(insertedVariant, maxAmount)
 
             if ((insertedVariant == variant || variant.isBlank) && canInsert(insertedVariant)) {
 
-                val chance = ComposterBlock.COMPOSTABLES.getValue(variant.item)
                 val insertedAmount = maxAmount.coerceAtMost(getCapacity(insertedVariant) - amount)
                 var actuallyInserted = 0L
                 for (x in 0 until insertedAmount) {
-                    if (level!!.random.nextDouble() < chance) {
+                    // 26.3: compostability is a per-item weighted loot draw (0 or 1 layers);
+                    // resolve once per inserted item to keep the old per-item chance semantics
+                    if (ItemStack(insertedVariant.item).compostLayers(level) > 0) {
                         actuallyInserted++
                     }
                 }

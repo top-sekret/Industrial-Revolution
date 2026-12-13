@@ -1,5 +1,7 @@
 package me.steven.indrev.blockentities.miningrig
 
+import me.steven.indrev.utils.rotate
+
 import me.steven.indrev.blocks.machine.DrillBlock
 import me.steven.indrev.registry.IRExtraModels
 import me.steven.indrev.registry.IRItemRegistry
@@ -56,7 +58,7 @@ class DrillBlockEntityRenderer : BlockEntityRenderer<DrillBlockEntity, DrillRend
         poseStack.pushPose()
         poseStack.translate(0.5, 0.0, 0.5)
         if (state.working) {
-            poseStack.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.tickDelta) * 12))
+            poseStack.rotate(Axis.YP, (state.gameTime + state.tickDelta) * 12)
         }
         poseStack.translate(-0.5, state.position, -0.5)
         val parts = mutableListOf<BlockStateModelPart>()
